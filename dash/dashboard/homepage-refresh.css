@@ -156,56 +156,6 @@ html[data-theme="light"] body.modern-home-page .home-hero-art .home-orbit{border
 @media (min-width:601px) and (max-width:1024px){body.modern-home-page .landing-shell{width:calc(100% - 54px)}body.modern-home-page .home-hero-grid{grid-template-columns:1fr 1fr;gap:35px}body.modern-home-page .home-hero-copy h1{font-size:clamp(3.25rem,6.3vw,4.8rem)}body.modern-home-page .home-command-card{transform:none}body.modern-home-page .home-feature-grid{grid-template-columns:1fr 1fr}body.modern-home-page .home-feature-card-wide{grid-column:1/-1;grid-row:auto;min-height:400px}body.modern-home-page .home-premium-payment .plans{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}body.modern-home-page .home-premium-payment .plan{padding:21px 17px}}
 @media (min-width:1400px){body.modern-home-page .home-hero{min-height:760px}body.modern-home-page .landing-shell{width:min(calc(100% - 72px),1280px)}body.modern-home-page .home-hero-copy h1{font-size:clamp(5rem,6.4vw,7.7rem)}body.modern-home-page .home-command-card{width:570px}}
 
-/* Palette rebalance: keep ProMcBot's calm blue identity and reserve Nether warmth for accents. */
-body.modern-home-page {
-  --home-bg:#071326;
-  --home-bg-soft:#0b1d39;
-  --home-surface:#102541;
-  --home-surface-raised:#163257;
-  --home-text:#eef5ff;
-  --home-heading:#f8fbff;
-  --home-muted:#afc1d9;
-  --home-subtle:#8098b7;
-  --home-border:rgba(157,192,237,.2);
-  --home-accent:#ff9a4d;
-  --home-accent-2:#ff6b3d;
-  background:var(--home-bg)!important;
-}
-body.modern-home-page .home-hero,
-body.modern-home-page .home-hero {
-  background-image:linear-gradient(180deg,rgba(4,12,30,.9) 0%,rgba(7,25,57,.72) 43%,rgba(12,47,79,.48) 74%,rgba(5,17,37,.88) 100%),url('/dashboard/home-hero-nether.png');
-  background-position:center,center bottom;
-  background-size:cover,cover;
-}
-body.modern-home-page .home-hero::after {
-  background:rgba(64,128,220,.16);
-}
-body.modern-home-page .home-hero-copy h1 span,
-body.modern-home-page .home-section-heading h2 span {
-  color:#ffc27d;
-  text-shadow:0 0 24px rgba(255,139,65,.24);
-}
-body.modern-home-page .home-hero-actions .landing-button-primary {
-  background:linear-gradient(135deg,#ffad5c,#f56a3d);
-  box-shadow:0 14px 30px rgba(245,106,61,.24);
-}
-body.modern-home-page .home-hero-actions .landing-button-primary:hover {
-  background:linear-gradient(135deg,#ffc078,#ec5a35);
-}
-body.modern-home-page .home-command-card {
-  background:linear-gradient(145deg,rgba(23,48,83,.96),rgba(8,20,42,.98));
-  box-shadow:0 45px 100px rgba(0,0,0,.42),0 0 0 8px rgba(114,171,238,.05);
-}
-body.modern-home-page .home-feature-card-wide {
-  background:radial-gradient(circle at 80% 12%,rgba(255,137,67,.13),transparent 18rem),var(--home-surface);
-}
-@media (max-width:600px) {
-  body.modern-home-page .home-hero {
-    background-image:linear-gradient(180deg,rgba(4,12,30,.92) 0%,rgba(7,25,57,.78) 42%,rgba(12,47,79,.54) 76%,rgba(5,17,37,.9) 100%),url('/dashboard/home-hero-nether.png');
-    background-position:center,58% center;
-  }
-}
-
 /* Final public-surface alignment: the shell must change as one system. */
 body.modern-home-page .landing-nav-inner,
 body.modern-home-page .landing-menu-toggle,
