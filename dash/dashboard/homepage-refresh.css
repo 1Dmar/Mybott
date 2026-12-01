@@ -26,6 +26,8 @@ body.modern-home-page .command-top,.command-server,.command-stats>div,.command-f
 body.modern-home-page .command-top { justify-content:space-between; padding-bottom:17px; border-bottom:1px solid rgba(178,195,237,.12); color:#8e9db9; font-size:9px; font-weight:850; letter-spacing:.1em; }
 body.modern-home-page .command-live { display:flex; align-items:center; gap:7px; color:#67dda8; }
 body.modern-home-page .command-live i { width:6px; height:6px; border-radius:50%; background:#67dda8; box-shadow:0 0 0 4px rgba(103,221,168,.12); }
+body.modern-home-page .command-preview { color:#8fc5ff; }
+body.modern-home-page .command-preview i { background:#8fc5ff; box-shadow:0 0 0 4px rgba(143,197,255,.12); }
 body.modern-home-page .command-dots { letter-spacing:3px; }
 body.modern-home-page .command-server { gap:12px; padding:22px 0 19px; }
 body.modern-home-page .command-server-icon { display:grid; place-items:center; width:46px; height:46px; border-radius:14px; background:linear-gradient(145deg,#ff7043,#b63865); color:#fff; font-size:24px; }
@@ -45,6 +47,8 @@ body.modern-home-page .command-feed i { color:#ff8b61; font-size:16px; }
 body.modern-home-page .command-feed span { flex:1; }
 body.modern-home-page .command-feed b { color:#e9efff; }
 body.modern-home-page .command-feed time { color:#71839f; }
+body.modern-home-page .command-demo-note { display:flex; align-items:flex-start; gap:8px; margin:0 0 12px; padding:9px 10px; border:1px solid rgba(143,197,255,.16); border-radius:10px; background:rgba(143,197,255,.06); color:#aabbd5; font-size:9px; line-height:1.45; }
+body.modern-home-page .command-demo-note i { flex:0 0 auto; color:#8fc5ff; font-size:14px; }
 body.modern-home-page .home-orbit { position:absolute; border:1px solid rgba(128,149,214,.15); border-radius:50%; }
 body.modern-home-page .home-orbit-one { width:620px; height:620px; }
 body.modern-home-page .home-orbit-two { width:440px; height:440px; border-color:rgba(255,112,67,.2); }
@@ -127,6 +131,10 @@ body.modern-home-page .home-premium-payment .plan{min-height:0;padding:28px 26px
 body.modern-home-page .home-premium-payment .plan.featured{border-color:color-mix(in srgb,var(--home-accent) 58%,var(--home-border));background:linear-gradient(145deg,color-mix(in srgb,var(--home-accent) 14%,var(--home-surface)),var(--home-surface))}
 body.modern-home-page .home-premium-payment .plan-price{font-size:clamp(27px,3vw,36px)}
 body.modern-home-page .home-premium-payment .plan-price small{color:var(--home-subtle)}
+body.modern-home-page .plan-points { display:grid; gap:7px; margin:17px 0 0; padding:0; list-style:none; }
+body.modern-home-page .plan-points li { display:flex; align-items:center; justify-content:space-between; gap:12px; padding-top:8px; border-top:1px solid var(--home-border); color:var(--home-muted); font-size:11px; }
+body.modern-home-page .plan-points strong { color:var(--home-heading); font-size:11px; }
+body.modern-home-page .home-premium-payment .plan-link { margin-top:20px; }
 body.modern-home-page .home-review-compact input,body.modern-home-page .home-review-compact textarea,body.modern-home-page .home-review-compact select{border-color:var(--home-border);background:var(--home-input);color:var(--home-text)}
 body.modern-home-page .home-review-compact .review-consent{color:var(--home-muted)!important}
 body.modern-home-page .home-floating-badge{border-color:var(--home-border);background:color-mix(in srgb,var(--home-surface) 90%,transparent);color:var(--home-text)}
