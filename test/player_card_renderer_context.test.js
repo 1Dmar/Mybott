@@ -11,6 +11,10 @@ test('renderer accepts trusted profile context and uses measured card scope', ()
   assert.match(source, /player-card-template\.png/);
   assert.match(source, /const avatarX = 250, avatarY = 245, avatarSize = 295/);
   assert.match(source, /underneath the supplied PNG/);
+  assert.match(source, /PLAY TIME/);
+  assert.match(source, /SESSIONS/);
+  assert.match(source, /ACTIVE DAYS/);
+  assert.match(source, /drawPlayerApiCards\(ctx, playerData\)/);
 });
 
 test('renderer does not use a fabricated default server address', () => {

@@ -531,23 +531,22 @@ function drawPlayerApiCards(ctx, playerData) {
     const stats = endpoint.stats || profile.stats || {};
     const joins = Number.isFinite(Number(stats.joins)) ? Number(stats.joins) : null;
     const sessionSeconds = Number.isFinite(Number(stats.sessionSeconds)) ? Number(stats.sessionSeconds) : null;
-    const firstPlayed = endpoint.firstPlayed || playerData.firstPlayed || profile.firstSeenAt;
-    const lastPlayed = endpoint.lastPlayed || playerData.lastPlayed || profile.lastSeenAt;
-    const status = playerData.isBanned ? 'Banned' : playerData.isOnline ? 'Online' : 'Offline';
-    const statusColor = playerData.isBanned ? '#FF7676' : playerData.isOnline ? '#72F0B4' : '#B9C1D8';
+    const activeDays = Number.isFinite(Number(stats.activeDays)) ? Number(stats.activeDays) : null;
+    const duration = sessionSeconds === null ? '—' : formatCardDuration(sessionSeconds);
     const cards = [
-        { title: 'STATUS', value: status, detail: endpoint.serverName || profile.scopeLabel || '—' },
-        { title: 'ACTIVITY', value: joins === null ? '—' : `${joins.toLocaleString()} joins`, detail: sessionSeconds === null ? 'Play time —' : `Play time ${formatCardDuration(sessionSeconds)}` },
-        { title: 'LAST SEEN', value: formatCardDate(lastPlayed), detail: `First seen ${formatCardDate(firstPlayed)}` },
+        { title: 'PLAY TIME', value: duration, detail: 'Measured activity', icon: 'time', color: '#00F260' },
+        { title: 'SESSIONS', value: joins === null ? '—' : joins.toLocaleString(), detail: 'Server joins', icon: 'star', color: '#FFD700' },
+        { title: 'ACTIVE DAYS', value: activeDays === null ? '—' : activeDays.toLocaleString(), detail: 'Days played', icon: 'globe', color: '#A18CD1' },
     ];
     const boxes = [{ x: 145, y: 585, w: 400 }, { x: 575, y: 585, w: 440 }, { x: 1045, y: 585, w: 385 }];
     cards.forEach((card, index) => {
         const box = boxes[index];
         ctx.save();
+        drawStatIcon(ctx, card.icon, box.x + 28, box.y + 33, 16, card.color);
         ctx.fillStyle = 'rgba(232, 239, 255, 0.78)';
         ctx.font = 'bold 18px Arial';
-        ctx.fillText(card.title, box.x + 28, box.y + 38);
-        drawCardText(ctx, card.value, box.x + 28, box.y + 72, box.w - 56, { maxSize: 30, minSize: 17, color: index === 0 ? statusColor : '#FFFFFF' });
+        ctx.fillText(card.title, box.x + 58, box.y + 38);
+        drawCardText(ctx, card.value, box.x + 28, box.y + 72, box.w - 56, { maxSize: 30, minSize: 17, color: card.color });
         drawCardText(ctx, card.detail, box.x + 28, box.y + 96, box.w - 56, { maxSize: 16, minSize: 11, color: 'rgba(232, 239, 255, 0.78)', weight: 'normal' });
         ctx.restore();
     });
