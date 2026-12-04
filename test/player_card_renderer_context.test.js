@@ -29,7 +29,7 @@ test('renderer accepts trusted profile context and uses measured card scope', ()
   assert.match(source, /const rawBio = playerData\.endpointData\?\.bio/);
   assert.match(source, /ctx\.fillText\('BIO', 735, 492\)/);
   assert.match(source, /skinrender\.dev\/render/);
-  assert.match(source, /size=400/);
+  assert.match(source, /size=500/);
   assert.match(source, /const uuid = String\(playerData\.uuid/);
 });
 
