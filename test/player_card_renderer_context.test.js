@@ -23,6 +23,7 @@ test('renderer accepts trusted profile context and uses measured card scope', ()
   assert.match(source, /ctx\.roundRect\(1360, 115, 205, 55, 28\)/);
   assert.match(source, /statusGradient/);
   assert.match(source, /const groupCenter = box\.x \+ \(box\.w \/ 2\)/);
+  assert.match(source, /const contentOffsets = \[18, 18, 48\]/);
 });
 
 test('renderer does not use a fabricated default server address', () => {

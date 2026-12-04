@@ -539,13 +539,14 @@ function drawPlayerApiCards(ctx, playerData) {
         { title: 'ACTIVE DAYS', value: activeDays === null ? '—' : activeDays.toLocaleString(), detail: 'Days played', icon: 'globe', color: '#A18CD1' },
     ];
     const boxes = [{ x: 145, y: 585, w: 400 }, { x: 575, y: 585, w: 440 }, { x: 1045, y: 585, w: 385 }];
+    const contentOffsets = [18, 18, 48];
     cards.forEach((card, index) => {
         const box = boxes[index];
         ctx.save();
         // The template frames begin below the visual top edge of each box.
         // Center each icon/title group so the three headings have balanced spacing.
         const contentY = box.y + 76;
-        const groupCenter = box.x + (box.w / 2);
+        const groupCenter = box.x + (box.w / 2) + contentOffsets[index];
         drawStatIcon(ctx, card.icon, groupCenter - 78, contentY - 7, 16, card.color);
         ctx.fillStyle = 'rgba(232, 239, 255, 0.78)';
         ctx.font = 'bold 18px Arial';
