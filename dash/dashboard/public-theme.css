@@ -350,8 +350,6 @@ body.public-theme.dark .footer a { color:#aab8ff; }
 
 
 /* Public localization control and RTL baseline. */
-.locale-switcher { display:inline-flex; align-items:center; justify-content:center; min-width:42px; min-height:32px; padding:7px 10px; border:1px solid currentColor; border-radius:9px; background:transparent; color:inherit; font:inherit; font-size:11px; font-weight:800; cursor:pointer; opacity:.9; }
-.locale-switcher:hover { opacity:1; }
 html[dir="rtl"] body { direction:rtl; }
 html[dir="rtl"] .landing-nav-inner, html[dir="rtl"] .landing-nav, html[dir="rtl"] .nav-links, html[dir="rtl"] #navActions { direction:rtl; }
 html[dir="rtl"] .landing-nav-inner { text-align:right; }
@@ -362,3 +360,13 @@ html[dir="rtl"] .eyebrow::before { order:2; }
   html[dir="rtl"] .home-hero-copy, html[dir="rtl"] .home-section-heading.centered { text-align:center; }
   html[dir="rtl"] .home-hero-actions, html[dir="rtl"] .home-trust-line { justify-content:center; }
 }
+
+/* Public language picker: visible, accessible and stable after navbar updates. */
+.locale-picker { position: relative; display: inline-flex; align-items: center; gap: 7px; min-height: 38px; padding: 0 9px; border: 1px solid rgba(88, 101, 242, .22); border-radius: 12px; background: rgba(255, 255, 255, .82); color: var(--pm-ink, #172033); box-shadow: 0 8px 22px rgba(35, 48, 89, .08); }
+.locale-picker:hover, .locale-picker:focus-within { border-color: var(--pm-accent, #5865f2); box-shadow: 0 10px 26px rgba(88, 101, 242, .14); }
+.locale-picker-icon { display: inline-flex; align-items: center; justify-content: center; width: 21px; height: 21px; border-radius: 7px; background: rgba(88, 101, 242, .10); color: var(--pm-accent, #5865f2); font-size: 12px; font-weight: 800; }
+.locale-picker select { width: auto; min-width: 100px; padding: 6px 22px 6px 3px; border: 0; outline: 0; background: transparent; color: inherit; cursor: pointer; font: inherit; font-size: 12px; font-weight: 750; }
+.locale-picker select:focus { box-shadow: none; }
+.locale-picker option { background: #fff; color: #172033; }
+html[dir="rtl"] .locale-picker select { padding-right: 3px; padding-left: 22px; }
+@media (max-width: 620px) { .locale-picker { min-height: 34px; padding-inline: 7px; } .locale-picker select { min-width: 84px; font-size: 11px; } .locale-picker-icon { display: none; } }

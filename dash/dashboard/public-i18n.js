@@ -5,6 +5,8 @@
   const STORAGE_KEY = 'pmcbot_locale';
   const SUPPORTED = ['en', 'ar', 'es', 'zh'];
   const RTL = new Set(['ar']);
+  const originalText = new WeakMap();
+  const originalAttributes = new WeakMap();
   const dictionaries = {
     en: {
       'English': 'English', 'العربية': 'Arabic', 'Español': 'Spanish', '中文': 'Chinese',
@@ -51,20 +53,62 @@
     document.documentElement.lang = locale;
     document.documentElement.dir = RTL.has(locale) ? 'rtl' : 'ltr';
     root.querySelectorAll?.('[data-i18n]').forEach(el => { el.textContent = translate(el.dataset.i18n, locale); });
-    root.querySelectorAll?.('[data-i18n-attr]').forEach(el => { String(el.dataset.i18nAttr).split(',').forEach(attr => { const key = el.getAttribute(`data-i18n-${attr}`) || el.getAttribute(attr); if (key) el.setAttribute(attr, translate(key, locale)); }); });
+    root.querySelectorAll?.('[data-i18n-attr]').forEach(el => {
+      String(el.dataset.i18nAttr).split(',').forEach(attr => {
+        const key = el.getAttribute(`data-i18n-${attr}`) || el.getAttribute(attr);
+        if (key) el.setAttribute(attr, translate(key, locale));
+      });
+    });
     const walker = document.createTreeWalker(root.body || root, NodeFilter.SHOW_TEXT);
-    const nodes = []; while (walker.nextNode()) nodes.push(walker.currentNode);
-    nodes.forEach(node => { const parent = node.parentElement; const value = node.nodeValue.trim(); if (!value || !parent || ['SCRIPT','STYLE','NOSCRIPT','TEXTAREA'].includes(parent.tagName) || parent.closest('[data-i18n-ignore]')) return; const next = translate(value, locale); if (next !== value) node.nodeValue = node.nodeValue.replace(value, next); });
-    root.querySelectorAll('input[placeholder],textarea[placeholder],[aria-label],[title]').forEach(el => ['placeholder','aria-label','title'].forEach(attr => { const value = el.getAttribute(attr); if (value) el.setAttribute(attr, translate(value, locale)); }));
-    const button = document.querySelector('[data-locale-switcher]'); if (button) { button.textContent = locale === 'ar' ? 'EN' : locale === 'en' ? 'عربي' : locale.toUpperCase(); button.setAttribute('aria-label', locale === 'ar' ? 'التبديل إلى الإنجليزية' : 'Change language'); }
+    const nodes = [];
+    while (walker.nextNode()) nodes.push(walker.currentNode);
+    nodes.forEach(node => {
+      const parent = node.parentElement;
+      if (!parent || ['SCRIPT', 'STYLE', 'NOSCRIPT', 'TEXTAREA', 'OPTION'].includes(parent.tagName) || parent.closest('[data-i18n-ignore]')) return;
+      const currentText = node.nodeValue;
+      const trimmed = currentText.trim();
+      if (!trimmed) return;
+      const source = originalText.has(node) ? originalText.get(node) : trimmed;
+      if (!originalText.has(node)) originalText.set(node, source);
+      const translated = translate(source, locale);
+      node.nodeValue = currentText.replace(trimmed, translated);
+    });
+    root.querySelectorAll?.('input[placeholder], textarea[placeholder], [aria-label], [title]').forEach(el => {
+      ['placeholder', 'aria-label', 'title'].forEach(attr => {
+        const value = el.getAttribute(attr);
+        if (!value) return;
+        let attrs = originalAttributes.get(el);
+        if (!attrs) { attrs = {}; originalAttributes.set(el, attrs); }
+        const source = attrs[attr] || value;
+        attrs[attr] = source;
+        el.setAttribute(attr, translate(source, locale));
+      });
+    });
+    installLanguagePicker();
+    const select = document.querySelector('[data-locale-select]');
+    if (select) {
+      select.value = locale;
+      select.setAttribute('aria-label', locale === 'ar' ? 'اختيار اللغة' : locale === 'es' ? 'Seleccionar idioma' : locale === 'zh' ? '选择语言' : 'Select language');
+    }
   }
-  function nextLocale() { const locale = current(); return SUPPORTED[(SUPPORTED.indexOf(locale) + 1) % SUPPORTED.length]; }
-  function setLocale(locale, persist = true) { const value = normalize(locale); if (persist) localStorage.setItem(STORAGE_KEY, value); document.documentElement.dataset.locale = value; apply(document); window.dispatchEvent(new CustomEvent('pmcbot:localechange', { detail: { locale: value } })); return value; }
-  function installSwitcher() {
-    if (document.querySelector('[data-locale-switcher]')) return;
+  function setLocale(locale, persist = true) {
+    const value = normalize(locale);
+    if (persist) localStorage.setItem(STORAGE_KEY, value);
+    document.documentElement.dataset.locale = value;
+    apply(document);
+    window.dispatchEvent(new CustomEvent('pmcbot:localechange', { detail: { locale: value } }));
+    return value;
+  }
+  function installLanguagePicker() {
+    if (document.querySelector('[data-locale-picker]')) return;
     const host = document.querySelector('#navActions, .navbar_content, .admin-nav-actions, .landing-nav-inner') || document.body;
-    const button = document.createElement('button'); button.type = 'button'; button.dataset.localeSwitcher = 'true'; button.className = 'locale-switcher'; button.addEventListener('click', () => setLocale(nextLocale())); host.appendChild(button);
+    const wrapper = document.createElement('label');
+    wrapper.className = 'locale-picker';
+    wrapper.dataset.localePicker = 'true';
+    wrapper.innerHTML = '<span class="locale-picker-icon" aria-hidden="true">文</span><span class="sr-only">Language</span><select data-locale-select aria-label="Select language"><option value="en">English</option><option value="ar">العربية</option><option value="es">Español</option><option value="zh">中文</option></select>';
+    wrapper.querySelector('select').addEventListener('change', event => setLocale(event.target.value));
+    host.appendChild(wrapper);
   }
   window.ProMcBotI18n = Object.freeze({ supported: SUPPORTED.slice(), t: translate, current, apply, setLocale, normalize });
-  document.addEventListener('DOMContentLoaded', () => { installSwitcher(); apply(document); const observer = new MutationObserver(records => records.forEach(record => record.addedNodes.forEach(node => { if (node.nodeType === 1) apply(node); }))); observer.observe(document.body, { childList: true, subtree: true }); });
+  document.addEventListener('DOMContentLoaded', () => { installLanguagePicker(); apply(document); const observer = new MutationObserver(records => { records.forEach(record => record.addedNodes.forEach(node => { if (node.nodeType === 1) apply(node); })); installLanguagePicker(); }); observer.observe(document.body, { childList: true, subtree: true }); });
 })();

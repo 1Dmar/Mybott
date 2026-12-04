@@ -220,6 +220,12 @@
     });
   }
 
+  window.addEventListener('pmcbot:localechange', () => {
+    // Sidebar labels are generated dynamically; rebuild them from source keys
+    // instead of trying to translate already-translated Arabic/Spanish text.
+    buildSidebar();
+  });
+
   function initDropdowns() {
     const notificationBtn = document.getElementById('notificationBtn');
     const notificationDropdown = document.getElementById('notificationDropdown');

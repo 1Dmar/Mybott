@@ -279,8 +279,6 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; background: #0f172a; color
 
 
 /* Shared localization controls and RTL layout support. */
-.locale-switcher { display:inline-flex; align-items:center; justify-content:center; min-width:42px; min-height:32px; padding:7px 10px; border:1px solid var(--border, rgba(127,145,180,.24)); border-radius:9px; background:var(--surface, #fff); color:var(--text, #18243b); font:inherit; font-size:11px; font-weight:800; cursor:pointer; }
-.locale-switcher:hover { border-color:var(--primary, #5865f2); color:var(--primary, #5865f2); }
 html[dir="rtl"] body { direction:rtl; }
 html[dir="rtl"] .sidebar { left:auto; right:0; border-right:0; border-left:1px solid var(--border); }
 html[dir="rtl"] .main-content { margin-left:0; margin-right:250px; }
@@ -294,3 +292,13 @@ html[dir="rtl"] .menu_items, html[dir="rtl"] .menu_title { text-align:right; }
   html[dir="rtl"] .sidebar:not(.close) { right:0; }
   html[dir="rtl"] .main-content { margin-right:0; }
 }
+
+/* Language picker: explicit selection instead of cycling through locales. */
+.locale-picker { position: relative; display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 8px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); color: var(--text-secondary); box-shadow: var(--shadow-sm); }
+.locale-picker:hover, .locale-picker:focus-within { border-color: var(--primary); color: var(--primary); }
+.locale-picker-icon { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 6px; background: var(--primary-soft); color: var(--primary); font-size: 12px; font-weight: 800; }
+.locale-picker select { width: auto; min-width: 96px; padding: 6px 22px 6px 4px; border: 0; outline: 0; background: transparent; color: inherit; cursor: pointer; font-size: 12px; font-weight: 750; }
+.locale-picker select:focus { box-shadow: none; }
+.locale-picker option { background: var(--surface); color: var(--text); }
+.sr-only { position: absolute !important; width: 1px !important; height: 1px !important; padding: 0 !important; margin: -1px !important; overflow: hidden !important; clip: rect(0, 0, 0, 0) !important; white-space: nowrap !important; border: 0 !important; }
+html[dir="rtl"] .locale-picker select { padding-right: 4px; padding-left: 22px; }
