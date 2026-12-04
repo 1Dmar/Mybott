@@ -550,9 +550,10 @@ function drawPlayerApiCards(ctx, playerData) {
         drawStatIcon(ctx, card.icon, groupCenter - 78, contentY - 7, 16, card.color);
         ctx.fillStyle = 'rgba(232, 239, 255, 0.78)';
         ctx.font = 'bold 18px Arial';
-        ctx.fillText(card.title, groupCenter - 50, contentY);
-        drawCardText(ctx, card.value, box.x + 28 + contentOffsets[index], contentY + 37, box.w - 56, { maxSize: 30, minSize: 17, color: card.color });
-        drawCardText(ctx, card.detail, box.x + 28 + contentOffsets[index], contentY + 62, box.w - 56, { maxSize: 16, minSize: 11, color: 'rgba(232, 239, 255, 0.78)', weight: 'normal' });
+        const textX = groupCenter - 50;
+        ctx.fillText(card.title, textX, contentY);
+        drawCardText(ctx, card.value, textX, contentY + 37, box.w - 56, { maxSize: 30, minSize: 17, color: card.color });
+        drawCardText(ctx, card.detail, textX, contentY + 62, box.w - 56, { maxSize: 16, minSize: 11, color: 'rgba(232, 239, 255, 0.78)', weight: 'normal' });
         ctx.restore();
     });
 }

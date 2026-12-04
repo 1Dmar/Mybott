@@ -24,6 +24,8 @@ test('renderer accepts trusted profile context and uses measured card scope', ()
   assert.match(source, /statusGradient/);
   assert.match(source, /const groupCenter = box\.x \+ \(box\.w \/ 2\)/);
   assert.match(source, /const contentOffsets = \[25, 45, 70\]/);
+  assert.match(source, /const textX = groupCenter - 50/);
+  assert.match(source, /drawCardText\(ctx, card\.value, textX/);
   assert.match(source, /const rawBio = playerData\.endpointData\?\.bio/);
   assert.match(source, /ctx\.fillText\('BIO', 735, 492\)/);
 });
