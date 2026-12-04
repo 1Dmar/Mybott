@@ -539,7 +539,7 @@ function drawPlayerApiCards(ctx, playerData) {
         { title: 'ACTIVE DAYS', value: activeDays === null ? '—' : activeDays.toLocaleString(), detail: 'Days played', icon: 'globe', color: '#A18CD1' },
     ];
     const boxes = [{ x: 145, y: 585, w: 400 }, { x: 575, y: 585, w: 440 }, { x: 1045, y: 585, w: 385 }];
-    const contentOffsets = [18, 18, 48];
+    const contentOffsets = [10, 24, 38];
     cards.forEach((card, index) => {
         const box = boxes[index];
         ctx.save();
@@ -551,8 +551,8 @@ function drawPlayerApiCards(ctx, playerData) {
         ctx.fillStyle = 'rgba(232, 239, 255, 0.78)';
         ctx.font = 'bold 18px Arial';
         ctx.fillText(card.title, groupCenter - 50, contentY);
-        drawCardText(ctx, card.value, box.x + 28, contentY + 37, box.w - 56, { maxSize: 30, minSize: 17, color: card.color });
-        drawCardText(ctx, card.detail, box.x + 28, contentY + 62, box.w - 56, { maxSize: 16, minSize: 11, color: 'rgba(232, 239, 255, 0.78)', weight: 'normal' });
+        drawCardText(ctx, card.value, box.x + 28 + contentOffsets[index], contentY + 37, box.w - 56, { maxSize: 30, minSize: 17, color: card.color });
+        drawCardText(ctx, card.detail, box.x + 28 + contentOffsets[index], contentY + 62, box.w - 56, { maxSize: 16, minSize: 11, color: 'rgba(232, 239, 255, 0.78)', weight: 'normal' });
         ctx.restore();
     });
 }
@@ -593,7 +593,7 @@ async function generatePlayerCard(ign, template = 'glass', serverConfig = null, 
     const skinImg = await loadFirstAvailableImage(buildSkinCandidates(playerData));
 
     // Draw the skin underneath the supplied PNG so the original frame and glow stay on top.
-    const avatarX = 270, avatarY = 265, avatarSize = 295;
+    const avatarX = 270, avatarY = 280, avatarSize = 295;
     if (skinImg) {
         ctx.save();
         ctx.beginPath();
@@ -654,6 +654,20 @@ async function generatePlayerCard(ign, template = 'glass', serverConfig = null, 
         ctx.lineTo(714, 402);
         ctx.stroke();
     }
+    ctx.restore();
+
+    // Bio lives in the existing empty horizontal frame below the account badge.
+    const rawBio = playerData.endpointData?.bio || playerData.profileContext?.bio || playerData.bio;
+    const bio = String(rawBio || 'No bio yet').trim().slice(0, 120);
+    ctx.save();
+    ctx.fillStyle = 'rgba(232, 239, 255, 0.76)';
+    ctx.font = 'bold 18px Arial';
+    ctx.fillText('BIO', 685, 492);
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.88)';
+    ctx.font = '20px Arial';
+    let bioText = bio;
+    while (ctx.measureText(bioText).width > 680 && bioText.length > 12) bioText = `${bioText.slice(0, -4)}...`;
+    ctx.fillText(bioText, 685, 525);
     ctx.restore();
 
     // Verification check: visible only for an original account, in the template's badge position.
