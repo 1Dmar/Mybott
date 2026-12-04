@@ -49,7 +49,7 @@ test('staff badge permissions are resolved from the card target, not the command
 
 test('player card uses the supplied layout for avatar, account identity, status, and reserved slots', () => {
   assert.match(rendererSource, /player-card-template\.png/);
-  assert.match(rendererSource, /const avatarX = 270, avatarY = 280, avatarSize = 295/);
+  assert.match(rendererSource, /const avatarX = 258, avatarY = 292, avatarSize = 320/);
   assert.match(rendererSource, /fixed background and layout\. Keep it unchanged and on top/);
   assert.match(rendererSource, /Layer order is intentional/);
   assert.match(rendererSource, /const contentOffsets = \[25, 45, 70\]/);

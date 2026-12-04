@@ -9,7 +9,7 @@ test('renderer accepts trusted profile context and uses measured card scope', ()
   assert.match(source, /profileContext\.isOnline/);
   assert.match(source, /Original Account/);
   assert.match(source, /player-card-template\.png/);
-  assert.match(source, /const avatarX = 270, avatarY = 280, avatarSize = 295/);
+  assert.match(source, /const avatarX = 258, avatarY = 292, avatarSize = 320/);
   assert.match(source, /underneath the supplied PNG/);
   assert.match(source, /Layer order is intentional/);
   assert.match(source, /const wallpaperUrl = serverConfig\?\.wallpaper/);
@@ -20,7 +20,7 @@ test('renderer accepts trusted profile context and uses measured card scope', ()
   assert.match(source, /const contentY = box\.y \+ 76/);
   assert.doesNotMatch(source, /fillRect\(690, 255, 525, 105\)/);
   assert.match(source, /ctx\.roundRect\(690, 382, 370, 58, 29\)/);
-  assert.match(source, /ctx\.roundRect\(1360, 115, 205, 55, 28\)/);
+  assert.match(source, /ctx\.roundRect\(1345, 125, 205, 55, 28\)/);
   assert.match(source, /statusGradient/);
   assert.match(source, /const groupCenter = box\.x \+ \(box\.w \/ 2\)/);
   assert.match(source, /const contentOffsets = \[25, 45, 70\]/);

@@ -600,7 +600,7 @@ async function generatePlayerCard(ign, template = 'glass', serverConfig = null, 
     const skinImg = await loadFirstAvailableImage(buildSkinCandidates(playerData));
 
     // Draw the skin underneath the supplied PNG so the original frame and glow stay on top.
-    const avatarX = 270, avatarY = 280, avatarSize = 295;
+    const avatarX = 258, avatarY = 292, avatarSize = 320;
     if (skinImg) {
         ctx.save();
         ctx.beginPath();
@@ -700,7 +700,7 @@ async function generatePlayerCard(ign, template = 'glass', serverConfig = null, 
     // Online/offline: replace only the status text/dot in the top-right pill.
     ctx.save();
     const statusColor = isOnline ? '#00E879' : '#FF6B6B';
-    const statusGradient = ctx.createLinearGradient(1360, 111, 1610, 176);
+    const statusGradient = ctx.createLinearGradient(1345, 121, 1595, 186);
     statusGradient.addColorStop(0, isOnline ? 'rgba(0, 242, 96, 0.30)' : 'rgba(255, 107, 107, 0.30)');
     statusGradient.addColorStop(1, isOnline ? 'rgba(0, 120, 74, 0.18)' : 'rgba(120, 28, 50, 0.18)');
     ctx.shadowColor = isOnline ? 'rgba(0, 242, 96, 0.30)' : 'rgba(255, 107, 107, 0.30)';
@@ -709,17 +709,17 @@ async function generatePlayerCard(ign, template = 'glass', serverConfig = null, 
     ctx.strokeStyle = isOnline ? 'rgba(0, 242, 96, 0.80)' : 'rgba(255, 107, 107, 0.80)';
     ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.roundRect(1360, 115, 205, 55, 28);
+    ctx.roundRect(1345, 125, 205, 55, 28);
     ctx.fill();
     ctx.stroke();
     ctx.shadowBlur = 0;
     ctx.fillStyle = statusColor;
     ctx.beginPath();
-    ctx.arc(1387, 142, 10, 0, Math.PI * 2);
+    ctx.arc(1372, 152, 10, 0, Math.PI * 2);
     ctx.fill();
     ctx.fillStyle = '#FFFFFF';
     ctx.font = 'bold 30px Arial';
-    ctx.fillText(isOnline ? 'Online' : 'Offline', 1408, 152);
+    ctx.fillText(isOnline ? 'Online' : 'Offline', 1393, 162);
     ctx.restore();
 
     // Fill only the three existing lower placeholders with measured Player API data.
