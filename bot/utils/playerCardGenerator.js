@@ -543,12 +543,13 @@ function drawPlayerApiCards(ctx, playerData) {
         const box = boxes[index];
         ctx.save();
         // The template frames begin below the visual top edge of each box.
-        // Keep every glyph and line inside that frame instead of above it.
+        // Center each icon/title group so the three headings have balanced spacing.
         const contentY = box.y + 76;
-        drawStatIcon(ctx, card.icon, box.x + 28, contentY - 7, 16, card.color);
+        const groupCenter = box.x + (box.w / 2);
+        drawStatIcon(ctx, card.icon, groupCenter - 78, contentY - 7, 16, card.color);
         ctx.fillStyle = 'rgba(232, 239, 255, 0.78)';
         ctx.font = 'bold 18px Arial';
-        ctx.fillText(card.title, box.x + 58, contentY);
+        ctx.fillText(card.title, groupCenter - 50, contentY);
         drawCardText(ctx, card.value, box.x + 28, contentY + 37, box.w - 56, { maxSize: 30, minSize: 17, color: card.color });
         drawCardText(ctx, card.detail, box.x + 28, contentY + 62, box.w - 56, { maxSize: 16, minSize: 11, color: 'rgba(232, 239, 255, 0.78)', weight: 'normal' });
         ctx.restore();
@@ -579,10 +580,19 @@ async function generatePlayerCard(ign, template = 'glass', serverConfig = null, 
         playerData.profileContext = profileContext;
     }
     
+    // Layer order is intentional: wallpaper first, player skin second, supplied
+    // fixed template last so its frame/glow remains untouched and on top.
+    try {
+        const wallpaperUrl = serverConfig?.wallpaper || 'https://i.ibb.co/TBVZycXV/2.png';
+        const wallpaper = await loadImage(wallpaperUrl);
+        ctx.drawImage(wallpaper, 0, 0, width, height);
+    } catch (_) {
+        // The fixed template below remains the safe visual fallback.
+    }
     const skinImg = await loadFirstAvailableImage(buildSkinCandidates(playerData));
 
     // Draw the skin underneath the supplied PNG so the original frame and glow stay on top.
-    const avatarX = 250, avatarY = 245, avatarSize = 295;
+    const avatarX = 270, avatarY = 265, avatarSize = 295;
     if (skinImg) {
         ctx.save();
         ctx.beginPath();
@@ -677,17 +687,17 @@ async function generatePlayerCard(ign, template = 'glass', serverConfig = null, 
     ctx.strokeStyle = isOnline ? 'rgba(0, 242, 96, 0.80)' : 'rgba(255, 107, 107, 0.80)';
     ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.roundRect(1360, 111, 250, 65, 33);
+    ctx.roundRect(1360, 115, 205, 55, 28);
     ctx.fill();
     ctx.stroke();
     ctx.shadowBlur = 0;
     ctx.fillStyle = statusColor;
     ctx.beginPath();
-    ctx.arc(1394, 143, 12, 0, Math.PI * 2);
+    ctx.arc(1387, 142, 10, 0, Math.PI * 2);
     ctx.fill();
     ctx.fillStyle = '#FFFFFF';
     ctx.font = 'bold 30px Arial';
-    ctx.fillText(isOnline ? 'Online' : 'Offline', 1422, 154);
+    ctx.fillText(isOnline ? 'Online' : 'Offline', 1408, 152);
     ctx.restore();
 
     // Fill only the three existing lower placeholders with measured Player API data.
