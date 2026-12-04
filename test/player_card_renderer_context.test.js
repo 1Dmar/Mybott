@@ -16,6 +16,10 @@ test('renderer accepts trusted profile context and uses measured card scope', ()
   assert.match(source, /ACTIVE DAYS/);
   assert.match(source, /drawPlayerApiCards\(ctx, playerData\)/);
   assert.match(source, /const contentY = box\.y \+ 76/);
+  assert.doesNotMatch(source, /fillRect\(690, 255, 525, 105\)/);
+  assert.match(source, /ctx\.roundRect\(690, 382, 370, 58, 29\)/);
+  assert.match(source, /ctx\.roundRect\(1360, 111, 250, 65, 33\)/);
+  assert.match(source, /statusGradient/);
 });
 
 test('renderer does not use a fabricated default server address', () => {

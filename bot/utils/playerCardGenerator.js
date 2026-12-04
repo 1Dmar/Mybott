@@ -605,8 +605,6 @@ async function generatePlayerCard(ign, template = 'glass', serverConfig = null, 
     const isOnline = state === 'measured' && playerData.isOnline;
     // Name: clear only the name field from the template, then place the live name.
     ctx.save();
-    ctx.fillStyle = 'rgba(8, 14, 32, 0.82)';
-    ctx.fillRect(690, 255, 525, 105);
     ctx.fillStyle = '#F8FAFF';
     ctx.font = 'bold 72px Arial';
     let nameSize = 72;
@@ -619,8 +617,16 @@ async function generatePlayerCard(ign, template = 'glass', serverConfig = null, 
 
     // Account type: keep the template's position, changing only its dynamic value.
     ctx.save();
-    ctx.fillStyle = 'rgba(8, 14, 32, 0.9)';
-    ctx.fillRect(690, 382, 370, 58);
+    const accountBadgeGradient = ctx.createLinearGradient(690, 382, 1060, 440);
+    accountBadgeGradient.addColorStop(0, 'rgba(188, 87, 220, 0.25)');
+    accountBadgeGradient.addColorStop(1, 'rgba(91, 42, 126, 0.16)');
+    ctx.fillStyle = accountBadgeGradient;
+    ctx.strokeStyle = 'rgba(235, 153, 255, 0.72)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.roundRect(690, 382, 370, 58, 29);
+    ctx.fill();
+    ctx.stroke();
     ctx.fillStyle = playerData.isCracked ? '#FFB6FF' : '#72F0B4';
     ctx.font = 'bold 28px Arial';
     ctx.fillText(playerData.isCracked ? 'Cracked Account' : 'Original Account', 735, 421);
@@ -662,8 +668,19 @@ async function generatePlayerCard(ign, template = 'glass', serverConfig = null, 
     // Online/offline: replace only the status text/dot in the top-right pill.
     ctx.save();
     const statusColor = isOnline ? '#00E879' : '#FF6B6B';
-    ctx.fillStyle = 'rgba(17, 28, 39, 0.82)';
-    ctx.fillRect(1360, 111, 250, 65);
+    const statusGradient = ctx.createLinearGradient(1360, 111, 1610, 176);
+    statusGradient.addColorStop(0, isOnline ? 'rgba(0, 242, 96, 0.30)' : 'rgba(255, 107, 107, 0.30)');
+    statusGradient.addColorStop(1, isOnline ? 'rgba(0, 120, 74, 0.18)' : 'rgba(120, 28, 50, 0.18)');
+    ctx.shadowColor = isOnline ? 'rgba(0, 242, 96, 0.30)' : 'rgba(255, 107, 107, 0.30)';
+    ctx.shadowBlur = 16;
+    ctx.fillStyle = statusGradient;
+    ctx.strokeStyle = isOnline ? 'rgba(0, 242, 96, 0.80)' : 'rgba(255, 107, 107, 0.80)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.roundRect(1360, 111, 250, 65, 33);
+    ctx.fill();
+    ctx.stroke();
+    ctx.shadowBlur = 0;
     ctx.fillStyle = statusColor;
     ctx.beginPath();
     ctx.arc(1394, 143, 12, 0, Math.PI * 2);
