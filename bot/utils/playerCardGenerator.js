@@ -542,12 +542,15 @@ function drawPlayerApiCards(ctx, playerData) {
     cards.forEach((card, index) => {
         const box = boxes[index];
         ctx.save();
-        drawStatIcon(ctx, card.icon, box.x + 28, box.y + 33, 16, card.color);
+        // The template frames begin below the visual top edge of each box.
+        // Keep every glyph and line inside that frame instead of above it.
+        const contentY = box.y + 76;
+        drawStatIcon(ctx, card.icon, box.x + 28, contentY - 7, 16, card.color);
         ctx.fillStyle = 'rgba(232, 239, 255, 0.78)';
         ctx.font = 'bold 18px Arial';
-        ctx.fillText(card.title, box.x + 58, box.y + 38);
-        drawCardText(ctx, card.value, box.x + 28, box.y + 72, box.w - 56, { maxSize: 30, minSize: 17, color: card.color });
-        drawCardText(ctx, card.detail, box.x + 28, box.y + 96, box.w - 56, { maxSize: 16, minSize: 11, color: 'rgba(232, 239, 255, 0.78)', weight: 'normal' });
+        ctx.fillText(card.title, box.x + 58, contentY);
+        drawCardText(ctx, card.value, box.x + 28, contentY + 37, box.w - 56, { maxSize: 30, minSize: 17, color: card.color });
+        drawCardText(ctx, card.detail, box.x + 28, contentY + 62, box.w - 56, { maxSize: 16, minSize: 11, color: 'rgba(232, 239, 255, 0.78)', weight: 'normal' });
         ctx.restore();
     });
 }
