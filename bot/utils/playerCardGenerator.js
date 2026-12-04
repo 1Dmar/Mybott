@@ -184,8 +184,8 @@ function buildSkinCandidates(playerData) {
     const username = encodeURIComponent(String(playerData.ign || '').trim());
     // skinrender.dev is the primary renderer: UUID is stable, username is its
     // compatible fallback for cracked/offline identities.
-    if (uuid) candidates.push(`https://skinrender.dev/render/${encodeURIComponent(uuid)}/bust?size=400`);
-    if (username) candidates.push(`https://skinrender.dev/render/${username}/bust?size=400`);
+    if (uuid) candidates.push(`https://skinrender.dev/render/${encodeURIComponent(uuid)}/bust?size=500`);
+    if (username) candidates.push(`https://skinrender.dev/render/${username}/bust?size=500`);
     if (playerData.skinUrl) candidates.push(playerData.skinUrl);
     candidates.push(`https://skins.mcstats.com/bust/${username}`);
     candidates.push(`https://visage.surgeplay.com/bust/512/${username}`);
