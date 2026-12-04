@@ -168,7 +168,20 @@
     "HELP_TITLE": "帮助菜单 - ProMcBot",
     "HELP_SUBTITLE": "${client.emojis.SHIELD} 我的世界和 Discord 服务器助手",
     "HELP_DESC": "ProMcBot 提供了一种将您的我的世界服务器链接到 Discord 的简便方法。您可以一键查看服务器信息并进行控制。\n\n### 🛠️ 基础命令：\n> **/server setup**\n> 通过从菜单中选择类型来设置我的世界服务器。\n\n> **/server remove**\n> 禁用链接并从机器人中删除服务器数据。\n\n> **/moderation settings**\n> 查看当前的自动管理设置。\n\n### ${client.emojis.LINK} 有用链接：\n• [技术支持](https://discord.gg/6FjFYStz5a)\n• [邀请机器人](https://discord.com/oauth2/authorize?client_id=1220005260857311294&permissions=537250992&integration_type=0&scope=bot+applications.commands)",
-    "HELP_FOOTER": "由 1Dmar 开发"
+    "HELP_FOOTER": "由 1Dmar 开发",
+    "PING_TITLE": "延迟",
+    "PING_SUBTITLE": "系统响应时间",
+    "PING_WEBSOCKET": "WebSocket",
+    "PING_API": "API",
+    "PING_UPTIME": "运行时间",
+    "PING_STATUS": "状态",
+    "PING_STATUS_EXCELLENT": "优秀",
+    "PING_STATUS_GOOD": "良好",
+    "PING_STATUS_STABLE": "稳定",
+    "PING_STATUS_POOR": "较差",
+    "STATS_TITLE": "服务器统计",
+    "STATS_SUBTITLE": "实时服务器数据",
+    "STATS_NO_DATA": "暂无数据"
   },
   "ar": {
     "Mentiondone": "تم تعيين نوع المنشن إلى:",
@@ -349,6 +362,9 @@
     "HELP_TITLE": "Menú de ayuda - ProMcBot",
     "HELP_SUBTITLE": "${client.emojis.SHIELD} Asistente de servidores de Minecraft y Discord",
     "HELP_DESC": "ProMcBot ofrece una forma sencilla de vincular tu servidor de Minecraft con Discord. Puedes ver la información del servidor y controlarlo con un clic.\n\n### 🛠️ Comandos básicos:\n> **/server setup**\n> Para configurar tu servidor de Minecraft eligiendo el tipo en el menú.\n\n> **/server remove**\n> Para desactivar el enlace y eliminar los datos del servidor del bot.\n\n> **/moderation settings**\n> Para ver la configuración actual del automod.\n\n### ${client.emojis.LINK} Enlaces útiles:\n• [Soporte](https://discord.gg/6FjFYStz5a)\n• [Invitar bot](https://discord.com/oauth2/authorize?client_id=1220005260857311294&permissions=537250992&integration_type=0&scope=bot+applications.commands)",
-    "HELP_FOOTER": "Desarrollado por 1Dmar"
+    "HELP_FOOTER": "Desarrollado por 1Dmar",
+    "STATS_TITLE": "Estadísticas del servidor",
+    "STATS_SUBTITLE": "Datos del servidor en tiempo real",
+    "STATS_NO_DATA": "No hay datos disponibles"
   }
 }

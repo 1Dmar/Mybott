@@ -1,4 +1,5 @@
 const { ActivityType, Collection } = require("discord.js");
+const mongoose = require('mongoose');
 const axios = require('axios');
 const Server = require("../Models/User");
 const BlackList = require("../Models/BlackList");
@@ -9,7 +10,7 @@ let toggle = true;
 
 async function fetchServerStatus(apiUrl) {
   try {
-    const response = await axios.get(apiUrl, { 
+    const response = await axios.get(apiUrl, {
       timeout: 10000,
       headers: { 'User-Agent': 'MinecraftStatusBot/1.0' }
     });
@@ -29,7 +30,7 @@ function getEmojiString(emoji) {
   if (emoji && emoji.id && emoji.id.length > 0) {
     // في حالة الـ Activity، يفضل استخدام الإيموجي النصي أو الـ Unicode
     // إذا وجد ID، نرجعه ككائن لـ setActivity
-    return emoji; 
+    return emoji;
   }
   return "";
 }
@@ -39,39 +40,39 @@ module.exports = {
   once: true,
   async execute(client) {
     console.log(`Logged in as ${client.user.tag}!`);
-    
+
     try {
       client.user.setStatus("online");
     } catch (err) {
       console.error("Failed to set status:", err.message);
     }
-    
+
     // تعريف الحالات مع استخدام نظام الإيموجي المركزي
     const activities = [
-      { 
-        name: `ProMcBot | New update! ${getEmojiString(client.emojis.ROCKET)}`, 
-        type: ActivityType.Playing 
+      {
+        name: `ProMcBot | New update! ${getEmojiString(client.emojis.ROCKET)}`,
+        type: ActivityType.Playing
       },
-      { 
-        name: `ProMcBot | Try new features! ${getEmojiString(client.emojis.FIRE)}`, 
-        type: ActivityType.Watching 
+      {
+        name: `ProMcBot | Try new features! ${getEmojiString(client.emojis.FIRE)}`,
+        type: ActivityType.Watching
       },
-      { 
-        name: `ProMcBot | Compete now! ${getEmojiString(client.emojis.LIGHTNING)}`, 
-        type: ActivityType.Competing 
+      {
+        name: `ProMcBot | Compete now! ${getEmojiString(client.emojis.LIGHTNING)}`,
+        type: ActivityType.Competing
       },
-      { 
-        name: `ProMcBot | Listening to your commands! ${getEmojiString(client.emojis.HEADPHONES)}`, 
-        type: ActivityType.Listening 
+      {
+        name: `ProMcBot | Listening to your commands! ${getEmojiString(client.emojis.HEADPHONES)}`,
+        type: ActivityType.Listening
       }
     ];
-    
+
     let activityIndex = 0;
     setInterval(() => {
       try {
         if (client.user && activities.length > 0) {
           const activity = activities[activityIndex];
-          
+
           // التعامل مع الإيموجي إذا كان كائناً (Custom Emoji)
           const activityOptions = {
             name: activity.name,
@@ -79,9 +80,9 @@ module.exports = {
           };
 
           // إذا كان الإيموجي في السلسلة النصية عبارة عن كائن، نقوم بتنظيف النص وإضافة الإيموجي كخاصية منفصلة إذا لزم الأمر
-          // ملاحظة: setActivity في discord.js v14 لا تدعم خاصية emoji مباشرة بنفس الطريقة، 
+          // ملاحظة: setActivity في discord.js v14 لا تدعم خاصية emoji مباشرة بنفس الطريقة،
           // لذا نعتمد على النصوص أو الـ Unicode emojis في الحالة لضمان الظهور.
-          
+
           client.user.setActivity(activityOptions);
           activityIndex = (activityIndex + 1) % activities.length;
         }
@@ -99,19 +100,17 @@ module.exports = {
       if (!dbManager.isConnected()) {
         console.log('ℹ️ DB not connected — skipping initial data load.');
       } else {
-        const Langs = require("../Models/Langs");
-        const [servers, servers1, blacklists, serverLangs] = await Promise.all([
+        const [servers, servers1, blacklists] = await Promise.all([
           Server.find().lean(),
           Serverdb.find().lean(),
-          BlackList.find().lean(),
-          Langs.find().lean()
+          BlackList.find().lean()
         ]);
-        
+
         servers.forEach((server) => client.userSettings.set(server.Id, server));
         servers1.forEach((server1) => client.userSettings.set(server1.Id, server1));
         blacklists.forEach((server2) => client.userSettings.set(server2.Id, server2));
-        serverLangs.forEach((lang) => client.languages.set(lang.guildIds, lang.language));
-        
+        await client.reloadLanguages();
+
         await Server.updateMany(
           { serverType: { $exists: false } },
           { $set: { serverType: 'java' } }
@@ -120,6 +119,12 @@ module.exports = {
     } catch (err) {
       console.error("Error loading initial data:", err.message);
     }
+
+    // If Mongo connected after the bot became ready, recover the language cache
+    // instead of silently serving English forever for those guilds.
+    const reloadLanguages = () => client.reloadLanguages().catch(error => console.error('Error reloading server languages:', error.message));
+    mongoose.connection?.once('connected', reloadLanguages);
+    setTimeout(reloadLanguages, 5000);
 
     // Schedule Status Updates (New System)
     try {
@@ -182,7 +187,7 @@ module.exports = {
                 if (category && category.name !== categoryName) await category.edit({ name: categoryName }).catch(() => {});
                 if (statusChannel) await statusChannel.edit({ name: statusName }).catch(() => {});
                 if (playerCountChannel) await playerCountChannel.edit({ name: playerCountName }).catch(() => {});
-                
+
                 if (updateStatus.updateType === 'text' && updateStatus.messageId) {
                   const statusChannelMessage = await statusChannel.messages.fetch(updateStatus.messageId).catch(() => null);
                   if (statusChannelMessage) {

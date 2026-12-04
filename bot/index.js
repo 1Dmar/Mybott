@@ -57,12 +57,21 @@ async function initBot() {
   client.translations = JSON.parse(fs.readFileSync('./bot/public/json/translations.json', 'utf8'));
   client.languages = new Collection();
   client.defaultLanguage = 'en';
-
+  client.supportedLanguages = Object.freeze(Object.keys(client.translations || {}).filter(Boolean));
+  client.normalizeLanguage = (value) => {
+    const normalized = String(value || '').toLowerCase().split(/[-_]/)[0];
+    return client.supportedLanguages.includes(normalized) ? normalized : client.defaultLanguage;
+  };
   client.getLanguage = (guildId) => {
     if (!guildId) return client.defaultLanguage;
-    const cached = client.languages.get(guildId);
-    if (cached && client.translations?.[cached]) return cached;
-    return client.defaultLanguage;
+    return client.normalizeLanguage(client.languages.get(String(guildId)));
+  };
+  client.reloadLanguages = async () => {
+    if (mongoose.connection.readyState !== 1) return 0;
+    const rows = await Langs.find({ guildIds: { $exists: true, $ne: '' } }).select('guildIds language').lean();
+    client.languages.clear();
+    rows.forEach(row => client.languages.set(String(row.guildIds), client.normalizeLanguage(row.language)));
+    return rows.length;
   };
 
   client.t = (guildId, key, variables = {}) => {

@@ -17,15 +17,16 @@
 
   async function init() {
     initTheme();
-    await checkAuth();
     extractGuildId();
+    await checkAuth();
+    await loadLocale();
     initSidebar();
     initDropdowns();
     setupEventListeners();
   }
 
   async function checkAuth() {
-    const publicPaths = ['/', '/loading-auth', '/privacy', '/auth/discord', '/partners', '/changelog', '/plugin'];
+    const publicPaths = ['/', '/loading-auth', '/privacy', '/privacy-policy', '/terms-of-service', '/auth/discord', '/partners', '/partner-apply', '/changelog', '/plugin', '/demo', '/stats', '/docs'];
     const isPublicProfile = /^\/(?:u|profile|user)\/[^/]+$/.test(window.location.pathname);
     const isPublicPage = publicPaths.includes(window.location.pathname) || isPublicProfile;
     try {
@@ -40,6 +41,23 @@
     } catch (_) {
       if (!isPublicPage) window.location.href = '/loading-auth';
     }
+  }
+
+  async function loadLocale() {
+    const i18n = window.ProMcBotI18n;
+    if (!i18n) return;
+    let locale = i18n.current();
+    if (state.currentGuildId && state.user) {
+      try {
+        const response = await fetch(`/api/guilds/${encodeURIComponent(state.currentGuildId)}/settings`, { credentials: 'same-origin' });
+        if (response.ok) {
+          const data = await response.json();
+          locale = i18n.normalize(data?.settings?.language || data?.language || locale);
+          localStorage.setItem('pmcbot_locale', locale);
+        }
+      } catch (_) { /* browser preference remains the safe fallback */ }
+    }
+    i18n.setLocale(locale, false);
   }
 
   function updateUserUI() {
@@ -101,6 +119,7 @@
     }
 
     const currentPath = window.location.pathname;
+    const tr = key => window.ProMcBotI18n?.t(key) || key;
     const guild = selectedGuild();
     const gId = state.currentGuildId;
     const active = path => currentPath === path || currentPath.startsWith(`${path}/`);
@@ -113,27 +132,27 @@
       html = `
         <a class="sidebar-server-context" href="/myservers" aria-label="Back to managed servers">
           <img src="${escapeHtml(serverIcon)}" alt="">
-          <span><small>MANAGED SERVER</small><strong>${escapeHtml(serverName)}</strong></span>
+          <span><small>${escapeHtml(tr('Managed server'))}</small><strong>${escapeHtml(serverName)}</strong></span>
           <i class="bx bx-chevron-right" aria-hidden="true"></i>
         </a>
         <ul class="menu_items">
-          <div class="menu_title"><span>General</span></div>
-          <li class="item"><a href="${serverPath(gId, 'overview')}" class="nav_link ${currentPath.endsWith('/overview') ? 'active' : ''}"><span class="navlink_icon"><i class="bx bx-grid-alt"></i></span><span class="navlink">Overview</span></a></li>
-          <li class="item"><a href="${serverPath(gId, 'settings')}" class="nav_link ${currentPath.endsWith('/settings') ? 'active' : ''}"><span class="navlink_icon"><i class="bx bx-cog"></i></span><span class="navlink">Configuration</span></a></li>
+          <div class="menu_title"><span>${escapeHtml(tr('General'))}</span></div>
+          <li class="item"><a href="${serverPath(gId, 'overview')}" class="nav_link ${currentPath.endsWith('/overview') ? 'active' : ''}"><span class="navlink_icon"><i class="bx bx-grid-alt"></i></span><span class="navlink" >${escapeHtml(tr('Overview'))}</span></a></li>
+          <li class="item"><a href="${serverPath(gId, 'settings')}" class="nav_link ${currentPath.endsWith('/settings') ? 'active' : ''}"><span class="navlink_icon"><i class="bx bx-cog"></i></span><span class="navlink" >${escapeHtml(tr('Configuration'))}</span></a></li>
         </ul>
         <ul class="menu_items">
-          <div class="menu_title"><span>Features</span></div>
-          <li class="item"><a href="${serverPath(gId, 'intelligence')}" class="nav_link ${currentPath.endsWith('/intelligence') ? 'active' : ''}"><span class="navlink_icon"><i class="bx bx-pulse"></i></span><span class="navlink">Intelligence</span></a></li>
-          <li class="item"><a href="${serverPath(gId, 'actions')}" class="nav_link ${currentPath.endsWith('/actions') ? 'active' : ''}"><span class="navlink_icon"><i class="bx bx-check-shield"></i></span><span class="navlink">Action Center</span>${navTag('NEW')}</a></li>
-          <li class="item"><a href="${serverPath(gId, 'smart-actions')}" class="nav_link ${currentPath.endsWith('/smart-actions') ? 'active' : ''}"><span class="navlink_icon"><i class="bx bx-bolt-circle"></i></span><span class="navlink">Smart Actions</span>${navTag('NEW')}</a></li>
-          <li class="item"><a href="${serverPath(gId, 'modules')}" class="nav_link ${currentPath.endsWith('/modules') ? 'active' : ''}"><span class="navlink_icon"><i class="bx bx-extension"></i></span><span class="navlink">Modules</span></a></li>
-          <li class="item"><a href="${serverPath(gId, 'moderation')}" class="nav_link ${currentPath.endsWith('/moderation') ? 'active' : ''}"><span class="navlink_icon"><i class="bx bx-shield-quarter"></i></span><span class="navlink">Moderation</span>${navTag('PRO', 'pro')}</a></li>
-          <li class="item"><a href="${serverPath(gId, 'logs')}" class="nav_link ${currentPath.endsWith('/logs') ? 'active' : ''}"><span class="navlink_icon"><i class="bx bx-list-check"></i></span><span class="navlink">Audit</span></a></li>
+          <div class="menu_title"><span>${escapeHtml(tr('Features'))}</span></div>
+          <li class="item"><a href="${serverPath(gId, 'intelligence')}" class="nav_link ${currentPath.endsWith('/intelligence') ? 'active' : ''}"><span class="navlink_icon"><i class="bx bx-pulse"></i></span><span class="navlink" >${escapeHtml(tr('Intelligence'))}</span></a></li>
+          <li class="item"><a href="${serverPath(gId, 'actions')}" class="nav_link ${currentPath.endsWith('/actions') ? 'active' : ''}"><span class="navlink_icon"><i class="bx bx-check-shield"></i></span><span class="navlink" >${escapeHtml(tr('Action Center'))}</span>${navTag('NEW')}</a></li>
+          <li class="item"><a href="${serverPath(gId, 'smart-actions')}" class="nav_link ${currentPath.endsWith('/smart-actions') ? 'active' : ''}"><span class="navlink_icon"><i class="bx bx-bolt-circle"></i></span><span class="navlink" >${escapeHtml(tr('Smart Actions'))}</span>${navTag('NEW')}</a></li>
+          <li class="item"><a href="${serverPath(gId, 'modules')}" class="nav_link ${currentPath.endsWith('/modules') ? 'active' : ''}"><span class="navlink_icon"><i class="bx bx-extension"></i></span><span class="navlink" >${escapeHtml(tr('Modules'))}</span></a></li>
+          <li class="item"><a href="${serverPath(gId, 'moderation')}" class="nav_link ${currentPath.endsWith('/moderation') ? 'active' : ''}"><span class="navlink_icon"><i class="bx bx-shield-quarter"></i></span><span class="navlink" >${escapeHtml(tr('Moderation'))}</span>${navTag('PRO', 'pro')}</a></li>
+          <li class="item"><a href="${serverPath(gId, 'logs')}" class="nav_link ${currentPath.endsWith('/logs') ? 'active' : ''}"><span class="navlink_icon"><i class="bx bx-list-check"></i></span><span class="navlink" >${escapeHtml(tr('Audit'))}</span></a></li>
         </ul>
         <ul class="menu_items">
-          <div class="menu_title"><span>Others</span></div>
-          <li class="item"><a href="/myservers" class="nav_link"><span class="navlink_icon"><i class="bx bx-arrow-back"></i></span><span class="navlink">Back to My Servers</span></a></li>
-          <li class="item"><a href="${serverPath(gId, 'premium')}" class="nav_link ${currentPath.endsWith('/premium') ? 'active' : ''}"><span class="navlink_icon"><i class="bx bx-crown"></i></span><span class="navlink">Premium</span></a></li>
+          <div class="menu_title"><span>${escapeHtml(tr('Others'))}</span></div>
+          <li class="item"><a href="/myservers" class="nav_link"><span class="navlink_icon"><i class="bx bx-arrow-back"></i></span><span class="navlink" >${escapeHtml(tr('Back to My Servers'))}</span></a></li>
+          <li class="item"><a href="${serverPath(gId, 'premium')}" class="nav_link ${currentPath.endsWith('/premium') ? 'active' : ''}"><span class="navlink_icon"><i class="bx bx-crown"></i></span><span class="navlink" >${escapeHtml(tr('Premium'))}</span></a></li>
         </ul>
       `;
     } else {
@@ -141,34 +160,34 @@
       const minimalWorkspace = currentPath === '/dashboard' || currentPath === '/dashboard/' || currentPath === '/myservers' || currentPath === '/myservers/';
       html = adminWorkspace ? `
         <ul class="menu_items">
-          <div class="menu_title"><span>Administration</span></div>
-          <li class="item"><a href="/admin/partners" class="nav_link ${active('/admin/partners') ? 'active' : ''}"><span class="navlink_icon"><i class="bx bx-group"></i></span><span class="navlink">Partners</span></a></li>
-          <li class="item"><a href="/admin/changelog" class="nav_link ${active('/admin/changelog') ? 'active' : ''}"><span class="navlink_icon"><i class="bx bx-history"></i></span><span class="navlink">Change Log</span></a></li>
-          <li class="item"><a href="/admin/inbox" class="nav_link ${active('/admin/inbox') ? 'active' : ''}"><span class="navlink_icon"><i class="bx bx-conversation"></i></span><span class="navlink">Support Inbox</span></a></li>
-          <li class="item"><a href="/admin/email" class="nav_link ${active('/admin/email') ? 'active' : ''}"><span class="navlink_icon"><i class="bx bx-envelope"></i></span><span class="navlink">Send Email</span></a></li>
-          <li class="item"><a href="/admin/test-lab" class="nav_link ${active('/admin/test-lab') ? 'active' : ''}"><span class="navlink_icon"><i class="bx bx-bot"></i></span><span class="navlink">Test Lab</span></a></li>
-          <li class="item"><a href="/admin/assistant" class="nav_link ${active('/admin/assistant') ? 'active' : ''}"><span class="navlink_icon"><i class="bx bx-sparkles"></i></span><span class="navlink">AI Assistant</span><span class="nav-badge nav-badge-new">LAB</span></a></li>
+          <div class="menu_title"><span>${escapeHtml(tr('Administration'))}</span></div>
+          <li class="item"><a href="/admin/partners" class="nav_link ${active('/admin/partners') ? 'active' : ''}"><span class="navlink_icon"><i class="bx bx-group"></i></span><span class="navlink">${escapeHtml(tr('Partners'))}</span></a></li>
+          <li class="item"><a href="/admin/changelog" class="nav_link ${active('/admin/changelog') ? 'active' : ''}"><span class="navlink_icon"><i class="bx bx-history"></i></span><span class="navlink">${escapeHtml(tr('Change Log'))}</span></a></li>
+          <li class="item"><a href="/admin/inbox" class="nav_link ${active('/admin/inbox') ? 'active' : ''}"><span class="navlink_icon"><i class="bx bx-conversation"></i></span><span class="navlink">${escapeHtml(tr('Support Inbox'))}</span></a></li>
+          <li class="item"><a href="/admin/email" class="nav_link ${active('/admin/email') ? 'active' : ''}"><span class="navlink_icon"><i class="bx bx-envelope"></i></span><span class="navlink">${escapeHtml(tr('Send Email'))}</span></a></li>
+          <li class="item"><a href="/admin/test-lab" class="nav_link ${active('/admin/test-lab') ? 'active' : ''}"><span class="navlink_icon"><i class="bx bx-bot"></i></span><span class="navlink">${escapeHtml(tr('Test Lab'))}</span></a></li>
+          <li class="item"><a href="/admin/assistant" class="nav_link ${active('/admin/assistant') ? 'active' : ''}"><span class="navlink_icon"><i class="bx bx-sparkles"></i></span><span class="navlink">${escapeHtml(tr('AI Assistant'))}</span><span class="nav-badge nav-badge-new">LAB</span></a></li>
         </ul>
         <ul class="menu_items">
-          <div class="menu_title"><span>Workspace</span></div>
-          <li class="item"><a href="/dashboard" class="nav_link"><span class="navlink_icon"><i class="bx bx-grid-alt"></i></span><span class="navlink">Dashboard</span></a></li>
-          <li class="item"><a href="/" class="nav_link"><span class="navlink_icon"><i class="bx bx-globe"></i></span><span class="navlink">Public website</span></a></li>
+          <div class="menu_title"><span>${escapeHtml(tr('Workspace'))}</span></div>
+          <li class="item"><a href="/dashboard" class="nav_link"><span class="navlink_icon"><i class="bx bx-grid-alt"></i></span><span class="navlink">${escapeHtml(tr('Dashboard'))}</span></a></li>
+          <li class="item"><a href="/" class="nav_link"><span class="navlink_icon"><i class="bx bx-globe"></i></span><span class="navlink">${escapeHtml(tr('Public website'))}</span></a></li>
         </ul>
       ` : minimalWorkspace ? `
         <ul class="menu_items">
-          <div class="menu_title"><span>Workspace</span></div>
-          <li class="item"><a href="/dashboard" class="nav_link ${active('/dashboard') ? 'active' : ''}"><span class="navlink_icon"><i class="bx bx-home-alt-2"></i></span><span class="navlink">Account home</span></a></li>
-          <li class="item"><a href="/myservers" class="nav_link ${active('/myservers') ? 'active' : ''}"><span class="navlink_icon"><i class="bx bx-server"></i></span><span class="navlink">My servers</span></a></li>
+          <div class="menu_title"><span>${escapeHtml(tr('Workspace'))}</span></div>
+          <li class="item"><a href="/dashboard" class="nav_link ${active('/dashboard') ? 'active' : ''}"><span class="navlink_icon"><i class="bx bx-home-alt-2"></i></span><span class="navlink">${escapeHtml(tr('Account home'))}</span></a></li>
+          <li class="item"><a href="/myservers" class="nav_link ${active('/myservers') ? 'active' : ''}"><span class="navlink_icon"><i class="bx bx-server"></i></span><span class="navlink">${escapeHtml(tr('My servers'))}</span></a></li>
         </ul>
       ` : `
         <ul class="menu_items">
-          <div class="menu_title"><span>Workspace</span></div>
-          <li class="item"><a href="/dashboard" class="nav_link ${active('/dashboard') ? 'active' : ''}"><span class="navlink_icon"><i class="bx bx-home-alt-2"></i></span><span class="navlink">Account home</span></a></li>
-          <li class="item"><a href="/myservers" class="nav_link ${active('/myservers') ? 'active' : ''}"><span class="navlink_icon"><i class="bx bx-server"></i></span><span class="navlink">My servers</span></a></li>
-          <li class="item"><a href="/actions" class="nav_link ${active('/actions') ? 'active' : ''}"><span class="navlink_icon"><i class="bx bx-check-shield"></i></span><span class="navlink">Action center</span></a></li>
-          <li class="item"><a href="/smart-actions" class="nav_link ${active('/smart-actions') ? 'active' : ''}"><span class="navlink_icon"><i class="bx bx-bolt-circle"></i></span><span class="navlink">Smart Actions</span>${navTag('NEW')}</a></li>
-          <li class="item"><a href="/premium" class="nav_link ${active('/premium') ? 'active' : ''}"><span class="navlink_icon"><i class="bx bx-crown"></i></span><span class="navlink">Premium</span></a></li>
-          <li class="item" data-admin-only><a href="/admin/partners" class="nav_link ${active('/admin/partners') ? 'active' : ''}"><span class="navlink_icon"><i class="bx bx-group"></i></span><span class="navlink">Partners</span></a></li>
+          <div class="menu_title"><span>${escapeHtml(tr('Workspace'))}</span></div>
+          <li class="item"><a href="/dashboard" class="nav_link ${active('/dashboard') ? 'active' : ''}"><span class="navlink_icon"><i class="bx bx-home-alt-2"></i></span><span class="navlink">${escapeHtml(tr('Account home'))}</span></a></li>
+          <li class="item"><a href="/myservers" class="nav_link ${active('/myservers') ? 'active' : ''}"><span class="navlink_icon"><i class="bx bx-server"></i></span><span class="navlink">${escapeHtml(tr('My servers'))}</span></a></li>
+          <li class="item"><a href="/actions" class="nav_link ${active('/actions') ? 'active' : ''}"><span class="navlink_icon"><i class="bx bx-check-shield"></i></span><span class="navlink">${escapeHtml(tr('Action Center'))}</span></a></li>
+          <li class="item"><a href="/smart-actions" class="nav_link ${active('/smart-actions') ? 'active' : ''}"><span class="navlink_icon"><i class="bx bx-bolt-circle"></i></span><span class="navlink" >${escapeHtml(tr('Smart Actions'))}</span>${navTag('NEW')}</a></li>
+          <li class="item"><a href="/premium" class="nav_link ${active('/premium') ? 'active' : ''}"><span class="navlink_icon"><i class="bx bx-crown"></i></span><span class="navlink" >${escapeHtml(tr('Premium'))}</span></a></li>
+          <li class="item" data-admin-only><a href="/admin/partners" class="nav_link ${active('/admin/partners') ? 'active' : ''}"><span class="navlink_icon"><i class="bx bx-group"></i></span><span class="navlink">${escapeHtml(tr('Partners'))}</span></a></li>
         </ul>
       `;
     }
@@ -222,10 +241,10 @@
       try {
         const response = await fetch('/api/logout', { method: 'POST', credentials: 'same-origin', headers: { Accept: 'application/json' } });
         if (response.ok) window.location.assign('/');
-        else throw new Error('Logout failed');
+        else throw new Error(window.ProMcBotI18n?.t('Logout failed') || 'Logout failed');
       } catch (_) {
         logout.removeAttribute('aria-busy');
-        window.showToast('Logout could not be completed. Please try again.', 'error');
+        window.showToast(window.ProMcBotI18n?.t('Logout could not be completed. Please try again.') || 'Logout could not be completed. Please try again.', 'error');
       }
     });
   }
@@ -237,7 +256,7 @@
     document.body.appendChild(toast);
     setTimeout(() => toast.remove(), 3000);
   };
-  window.copyToClipboard = function (text) { navigator.clipboard.writeText(text).then(() => window.showToast('Copied to clipboard!')); };
+  window.copyToClipboard = function (text) { navigator.clipboard.writeText(text).then(() => window.showToast(window.ProMcBotI18n?.t('Copied to clipboard!') || 'Copied to clipboard!')); };
   window.trackProductEvent = function (event, guildId = null) {
     if (!event) return;
     const body = { event, guildId, path: window.location.pathname };

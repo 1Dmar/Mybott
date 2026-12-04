@@ -4,7 +4,8 @@ const { normalizeMinecraftAddress } = require('../bot/utils/minecraftAddressPoli
 
 function normalizeMinecraftSettings(body = {}) {
   const prefix = typeof body.prefix === 'string' ? body.prefix.trim().slice(0, 5) : '!';
-  const language = body.language === 'ar' ? 'ar' : 'en';
+  const supportedLanguages = new Set(['en', 'ar', 'es', 'zh']);
+  const language = supportedLanguages.has(body.language) ? body.language : 'en';
   const rawMcIp = typeof body.mcIp === 'string' ? body.mcIp.trim().slice(0, 255) : '';
   const mcIp = normalizeMinecraftAddress(rawMcIp);
   const mcPort = body.mcPort === undefined || body.mcPort === null || String(body.mcPort).trim() === '' ? 25565 : Number(body.mcPort);

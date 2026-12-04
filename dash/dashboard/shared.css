@@ -276,3 +276,21 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; background: #0f172a; color
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }
+
+
+/* Shared localization controls and RTL layout support. */
+.locale-switcher { display:inline-flex; align-items:center; justify-content:center; min-width:42px; min-height:32px; padding:7px 10px; border:1px solid var(--border, rgba(127,145,180,.24)); border-radius:9px; background:var(--surface, #fff); color:var(--text, #18243b); font:inherit; font-size:11px; font-weight:800; cursor:pointer; }
+.locale-switcher:hover { border-color:var(--primary, #5865f2); color:var(--primary, #5865f2); }
+html[dir="rtl"] body { direction:rtl; }
+html[dir="rtl"] .sidebar { left:auto; right:0; border-right:0; border-left:1px solid var(--border); }
+html[dir="rtl"] .main-content { margin-left:0; margin-right:250px; }
+html[dir="rtl"] .navbar { direction:rtl; }
+html[dir="rtl"] .navbar_content, html[dir="rtl"] .navbar_content > * { direction:rtl; }
+html[dir="rtl"] .sidebar-server-context i, html[dir="rtl"] .nav_link i.bx-chevron-right { transform:scaleX(-1); }
+html[dir="rtl"] .toast { right:auto; left:16px; }
+html[dir="rtl"] .menu_items, html[dir="rtl"] .menu_title { text-align:right; }
+@media (max-width:768px) {
+  html[dir="rtl"] .sidebar { right:-260px; left:auto; }
+  html[dir="rtl"] .sidebar:not(.close) { right:0; }
+  html[dir="rtl"] .main-content { margin-right:0; }
+}

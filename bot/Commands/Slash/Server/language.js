@@ -10,12 +10,14 @@ const LANGUAGE_CHOICES = [
   { name: "English (Default)", value: "en" },
   { name: "العربية", value: "ar" },
   { name: "Español", value: "es" },
+  { name: "中文", value: "zh" },
 ];
 
 const LANGUAGE_LABELS = {
   en: "English (Default)",
   ar: "العربية",
   es: "Español",
+  zh: "中文",
 };
 
 module.exports = {
@@ -36,7 +38,10 @@ module.exports = {
     },
   ],
   run: async (client, interaction) => {
-    const language = interaction.options.getString("language");
+    const requestedLanguage = interaction.options.getString("language");
+    const language = typeof client.normalizeLanguage === 'function'
+      ? client.normalizeLanguage(requestedLanguage)
+      : (LANGUAGE_CHOICES.some(choice => choice.value === requestedLanguage) ? requestedLanguage : 'en');
     const guildId = interaction.guild?.id;
 
     if (!guildId) {
