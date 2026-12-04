@@ -539,7 +539,7 @@ function drawPlayerApiCards(ctx, playerData) {
         { title: 'ACTIVE DAYS', value: activeDays === null ? '—' : activeDays.toLocaleString(), detail: 'Days played', icon: 'globe', color: '#A18CD1' },
     ];
     const boxes = [{ x: 145, y: 585, w: 400 }, { x: 575, y: 585, w: 440 }, { x: 1045, y: 585, w: 385 }];
-    const contentOffsets = [10, 24, 38];
+    const contentOffsets = [25, 45, 70];
     cards.forEach((card, index) => {
         const box = boxes[index];
         ctx.save();
@@ -662,12 +662,12 @@ async function generatePlayerCard(ign, template = 'glass', serverConfig = null, 
     ctx.save();
     ctx.fillStyle = 'rgba(232, 239, 255, 0.76)';
     ctx.font = 'bold 18px Arial';
-    ctx.fillText('BIO', 685, 492);
+    ctx.fillText('BIO', 735, 492);
     ctx.fillStyle = 'rgba(255, 255, 255, 0.88)';
     ctx.font = '20px Arial';
     let bioText = bio;
     while (ctx.measureText(bioText).width > 680 && bioText.length > 12) bioText = `${bioText.slice(0, -4)}...`;
-    ctx.fillText(bioText, 685, 525);
+    ctx.fillText(bioText, 735, 525);
     ctx.restore();
 
     // Verification check: visible only for an original account, in the template's badge position.
