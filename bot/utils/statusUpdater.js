@@ -69,7 +69,7 @@ async function loadPlayerHeads(playerNames) {
 // ==========================================
 // دالة توليد الصورة (بإحداثيات دقيقة للقالب)
 // ==========================================
-async function generateStatusImage(server, statusData) {
+async function generateStatusImage(server, statusData, translate = (key) => key) {
     if (typeof createCanvas !== 'function' || typeof loadImage !== 'function') return null;
     try {
         // المقاسات ثابتة كما طلبت (1400x580)
@@ -106,7 +106,7 @@ async function generateStatusImage(server, statusData) {
 
         // --- النقطة الخضراء/الحمراء والنص ---
         const statusColor = isOnline ? '#00B67A' : '#E74C3C';
-        const statusText = isOnline ? 'ONLINE' : 'OFFLINE';
+        const statusText = translate(isOnline ? 'ONLINE' : 'OFFLINE');
 
         ctx.beginPath();
         ctx.arc(610, 270, 12, 0, Math.PI * 2); // مكان النقطة
@@ -207,7 +207,7 @@ async function generateStatusImage(server, statusData) {
         errCtx.fillStyle = '#FFFFFF';
         errCtx.font = 'bold 40px Arial';
         errCtx.textAlign = 'center';
-        errCtx.fillText('Error generating status card', 400, 200);
+        errCtx.fillText(translate('IMAGE_GENERATION_FAILED'), 400, 200);
         return errCanvas.toBuffer();
     }
 }
@@ -236,7 +236,11 @@ module.exports.updateServerStatus = async (client, server, settings) => {
             }
         }
 
-        const imageBuffer = await generateStatusImage(server, status.data);
+        const guildId = server.serverId || settings.guildId;
+        const translate = (key, variables = {}) => typeof client.t === 'function'
+            ? client.t(guildId, key, variables)
+            : key;
+        const imageBuffer = await generateStatusImage(server, status.data, translate);
         if (!imageBuffer) {
             console.warn('Status image update skipped: renderer unavailable.');
             return;

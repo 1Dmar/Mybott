@@ -279,6 +279,9 @@ const handleAutoMod = async (client, message) => {
 const handleMcMessage = async (client, message) => {
     if (/^mc\b/i.test(message.content)) {
         const serverId = message.guild.id;
+        const tr = (key, variables = {}) => client.t(serverId, key, variables);
+        const statusLabel = online => tr(online ? 'ONLINE' : 'OFFLINE');
+        const typeLabel = type => tr(String(type).toLowerCase());
         let icon;
 
         // Fetch server information from MongoDB
@@ -322,7 +325,7 @@ const handleMcMessage = async (client, message) => {
                         // Heartbeat is authoritative for availability and current players.
                         online: true,
                         players: { ...metadata.players, online: onlinePlayers, max: Number.isFinite(apiMaxPlayers) && apiMaxPlayers > 0 ? apiMaxPlayers : "?" },
-                        version: metadata.version || plugin.pluginVersion || "Plugin heartbeat",
+                        version: metadata.version || plugin.pluginVersion || tr('PLUGIN_HEARTBEAT'),
                     };
                 } else {
                     try {
@@ -355,14 +358,14 @@ const handleMcMessage = async (client, message) => {
             const embed = new EmbedBuilder()
                 .setColor(javaServerData.online || bedrockServerData.online ? "#90EE90" : "#FF7F7F")
                 .setThumbnail(icon)
-                .setTitle(`${javaServerData.online || bedrockServerData.online ? EMOJIS.ONLINE + " Online" : EMOJIS.OFFLINE + " Offline"} ${serverInfo.serverName || "Minecraft"} Server`);
+                .setTitle(tr('SERVER_TITLE', { status: statusLabel(javaServerData.online || bedrockServerData.online), server: serverInfo.serverName || 'Minecraft' }));
 
 const addFieldsToEmbed = (serverType, serverData, ip, port) => {
                 embed.addFields(
-                    { name: `${EMOJIS.UP} ${emoji} ${serverType} IP`, value: `**${ip}:${port}**`, inline: false },
+                    { name: `${EMOJIS.UP} ${emoji} ${tr('SERVER_IP_LABEL', { type: typeLabel(serverType) })}`, value: `**${ip}:${port}**`, inline: false },
                     {
-                        name: `${EMOJIS.UP} ${emoji} ${serverType} Informations`,
-                        value: `**${EMOJIS.DOWN} ${serverData.online ? EMOJIS.ONLINE + " Online" : EMOJIS.OFFLINE + " Offline"}\n${EMOJIS.DOWN} ${EMOJIS.PLAYER} ${serverData.players?.online ?? "0"} / ${serverData.players?.max ?? "0"} Players\n${EMOJIS.DOWN} ${EMOJIS.INFORMATION} ${serverData.version || "N/A"}**`,
+                        name: `${EMOJIS.UP} ${emoji} ${tr('SERVER_INFO_LABEL', { type: typeLabel(serverType) })}`,
+                        value: `**${EMOJIS.DOWN} ${statusLabel(serverData.online)}\n${EMOJIS.DOWN} ${EMOJIS.PLAYER} ${tr('SERVER_PLAYERS_LINE', { online: serverData.players?.online ?? '0', max: serverData.players?.max ?? '0' })}\n${EMOJIS.DOWN} ${EMOJIS.INFORMATION} ${serverData.version || 'N/A'}**`,
                         inline: false,
                     }
                 );
@@ -382,29 +385,29 @@ const addFieldsToEmbed = (serverType, serverData, ip, port) => {
 
                 if (javaServerData.online && bedrockServerData.online && playersDifference <= 10) {
                     embed.addFields({
-                        name: `${EMOJIS.UP} Global Informations`,
-                        value: `**${EMOJIS.DOWN} ${javaServerData.online ? EMOJIS.ONLINE + ' Online' : EMOJIS.OFFLINE + ' Offline'}\n${EMOJIS.DOWN} ${EMOJIS.PLAYER} ${javaPlayers + bedrockPlayers} / ${(parseInt(javaServerData.players?.max) || 0) + (parseInt(bedrockServerData.players?.max) || 0)} Players\n${EMOJIS.DOWN} ${EMOJIS.INFORMATION} ${javaServerData.version || bedrockServerData.version || "N/A"}**`,
+                        name: `${EMOJIS.UP} ${tr('SERVER_GLOBAL_INFO')}`,
+                        value: `**${EMOJIS.DOWN} ${statusLabel(javaServerData.online)}\n${EMOJIS.DOWN} ${EMOJIS.PLAYER} ${tr('SERVER_PLAYERS_LINE', { online: javaPlayers + bedrockPlayers, max: (parseInt(javaServerData.players?.max) || 0) + (parseInt(bedrockServerData.players?.max) || 0) })}\n${EMOJIS.DOWN} ${EMOJIS.INFORMATION} ${javaServerData.version || bedrockServerData.version || "N/A"}**`,
                         inline: false,
                     });
                 } else {
                     if (javaServerData.online) {
                         embed.addFields({
-                            name: `${EMOJIS.UP} ${EMOJIS.JAVA} Java Informations`,
-                            value: `**${EMOJIS.DOWN} ${EMOJIS.ONLINE} Java Server online\n${EMOJIS.DOWN} ${EMOJIS.PLAYER} ${javaPlayers} / ${javaServerData.players?.max || "0"} Players\n${EMOJIS.DOWN} ${EMOJIS.INFORMATION} ${javaServerData.version || "N/A"}**`,
+                            name: `${EMOJIS.UP} ${EMOJIS.JAVA} ${tr('SERVER_INFO_LABEL', { type: typeLabel('Java') })}`,
+                            value: `**${EMOJIS.DOWN} ${tr('SERVER_ONLINE_LINE', { type: typeLabel('Java') })}\n${EMOJIS.DOWN} ${EMOJIS.PLAYER} ${tr('SERVER_PLAYERS_LINE', { online: javaPlayers, max: javaServerData.players?.max || '0' })}\n${EMOJIS.DOWN} ${EMOJIS.INFORMATION} ${javaServerData.version || "N/A"}**`,
                             inline: false,
                         });
                     } 
                     if (bedrockServerData.online) {
                         embed.addFields({
-                            name: `${EMOJIS.UP} ${EMOJIS.BEDROCK} Bedrock Informations`,
-                            value: `**${EMOJIS.DOWN} ${EMOJIS.ONLINE} Bedrock Server online\n${EMOJIS.DOWN} ${EMOJIS.PLAYER} ${bedrockPlayers} / ${bedrockServerData.players?.max || "0"} Players\n${EMOJIS.DOWN} ${EMOJIS.INFORMATION} ${bedrockServerData.version || "N/A"}**`,
+                            name: `${EMOJIS.UP} ${EMOJIS.BEDROCK} ${tr('SERVER_INFO_LABEL', { type: typeLabel('Bedrock') })}`,
+                            value: `**${EMOJIS.DOWN} ${tr('SERVER_ONLINE_LINE', { type: typeLabel('Bedrock') })}\n${EMOJIS.DOWN} ${EMOJIS.PLAYER} ${tr('SERVER_PLAYERS_LINE', { online: bedrockPlayers, max: bedrockServerData.players?.max || '0' })}\n${EMOJIS.DOWN} ${EMOJIS.INFORMATION} ${bedrockServerData.version || "N/A"}**`,
                             inline: false,
                         });
                     }
                 }
             }
 
-            embed.setTimestamp().setFooter({ text: `© ${new Date().getFullYear()} - 2024 ProMcBot - All Rights Reserved.` });
+            embed.setTimestamp().setFooter({ text: tr('FOOTER_RIGHTS', { year: new Date().getFullYear() }) });
 
             if (message) {
                 message.reply({ embeds: [embed] });
@@ -420,35 +423,35 @@ const addFieldsToEmbed = (serverType, serverData, ip, port) => {
 
             if (serverInfo.serverType === "java") {
                 errorEmbed.addFields(
-                    { name: `${EMOJIS.UP} ${EMOJIS.JAVA} Java IP`, value: `**${serverInfo.javaIP}:${serverInfo.javaPort}**`, inline: false },
+                    { name: `${EMOJIS.UP} ${EMOJIS.JAVA} ${tr('SERVER_IP_LABEL', { type: typeLabel('Java') })}`, value: `**${serverInfo.javaIP}:${serverInfo.javaPort}**`, inline: false },
                     {
-                        name: `${EMOJIS.UP} Informations`,
-                        value: `**${EMOJIS.DOWN} ${EMOJIS.OFFLINE} Offline\n${EMOJIS.DOWN} ${EMOJIS.PLAYER} 0 / 0 Players\n${EMOJIS.DOWN} ${EMOJIS.INFORMATION} N/A**`,
+                        name: `${EMOJIS.UP} ${tr('SERVER_INFO_LABEL', { type: typeLabel(serverInfo.serverType) })}`,
+                        value: `**${EMOJIS.DOWN} ${statusLabel(false)}\n${EMOJIS.DOWN} ${EMOJIS.PLAYER} ${tr('SERVER_PLAYERS_LINE', { online: 0, max: 0 })}\n${EMOJIS.DOWN} ${EMOJIS.INFORMATION} N/A**`,
                         inline: false,
                     }
                 );
             } else if (serverInfo.serverType === "bedrock") {
                 errorEmbed.addFields(
-                    { name: `${EMOJIS.UP} ${EMOJIS.BEDROCK} Bedrock IP`, value: `**${serverInfo.bedrockIP}:${serverInfo.bedrockPort}**`, inline: false },
+                    { name: `${EMOJIS.UP} ${EMOJIS.BEDROCK} ${tr('SERVER_IP_LABEL', { type: typeLabel('Bedrock') })}`, value: `**${serverInfo.bedrockIP}:${serverInfo.bedrockPort}**`, inline: false },
                     {
-                        name: `${EMOJIS.UP} Global Informations`,
-                        value: `**${EMOJIS.DOWN} ${EMOJIS.OFFLINE} Offline\n${EMOJIS.DOWN} ${EMOJIS.PLAYER} 0 / 0 Players\n${EMOJIS.DOWN} ${EMOJIS.INFORMATION} N/A**`,
+                        name: `${EMOJIS.UP} ${tr('SERVER_GLOBAL_INFO')}`,
+                        value: `**${EMOJIS.DOWN} ${statusLabel(false)}\n${EMOJIS.DOWN} ${EMOJIS.PLAYER} ${tr('SERVER_PLAYERS_LINE', { online: 0, max: 0 })}\n${EMOJIS.DOWN} ${EMOJIS.INFORMATION} N/A**`,
                         inline: false,
                     }
                 );
             } else if (serverInfo.serverType === "custom") {
                 errorEmbed.addFields(
-                    { name: `${EMOJIS.UP} ${EMOJIS.JAVA} Java IP`, value: `**${serverInfo.javaIP}:${serverInfo.javaPort}**`, inline: false },
-                    { name: `${EMOJIS.UP} ${EMOJIS.BEDROCK} Bedrock IP`, value: `**${serverInfo.bedrockIP}:${serverInfo.bedrockPort}**`, inline: false },
+                    { name: `${EMOJIS.UP} ${EMOJIS.JAVA} ${tr('SERVER_IP_LABEL', { type: typeLabel('Java') })}`, value: `**${serverInfo.javaIP}:${serverInfo.javaPort}**`, inline: false },
+                    { name: `${EMOJIS.UP} ${EMOJIS.BEDROCK} ${tr('SERVER_IP_LABEL', { type: typeLabel('Bedrock') })}`, value: `**${serverInfo.bedrockIP}:${serverInfo.bedrockPort}**`, inline: false },
                     {
-                        name: `${EMOJIS.UP} Global Informations`,
-                        value: `**${EMOJIS.DOWN} ${EMOJIS.OFFLINE} Offline\n${EMOJIS.DOWN} ${EMOJIS.PLAYER} 0 / 0 Players\n${EMOJIS.DOWN} ${EMOJIS.INFORMATION} N/A**`,
+                        name: `${EMOJIS.UP} ${tr('SERVER_GLOBAL_INFO')}`,
+                        value: `**${EMOJIS.DOWN} ${statusLabel(false)}\n${EMOJIS.DOWN} ${EMOJIS.PLAYER} ${tr('SERVER_PLAYERS_LINE', { online: 0, max: 0 })}\n${EMOJIS.DOWN} ${EMOJIS.INFORMATION} N/A**`,
                         inline: false,
                     }
                 );
             }
 
-            errorEmbed.setTimestamp().setFooter({ text: `© ${new Date().getFullYear()} - 2024 ProMcBot - All Rights Reserved.` });
+            errorEmbed.setTimestamp().setFooter({ text: tr('FOOTER_RIGHTS', { year: new Date().getFullYear() }) });
 
             if (message) {
                 message.reply({ embeds: [errorEmbed] });

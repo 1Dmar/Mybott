@@ -181,8 +181,9 @@ module.exports = {
                 const playerCount = data.players ? data.players.online : '--';
                 const playerCountMax = data.players ? data.players.max : '--';
 
-                const statusName = `Status: ${isOnline ? 'Online' : 'Offline'}`;
-                const playerCountName = `Players: ${isOnline ? playerCount : '--'} / ${isOnline ? playerCountMax : '--'}`;
+                const tr = (key, variables = {}) => client.t(updateStatus.guildId, key, variables);
+                const statusName = `${tr('STATUS_LABEL')}: ${isOnline ? tr('ONLINE') : tr('OFFLINE')}`;
+                const playerCountName = tr('PLAYERS_COUNT', { online: isOnline ? playerCount : '--', max: isOnline ? playerCountMax : '--' });
 
                 if (category && category.name !== categoryName) await category.edit({ name: categoryName }).catch(() => {});
                 if (statusChannel) await statusChannel.edit({ name: statusName }).catch(() => {});

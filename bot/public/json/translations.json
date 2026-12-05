@@ -89,7 +89,18 @@
     "HELP_FOOTER": "Developed by 1Dmar",
     "STATS_TITLE": "Player Statistics - {server}",
     "STATS_SUBTITLE": "Last 48 Hours Online Players",
-    "STATS_NO_DATA": "No data collected yet. Please wait for the bot to gather some statistics."
+    "STATS_NO_DATA": "No data collected yet. Please wait for the bot to gather some statistics.",
+    "SERVER_TITLE": "{status} {server} Server",
+    "SERVER_IP_LABEL": "{type} IP",
+    "SERVER_INFO_LABEL": "{type} Information",
+    "SERVER_GLOBAL_INFO": "Global Information",
+    "SERVER_PLAYERS_LINE": "{online} / {max} Players",
+    "SERVER_VERSION_LABEL": "Version",
+    "SERVER_ONLINE_LINE": "{type} Server online",
+    "PLUGIN_HEARTBEAT": "Plugin heartbeat",
+    "FOOTER_RIGHTS": "© {year} - 2024 ProMcBot - All Rights Reserved.",
+    "STATUS_LABEL": "Status",
+    "PLAYERS_COUNT": "Players: {online} / {max}"
   },
   "zh": {
     "Mentiondone": "已设置提醒类型为:",
@@ -181,7 +192,18 @@
     "PING_STATUS_POOR": "较差",
     "STATS_TITLE": "服务器统计",
     "STATS_SUBTITLE": "实时服务器数据",
-    "STATS_NO_DATA": "暂无数据"
+    "STATS_NO_DATA": "暂无数据",
+    "SERVER_TITLE": "{status} {server}服务器",
+    "SERVER_IP_LABEL": "{type} IP",
+    "SERVER_INFO_LABEL": "{type}信息",
+    "SERVER_GLOBAL_INFO": "全局信息",
+    "SERVER_PLAYERS_LINE": "{online} / {max} 玩家",
+    "SERVER_VERSION_LABEL": "版本",
+    "SERVER_ONLINE_LINE": "{type}服务器在线",
+    "PLUGIN_HEARTBEAT": "插件心跳",
+    "FOOTER_RIGHTS": "© {year} - 2024 ProMcBot - 版权所有。",
+    "STATUS_LABEL": "状态",
+    "PLAYERS_COUNT": "玩家：{online} / {max}"
   },
   "ar": {
     "Mentiondone": "تم تعيين نوع المنشن إلى:",
@@ -273,7 +295,18 @@
     "HELP_FOOTER": "تم التطوير بواسطة 1Dmar",
     "STATS_TITLE": "إحصائيات اللاعبين - {server}",
     "STATS_SUBTITLE": "عدد اللاعبين المتصلين خلال آخر 48 ساعة",
-    "STATS_NO_DATA": "لا توجد بيانات كافية حالياً. يرجى الانتظار حتى يتم جمع الإحصائيات."
+    "STATS_NO_DATA": "لا توجد بيانات كافية حالياً. يرجى الانتظار حتى يتم جمع الإحصائيات.",
+    "SERVER_TITLE": "{status} خادم {server}",
+    "SERVER_IP_LABEL": "عنوان IP لـ {type}",
+    "SERVER_INFO_LABEL": "معلومات {type}",
+    "SERVER_GLOBAL_INFO": "المعلومات العامة",
+    "SERVER_PLAYERS_LINE": "{online} / {max} لاعب",
+    "SERVER_VERSION_LABEL": "الإصدار",
+    "SERVER_ONLINE_LINE": "خادم {type} متصل",
+    "PLUGIN_HEARTBEAT": "نبض الإضافة",
+    "FOOTER_RIGHTS": "© {year} - 2024 ProMcBot - جميع الحقوق محفوظة.",
+    "STATUS_LABEL": "الحالة",
+    "PLAYERS_COUNT": "اللاعبون: {online} / {max}"
   },
   "es": {
     "Mentiondone": "Tipo de mención establecido en:",
@@ -365,6 +398,17 @@
     "HELP_FOOTER": "Desarrollado por 1Dmar",
     "STATS_TITLE": "Estadísticas del servidor",
     "STATS_SUBTITLE": "Datos del servidor en tiempo real",
-    "STATS_NO_DATA": "No hay datos disponibles"
+    "STATS_NO_DATA": "No hay datos disponibles",
+    "SERVER_TITLE": "{status} Servidor {server}",
+    "SERVER_IP_LABEL": "IP de {type}",
+    "SERVER_INFO_LABEL": "Información de {type}",
+    "SERVER_GLOBAL_INFO": "Información global",
+    "SERVER_PLAYERS_LINE": "{online} / {max} jugadores",
+    "SERVER_VERSION_LABEL": "Versión",
+    "SERVER_ONLINE_LINE": "Servidor {type} en línea",
+    "PLUGIN_HEARTBEAT": "Latido del plugin",
+    "FOOTER_RIGHTS": "© {year} - 2024 ProMcBot - Todos los derechos reservados.",
+    "STATUS_LABEL": "Estado",
+    "PLAYERS_COUNT": "Jugadores: {online} / {max}"
   }
 }
