@@ -58,8 +58,10 @@ public final class ProMcBotPlugin extends JavaPlugin implements Listener, Comman
         String protocolVersion = getConfig().getString("backend.protocol-version", "1");
         int maxQueue = Math.max(100, getConfig().getInt("telemetry.max-queue-size", 5000));
         int batchSize = Math.max(1, Math.min(250, getConfig().getInt("telemetry.batch-size", 100)));
-        long snapshotSeconds = Math.max(30, getConfig().getLong("telemetry.snapshot-seconds", 60));
-        long heartbeatSeconds = Math.max(30, getConfig().getLong("backend.heartbeat-seconds", 60));
+        long snapshotSeconds = Math.max(30, getConfig().getLong("telemetry.snapshot-seconds", 30));
+        // Keep a bounded heartbeat even when an older config.yml still contains 60s.
+        // The API can therefore mark a crashed server offline in under two minutes.
+        long heartbeatSeconds = Math.max(10, Math.min(30, getConfig().getLong("backend.heartbeat-seconds", 15)));
         telemetryQueue = new TelemetryQueue(maxQueue);
         if (getConfig().getBoolean("telemetry.spool-enabled", true)) {
             long spoolMaxBytes = Math.max(64 * 1024L, getConfig().getLong("telemetry.spool-max-bytes", 8 * 1024 * 1024L));
@@ -103,7 +105,7 @@ public final class ProMcBotPlugin extends JavaPlugin implements Listener, Comman
                 20L * snapshotSeconds, 20L * snapshotSeconds);
         // Network calls are always asynchronous and never block the Minecraft thread.
         flushTask = Bukkit.getScheduler().runTaskTimerAsynchronously(this, () -> flush(batchSize),
-                20L * 5, 20L * 5);
+                20L * 2, 20L * 2);
         heartbeatTask = Bukkit.getScheduler().runTaskTimerAsynchronously(this, this::heartbeat,
                 20L * heartbeatSeconds, 20L * heartbeatSeconds);
         getLogger().info("ProMcBot plugin enabled. Queue=" + maxQueue + ", batch=" + batchSize + ", protocol=v" + protocolVersion);
@@ -143,6 +145,7 @@ public final class ProMcBotPlugin extends JavaPlugin implements Listener, Comman
         Player player = event.getPlayer();
         sessions.put(player.getUniqueId(), Instant.now());
         enqueue("player_join", data("uuid", player.getUniqueId().toString(), "username", player.getName()));
+        publishOnlineCount(Bukkit.getOnlinePlayers().size());
     }
 
     @EventHandler
@@ -151,11 +154,18 @@ public final class ProMcBotPlugin extends JavaPlugin implements Listener, Comman
         Instant started = sessions.remove(player.getUniqueId());
         long duration = started == null ? 0 : Math.max(0, Duration.between(started, Instant.now()).getSeconds());
         enqueue("player_leave", data("uuid", player.getUniqueId().toString(), "username", player.getName(), "sessionSeconds", duration));
+        // PlayerQuitEvent can fire while the player is still in Bukkit's collection.
+        publishOnlineCount(Math.max(0, Bukkit.getOnlinePlayers().size() - 1));
     }
 
     private void captureSnapshot() {
         // Identity is collected on join/leave; periodic snapshots contain only the aggregate count.
-        lastOnlineCount = Bukkit.getOnlinePlayers().size();
+        publishOnlineCount(Bukkit.getOnlinePlayers().size());
+    }
+
+    private void publishOnlineCount(int count) {
+        if (count == lastOnlineCount) return;
+        lastOnlineCount = Math.max(0, count);
         enqueue("player_count", data("onlinePlayers", lastOnlineCount));
     }
 

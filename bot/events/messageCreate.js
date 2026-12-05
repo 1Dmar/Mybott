@@ -75,7 +75,7 @@ const EMOJIS = {
 
 const url = "https://promcbot.dev";
 const botConfigCache = new Map();
-const PLUGIN_FRESHNESS_MS = 15 * 60 * 1000;
+const PLUGIN_FRESHNESS_MS = 90 * 1000;
 
 async function getBotConfig(guildId) {
     const cached = botConfigCache.get(guildId);

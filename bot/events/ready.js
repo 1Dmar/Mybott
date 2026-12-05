@@ -5,6 +5,9 @@ const Server = require("../Models/User");
 const BlackList = require("../Models/BlackList");
 const UpdateStatus = require("../Models/UpdateStatus");
 const Serverdb = require("../Models/Server");
+const PluginInstance = require("../Models/PluginInstance");
+
+const PLUGIN_FRESHNESS_MS = 90 * 1000;
 
 let toggle = true;
 
@@ -174,7 +177,14 @@ module.exports = {
                   continue;
                 }
 
-                const data = await fetchServerStatus(apiUrl);
+                // Prefer the signed first-party heartbeat. This avoids an
+                // external request per configured server and makes a stopped
+                // Minecraft server visible as offline within the heartbeat TTL.
+                const plugin = await PluginInstance.findOne({ serverId: updateStatus.guildId, revokedAt: null }).sort({ lastSeenAt: -1 }).lean().catch(() => null);
+                const pluginOnline = Boolean(plugin?.status === 'online' && plugin?.lastSeenAt && new Date(plugin.lastSeenAt).getTime() >= Date.now() - PLUGIN_FRESHNESS_MS);
+                const data = plugin
+                  ? { online: pluginOnline, players: { online: pluginOnline ? (plugin.lastOnlinePlayers ?? 0) : 0, max: '--' } }
+                  : await fetchServerStatus(apiUrl);
                 if (!data) continue;
 
                 const isOnline = data.online;
@@ -186,13 +196,14 @@ module.exports = {
                 const playerCountName = tr('PLAYERS_COUNT', { online: isOnline ? playerCount : '--', max: isOnline ? playerCountMax : '--' });
 
                 if (category && category.name !== categoryName) await category.edit({ name: categoryName }).catch(() => {});
-                if (statusChannel) await statusChannel.edit({ name: statusName }).catch(() => {});
-                if (playerCountChannel) await playerCountChannel.edit({ name: playerCountName }).catch(() => {});
+                if (statusChannel && statusChannel.name !== statusName) await statusChannel.edit({ name: statusName }).catch(() => {});
+                if (playerCountChannel && playerCountChannel.name !== playerCountName) await playerCountChannel.edit({ name: playerCountName }).catch(() => {});
 
                 if (updateStatus.updateType === 'text' && updateStatus.messageId) {
                   const statusChannelMessage = await statusChannel.messages.fetch(updateStatus.messageId).catch(() => null);
                   if (statusChannelMessage) {
-                    await statusChannelMessage.edit(`**${statusName}**\n**${playerCountName}**`).catch(() => {});
+                    const nextContent = `**${statusName}**\n**${playerCountName}**`;
+                    if (statusChannelMessage.content !== nextContent) await statusChannelMessage.edit(nextContent).catch(() => {});
                   }
                 }
               }
@@ -204,6 +215,6 @@ module.exports = {
       } catch (err) {
         console.error("Error in status update interval:", err.message);
       }
-    }, 60 * 1000);
+    }, 30 * 1000);
   }
 };

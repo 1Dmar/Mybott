@@ -10,11 +10,12 @@ backend:
   access-token: ""
   signing-secret: ""
   protocol-version: "1"
-  heartbeat-seconds: 60
+  # Frequent, lightweight heartbeats allow the API to detect a stopped server quickly.
+  heartbeat-seconds: 15
 telemetry:
   batch-size: 100
   max-queue-size: 5000
-  snapshot-seconds: 60
+  snapshot-seconds: 30
   # Durable local retry spool. Set false only when deliberate data loss is acceptable.
   spool-enabled: true
   spool-max-bytes: 8388608

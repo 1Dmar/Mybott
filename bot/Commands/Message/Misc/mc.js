@@ -9,7 +9,7 @@ const axios = require("axios");
 const Server = require("../../../Models/Server");
 const PluginInstance = require("../../../Models/PluginInstance");
 
-const PLUGIN_FRESHNESS_MS = 15 * 60 * 1000;
+const PLUGIN_FRESHNESS_MS = 90 * 1000;
 
 const formatEmoji = (emoji) => {
     if (!emoji) return "";

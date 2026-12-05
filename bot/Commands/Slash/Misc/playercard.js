@@ -10,7 +10,7 @@ const PlayerCardSettings = require('../../../Models/PlayerCardSettings');
 const TelemetryEvent = require('../../../Models/TelemetryEvent');
 const PluginInstance = require('../../../Models/PluginInstance');
 
-const PLUGIN_FRESHNESS_MS = 15 * 60 * 1000;
+const PLUGIN_FRESHNESS_MS = 90 * 1000;
 
 function uuidVariants(value) {
   const raw = String(value || '').trim().toLowerCase();

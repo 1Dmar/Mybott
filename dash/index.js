@@ -82,6 +82,10 @@ const { getSmartActionPreset, getSmartActionState, validateSmartActionChannel } 
 const { sendSupportEmail, DEFAULT_FROM_EMAIL } = require('../bot/utils/emailService');
 const { tokenMatches, parseInbound, storeInbound, restoreMailgunAttachments, replyToConversation } = require('../bot/utils/supportInboxService');
 
+// Plugin heartbeats are sent every 15s (bounded to 30s by the plugin). Three
+// missed beats are enough to show a reliable offline state without waiting minutes.
+const PLUGIN_FRESHNESS_MS = 90 * 1000;
+
 // ── Models ──────────────────────────────────────────────────────
 const ServerInfo     = require('../bot/Models/Server');
 const GuildSettings  = require('../bot/Models/GuildSettings');
@@ -1229,7 +1233,7 @@ app.get('/api/guilds', isAuthenticated, async (req, res) => {
       const membership = await resolveBotMembership(botClient, guild.id);
       const namedGuild = guild.isCollaborator && membership.guild?.name ? { ...guild, name: membership.guild.name, icon: membership.guild.icon || guild.icon } : guild;
       const plugin = pluginByGuild.get(String(guild.id));
-      const pluginOnline = Boolean(plugin?.lastSeenAt && new Date(plugin.lastSeenAt).getTime() >= now - 15 * 60 * 1000);
+      const pluginOnline = Boolean(plugin?.status === 'online' && plugin?.lastSeenAt && new Date(plugin.lastSeenAt).getTime() >= now - PLUGIN_FRESHNESS_MS);
       const entitlement = subscriptionByGuild.get(String(guild.id)) ? getEntitlement(subscriptionByGuild.get(String(guild.id))) : getEntitlement(null);
       const access = botAccessPayload(namedGuild, membership, inviteUrl);
       const nextAction = !access.botInstalled ? 'invite_bot' : !plugin ? 'connect_plugin' : !pluginOnline ? 'start_server' : !telemetryByGuild.get(String(guild.id)) ? 'play_to_measure' : 'open_health';
@@ -1355,7 +1359,7 @@ app.get('/api/guilds/:guildId/overview', isAuthenticated, requireGuildAccess, re
       BotConfig.findOne({ guildId }).lean(),
       ServerInfo.findOne({ serverId: guildId }).lean(),
     ]);
-    const pluginOnline = Boolean(plugin?.status === 'online' && plugin?.lastSeenAt && new Date(plugin.lastSeenAt).getTime() >= now - 15 * 60 * 1000);
+      const pluginOnline = Boolean(plugin?.status === 'online' && plugin?.lastSeenAt && new Date(plugin.lastSeenAt).getTime() >= now - PLUGIN_FRESHNESS_MS);
     res.json({ success: true, source: 'discord+plugin+telemetry+entitlement', server: { id: guildId, name: botGuild?.name || plugin?.serverName || null, icon: botGuild?.icon || null, memberCount: Number.isFinite(botGuild?.memberCount) ? botGuild.memberCount : null, discordConnected: Boolean(botGuild) }, plugin: plugin ? { instanceId: plugin.instanceId, status: pluginOnline ? 'online' : plugin.status || 'offline', lastSeenAt: plugin.lastSeenAt || null, onlinePlayers: plugin.lastOnlinePlayers ?? null } : null, telemetry: { events24h: telemetry24h }, entitlement: { plan: entitlement.plan, name: entitlement.name, status: entitlement.status, currentPeriodEnd: entitlement.currentPeriodEnd || null }, settings: { prefix: settings?.prefix || '!', language: settings?.language || 'en', mcIp: settings?.mcIp || null, mcPort: serverInfo?.javaPort || 25565 }, modules: botConfig?.modules || {} });
   } catch (error) {
     res.status(500).json({ success: false, error: 'overview_unavailable' });
@@ -1389,7 +1393,7 @@ app.get('/api/guilds/:guildId/modules', isAuthenticated, requireGuildAccess, req
         toggleable: moduleToggleable(id) && !locked,
       };
     });
-    const recentCutoff = Date.now() - 5 * 60 * 1000;
+    const recentCutoff = Date.now() - PLUGIN_FRESHNESS_MS;
     const pluginOnline = pluginInstances.some(instance => instance.status === 'online' && instance.lastSeenAt && new Date(instance.lastSeenAt).getTime() >= recentCutoff);
     modules.push({ id: 'minecraftPlugin', label: 'Minecraft plugin', description: 'Required for player data and remote server commands.', enabled: pluginOnline, configured: pluginInstances.length > 0, statusLabel: pluginOnline ? 'Connected' : pluginInstances.length ? 'Waiting for heartbeat' : 'Not connected', href: `/myservers/${encodeURIComponent(req.params.guildId)}/intelligence`, toggleable: false });
     res.json({ success: true, guildId: req.params.guildId, modules, source: 'BotConfig+PluginInstance' });
@@ -1796,7 +1800,7 @@ app.get('/api/guilds/:guildId/activation', isAuthenticated, requireGuildAccess, 
       ]);
     }
     const databaseNote = databaseReady ? '' : 'MongoDB is not connected; database-backed evidence is waiting and no metric is inferred.';
-    const pluginHeartbeatRecent = Boolean(plugin?.lastSeenAt && new Date(plugin.lastSeenAt).getTime() >= now - 15 * 60 * 1000);
+    const pluginHeartbeatRecent = Boolean(plugin?.status === 'online' && plugin?.lastSeenAt && new Date(plugin.lastSeenAt).getTime() >= now - PLUGIN_FRESHNESS_MS);
     // Heartbeat is a real telemetry event. Use it as the initial connection
     // evidence, while keeping player activity and intelligence thresholds strict.
     const telemetryActive = telemetry24h > 0 || pluginHeartbeatRecent;
@@ -1828,7 +1832,7 @@ app.post('/api/guilds/:guildId/connection-test', isAuthenticated, requireGuildMa
       GuildSettings.findOne({ guildId }).lean(),
     ]);
     const now = Date.now();
-    const recentHeartbeat = Boolean(plugin?.lastSeenAt && new Date(plugin.lastSeenAt).getTime() >= now - 15 * 60 * 1000);
+    const recentHeartbeat = Boolean(plugin?.status === 'online' && plugin?.lastSeenAt && new Date(plugin.lastSeenAt).getTime() >= now - PLUGIN_FRESHNESS_MS);
     if (recentHeartbeat) return res.json({ success: true, source: 'plugin_heartbeat', status: 'connected', message: 'The ProMcBot plugin sent a recent heartbeat.', instanceId: plugin.instanceId, lastSeenAt: plugin.lastSeenAt, onlinePlayers: plugin.lastOnlinePlayers ?? null });
 
     const normalized = normalizeMinecraftSettings({ mcIp: settings?.mcIp || serverInfo?.javaIP || '', mcPort: serverInfo?.javaPort || 25565 });
@@ -1975,7 +1979,7 @@ app.get('/api/guilds/:guildId/action-center', isAuthenticated, requireGuildAcces
       success: true,
       issues: actions,
       evidence: { confidence: intel.confidence, sample: intel.sample, generatedAt: intel.generatedAt },
-      server: { connected: Boolean(plugin?.status === 'online' && plugin?.lastSeenAt && new Date(plugin.lastSeenAt).getTime() >= Date.now() - 15 * 60 * 1000), lastSeenAt: plugin?.lastSeenAt || null, status: plugin?.status || 'unknown' },
+      server: { connected: Boolean(plugin?.status === 'online' && plugin?.lastSeenAt && new Date(plugin.lastSeenAt).getTime() >= Date.now() - PLUGIN_FRESHNESS_MS), lastSeenAt: plugin?.lastSeenAt || null, status: plugin?.status || 'unknown' },
       recentExecutions: executions.map(item => ({ status: item.status, trigger: item.trigger, executedAt: item.executedAt, preset: item.preset || null })),
       message: actions.length ? null : 'No evidence-backed action is required right now.',
     });

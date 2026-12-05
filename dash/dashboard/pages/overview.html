@@ -122,7 +122,17 @@
           document.getElementById('setupList').innerHTML = '<li class="empty-inline">No server evidence available.</li>';
         }
       }
-      document.addEventListener('DOMContentLoaded', () => { window.trackProductEvent?.('server_selected', guildId); loadOverview(); loadReport(); });
+      document.addEventListener('DOMContentLoaded', () => {
+        window.trackProductEvent?.('server_selected', guildId);
+        loadOverview();
+        loadReport();
+        // Only an actively open workspace polls, and it does so at a modest
+        // interval so the dashboard reflects heartbeat changes without creating
+        // background traffic for every server or every bot process.
+        const refresh = () => { if (!document.hidden) loadOverview(); };
+        setInterval(refresh, 10000);
+        document.addEventListener('visibilitychange', refresh);
+      });
     })();
   </script>
 </body>
