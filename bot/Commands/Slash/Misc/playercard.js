@@ -94,7 +94,7 @@ module.exports = {
         Server.findOne({ serverId: interaction.guild.id }).lean(),
         PluginInstance.findOne({ serverId: interaction.guild.id, revokedAt: null }).sort({ lastSeenAt: -1 }).lean(),
       ]);
-      const pluginOnline = Boolean(plugin && (plugin.status === 'online' || (plugin.lastSeenAt && new Date(plugin.lastSeenAt).getTime() >= Date.now() - PLUGIN_FRESHNESS_MS)));
+      const pluginOnline = Boolean(plugin?.status === 'online' && plugin?.lastSeenAt && new Date(plugin.lastSeenAt).getTime() >= Date.now() - PLUGIN_FRESHNESS_MS);
       let ign = legacyIgn;
       let template = requestedTemplate === 'saved' ? 'minecraft' : requestedTemplate;
       let cardLabel = interaction.guild.name || interaction.guild.id;

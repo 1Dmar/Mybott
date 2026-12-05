@@ -44,7 +44,7 @@ module.exports = {
     // The external mcsrvstat lookup is only a fallback for servers without a connected plugin.
     if (!ip && message.guild?.id) {
       const plugin = await PluginInstance.findOne({ serverId: message.guild.id, revokedAt: null }).sort({ lastSeenAt: -1 }).lean();
-      const pluginOnline = Boolean(plugin && (plugin.status === 'online' || (plugin.lastSeenAt && new Date(plugin.lastSeenAt).getTime() >= Date.now() - PLUGIN_FRESHNESS_MS)));
+      const pluginOnline = Boolean(plugin?.status === 'online' && plugin?.lastSeenAt && new Date(plugin.lastSeenAt).getTime() >= Date.now() - PLUGIN_FRESHNESS_MS);
       if (pluginOnline) {
         const onlinePlayers = Number.isFinite(Number(plugin.lastOnlinePlayers)) ? Math.max(0, Number(plugin.lastOnlinePlayers)) : 0;
         return message.reply({

@@ -1355,7 +1355,7 @@ app.get('/api/guilds/:guildId/overview', isAuthenticated, requireGuildAccess, re
       BotConfig.findOne({ guildId }).lean(),
       ServerInfo.findOne({ serverId: guildId }).lean(),
     ]);
-    const pluginOnline = Boolean(plugin && (plugin.status === 'online' || (plugin.lastSeenAt && new Date(plugin.lastSeenAt).getTime() >= now - 15 * 60 * 1000)));
+    const pluginOnline = Boolean(plugin?.status === 'online' && plugin?.lastSeenAt && new Date(plugin.lastSeenAt).getTime() >= now - 15 * 60 * 1000);
     res.json({ success: true, source: 'discord+plugin+telemetry+entitlement', server: { id: guildId, name: botGuild?.name || plugin?.serverName || null, icon: botGuild?.icon || null, memberCount: Number.isFinite(botGuild?.memberCount) ? botGuild.memberCount : null, discordConnected: Boolean(botGuild) }, plugin: plugin ? { instanceId: plugin.instanceId, status: pluginOnline ? 'online' : plugin.status || 'offline', lastSeenAt: plugin.lastSeenAt || null, onlinePlayers: plugin.lastOnlinePlayers ?? null } : null, telemetry: { events24h: telemetry24h }, entitlement: { plan: entitlement.plan, name: entitlement.name, status: entitlement.status, currentPeriodEnd: entitlement.currentPeriodEnd || null }, settings: { prefix: settings?.prefix || '!', language: settings?.language || 'en', mcIp: settings?.mcIp || null, mcPort: serverInfo?.javaPort || 25565 }, modules: botConfig?.modules || {} });
   } catch (error) {
     res.status(500).json({ success: false, error: 'overview_unavailable' });
@@ -1390,7 +1390,7 @@ app.get('/api/guilds/:guildId/modules', isAuthenticated, requireGuildAccess, req
       };
     });
     const recentCutoff = Date.now() - 5 * 60 * 1000;
-    const pluginOnline = pluginInstances.some(instance => instance.status === 'online' || (instance.lastSeenAt && new Date(instance.lastSeenAt).getTime() >= recentCutoff));
+    const pluginOnline = pluginInstances.some(instance => instance.status === 'online' && instance.lastSeenAt && new Date(instance.lastSeenAt).getTime() >= recentCutoff);
     modules.push({ id: 'minecraftPlugin', label: 'Minecraft plugin', description: 'Required for player data and remote server commands.', enabled: pluginOnline, configured: pluginInstances.length > 0, statusLabel: pluginOnline ? 'Connected' : pluginInstances.length ? 'Waiting for heartbeat' : 'Not connected', href: `/myservers/${encodeURIComponent(req.params.guildId)}/intelligence`, toggleable: false });
     res.json({ success: true, guildId: req.params.guildId, modules, source: 'BotConfig+PluginInstance' });
   } catch (error) {
@@ -1975,7 +1975,7 @@ app.get('/api/guilds/:guildId/action-center', isAuthenticated, requireGuildAcces
       success: true,
       issues: actions,
       evidence: { confidence: intel.confidence, sample: intel.sample, generatedAt: intel.generatedAt },
-      server: { connected: Boolean(plugin), lastSeenAt: plugin?.lastSeenAt || null, status: plugin?.status || 'unknown' },
+      server: { connected: Boolean(plugin?.status === 'online' && plugin?.lastSeenAt && new Date(plugin.lastSeenAt).getTime() >= Date.now() - 15 * 60 * 1000), lastSeenAt: plugin?.lastSeenAt || null, status: plugin?.status || 'unknown' },
       recentExecutions: executions.map(item => ({ status: item.status, trigger: item.trigger, executedAt: item.executedAt, preset: item.preset || null })),
       message: actions.length ? null : 'No evidence-backed action is required right now.',
     });

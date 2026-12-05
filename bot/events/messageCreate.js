@@ -307,7 +307,7 @@ const handleMcMessage = async (client, message) => {
             const javaPort = serverInfo.javaPort || 25565;
             let javaServerData = {};
             const plugin = await PluginInstance.findOne({ serverId, revokedAt: null }).sort({ lastSeenAt: -1 }).lean();
-            const pluginOnline = Boolean(plugin && (plugin.status === 'online' || (plugin.lastSeenAt && new Date(plugin.lastSeenAt).getTime() >= Date.now() - PLUGIN_FRESHNESS_MS)));
+            const pluginOnline = Boolean(plugin?.status === 'online' && plugin?.lastSeenAt && new Date(plugin.lastSeenAt).getTime() >= Date.now() - PLUGIN_FRESHNESS_MS);
             if (serverInfo.serverType === "java" || serverInfo.serverType === "custom") {
                 emoji = EMOJIS.JAVA;
                 if (pluginOnline) {
