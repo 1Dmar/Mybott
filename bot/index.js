@@ -94,6 +94,10 @@ async function initBot() {
     return text;
   };
 
+  const { localizePayload, makeTranslator } = require('./utils/localizedDiscord');
+  client.localizePayload = (payload, target) => localizePayload(payload, client, target);
+  client.translatorFor = (target) => makeTranslator(client, target);
+
   client.scommands = new Collection();
   client.mcommands = new Collection();
   client.cooldowns = new Collection();

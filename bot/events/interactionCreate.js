@@ -503,32 +503,33 @@ function hasRequiredPermission(interaction, requiredPermission) {
 const interactionCreateEvent = {
     name: 'interactionCreate',
     async execute(interaction, client) {
+        const t = client.translatorFor ? client.translatorFor(interaction) : null;
         try {
             // Handle slash commands
             if (interaction.isChatInputCommand()) {
                 if (!client.scommands || client.scommands.size === 0) {
                     console.error('client.scommands is not defined or empty');
-                                            return await interaction.reply({ embeds: [uiError({ title: 'Command System Unavailable', reason: 'The command registry is still initializing.', action: 'Wait a moment and try again.' })], ephemeral: true });
+                                            return await interaction.reply({ embeds: [uiError({ t, title: 'Command System Unavailable', reason: 'The command registry is still initializing.', action: 'Wait a moment and try again.' })], ephemeral: true });
 
                 }
                 const command = client.scommands.get(interaction.commandName);
                 
                 if (!command) {
                     console.error(`No command matching ${interaction.commandName} was found.`);
-                    return await interaction.reply({ embeds: [uiError({ title: 'Command Unavailable', reason: `\`${interaction.commandName}\` is not currently registered.`, action: 'Refresh the command list and try again.' })], ephemeral: true });
+                    return await interaction.reply({ embeds: [uiError({ t, title: 'Command Unavailable', reason: `\`${interaction.commandName}\` is not currently registered.`, action: 'Refresh the command list and try again.' })], ephemeral: true });
                 }
 
                 try {
                     const ownerBypass = ['804999528129363998', '1071690719418396752'].includes(String(interaction.user?.id || '')) && interaction.commandName === 'blacklist';
                     if (interaction.guild && !ownerBypass) {
                         const activeBlacklist = await getActiveBlacklist(interaction.guild.id);
-                        if (activeBlacklist) return await interaction.reply({ embeds: [uiWarning({ title: 'Server Access Restricted', message: `This server cannot use ProMcBot.${activeBlacklist.reason ? ` Reason: ${activeBlacklist.reason}` : ''}` })], ephemeral: true });
+                        if (activeBlacklist) return await interaction.reply({ embeds: [uiWarning({ t, title: 'Server Access Restricted', message: `This server cannot use ProMcBot.${activeBlacklist.reason ? ` Reason: ${activeBlacklist.reason}` : ''}` })], ephemeral: true });
                     }
                     if (!hasRequiredPermission(interaction, command.userPermissions)) {
-                        return await interaction.reply({ embeds: [uiError({ title: 'Permission Required', reason: 'You do not have the required permission for this command.', action: 'Ask a server administrator to update your server permissions.' })], ephemeral: true });
+                        return await interaction.reply({ embeds: [uiError({ t, title: 'Permission Required', reason: 'You do not have the required permission for this command.', action: 'Ask a server administrator to update your server permissions.' })], ephemeral: true });
                     }
                     if (command.botPermissions && interaction.appPermissions && !new PermissionsBitField(interaction.appPermissions).has(command.botPermissions)) {
-                        return await interaction.reply({ embeds: [uiError({ title: 'Bot Permission Required', reason: 'ProMcBot does not have the permissions required for this command.', action: 'Update the bot role permissions and try again.' })], ephemeral: true });
+                        return await interaction.reply({ embeds: [uiError({ t, title: 'Bot Permission Required', reason: 'ProMcBot does not have the permissions required for this command.', action: 'Update the bot role permissions and try again.' })], ephemeral: true });
                     }
                     const cooldown = consumeCommandCooldown(slashCooldowns, {
                         userId: interaction.user?.id,
@@ -537,7 +538,7 @@ const interactionCreateEvent = {
                     }, command);
                     if (!cooldown.allowed) {
                         const seconds = Math.max(1, Math.ceil(cooldown.retryAfterMs / 1000));
-                        return await interaction.reply({ embeds: [uiInfo({ title: 'Cooldown Active', message: `This command was just used. Try again in **${seconds} seconds**.` })], ephemeral: true });
+                        return await interaction.reply({ embeds: [uiInfo({ t, title: 'Cooldown Active', message: `This command was just used. Try again in **${seconds} seconds**.` })], ephemeral: true });
                     }
                     if (command.deferReply) {
                         await interaction.deferReply({ ephemeral: command.ephemeral || false });
@@ -557,7 +558,7 @@ const interactionCreateEvent = {
                 } catch (error) {
                     console.error(`Error executing ${interaction.commandName}:`, error);
                     
-                    const errorEmbed = uiError({ title: 'Request Failed', reason: 'The command could not complete this action.', action: 'Try again. If the issue continues, contact ProMcBot support.', code: error.code });
+                    const errorEmbed = uiError({ t, title: 'Request Failed', reason: 'The command could not complete this action.', action: 'Try again. If the issue continues, contact ProMcBot support.', code: error.code });
                     if (interaction.replied || interaction.deferred) await interaction.followUp({ embeds: [errorEmbed], ephemeral: true });
                     else await interaction.reply({ embeds: [errorEmbed], ephemeral: true });
                 }

@@ -18,12 +18,19 @@ function safe(value, fallback = '—') {
   return value === undefined || value === null || value === '' ? fallback : String(value);
 }
 
+function resolve(t, key, fallback, variables) {
+  if (typeof t !== 'function') return fallback;
+  if (t._sourceMap && t._sourceMap[key]) return t(t._sourceMap[key], variables);
+  const value = t(key, variables);
+  return value === undefined || value === null || value === key ? fallback : value;
+}
+
 function field(name, value, inline = true) {
   return { name: String(name).toUpperCase(), value: safe(value), inline };
 }
 
-function timestamp(value) {
-  if (!value) return 'Not available';
+function timestamp(value, t) {
+  if (!value) return resolve(t, 'UI_NOT_AVAILABLE', 'Not available');
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return safe(value);
   return `<t:${Math.floor(date.getTime() / 1000)}:R>`;
@@ -46,98 +53,74 @@ function statusLine(label, value) {
 }
 
 function stateColor(state) {
-  return {
-    healthy: COLORS.success,
-    online: COLORS.success,
-    degraded: COLORS.warning,
-    stale: COLORS.warning,
-    offline: COLORS.error,
-    unknown: COLORS.system,
-  }[state] || COLORS.neutral;
+  return { healthy: COLORS.success, online: COLORS.success, degraded: COLORS.warning, stale: COLORS.warning, offline: COLORS.error, unknown: COLORS.system }[state] || COLORS.neutral;
 }
 
-function serverHealth({ instance, playerCount, now = Date.now() }) {
+function serverHealth({ instance, playerCount, now = Date.now(), t }) {
   const lastSeen = instance?.lastSeenAt ? new Date(instance.lastSeenAt) : null;
   const ageMinutes = lastSeen && !Number.isNaN(lastSeen.getTime()) ? Math.max(0, Math.round((now - lastSeen.getTime()) / 60000)) : null;
   const explicitStatus = String(instance?.status || '').toLowerCase();
-  const state = explicitStatus === 'offline'
-    ? 'offline'
-    : !instance
-      ? 'unknown'
-      : ageMinutes !== null && ageMinutes <= 5
-        ? 'healthy'
-        : ageMinutes !== null && ageMinutes <= 15
-          ? 'degraded'
-          : 'stale';
-  const stateLabel = { healthy: '● HEALTHY', degraded: '● DEGRADED', stale: '● STALE / REVIEW', offline: '● OFFLINE', unknown: '● UNKNOWN' }[state];
+  const state = explicitStatus === 'offline' ? 'offline' : !instance ? 'unknown' : ageMinutes !== null && ageMinutes <= 5 ? 'healthy' : ageMinutes !== null && ageMinutes <= 15 ? 'degraded' : 'stale';
+  const stateLabel = {
+    healthy: '● HEALTHY', degraded: '● DEGRADED', stale: '● STALE / REVIEW', offline: '● OFFLINE', unknown: '● UNKNOWN',
+  }[state];
+  const stateTranslated = resolve(t, `UI_STATE_${state.toUpperCase()}`, stateLabel);
   const players = playerCount?.data?.onlinePlayers;
   const latency = playerCount?.data?.latency ?? instance?.latency ?? instance?.latencyMs;
   const version = playerCount?.data?.version ?? instance?.version ?? instance?.minecraftVersion;
   const embed = base({
-    title: 'Server Health',
-    eyebrow: stateLabel,
-    description: 'Measured Minecraft connection and telemetry status.',
+    title: resolve(t, 'UI_SERVER_HEALTH', 'Server Health'),
+    eyebrow: stateTranslated,
+    description: resolve(t, 'UI_MEASURED_CONNECTION', 'Measured Minecraft connection and telemetry status.'),
     color: stateColor(state),
-    footer: 'ProMcBot Telemetry • Live data only',
+    footer: resolve(t, 'UI_TELEMETRY_LIVE', 'ProMcBot Telemetry • Live data only'),
   });
   embed.addFields(
-    field('Connection', state === 'healthy' ? 'Connected' : state === 'unknown' ? 'Not connected' : state === 'offline' ? 'Offline' : 'Needs review'),
-    field('Instance', instance?.instanceId || 'Not identified'),
-    field('Players', players === undefined ? 'Not measured' : `${players} online`),
-    field('Latency', latency === undefined ? 'Not measured' : `${latency}ms`),
-    field('Minecraft', version || 'Not reported'),
-    field('Last heartbeat', timestamp(instance?.lastSeenAt), false),
+    field(resolve(t, 'UI_CONNECTION', 'Connection'), state === 'healthy' ? resolve(t, 'UI_CONNECTED', 'Connected') : state === 'unknown' ? resolve(t, 'UI_NOT_CONNECTED', 'Not connected') : state === 'offline' ? resolve(t, 'UI_OFFLINE', 'Offline') : resolve(t, 'UI_NEEDS_REVIEW', 'Needs review')),
+    field(resolve(t, 'UI_INSTANCE', 'Instance'), instance?.instanceId || resolve(t, 'UI_NOT_IDENTIFIED', 'Not identified')),
+    field(resolve(t, 'UI_PLAYERS', 'Players'), players === undefined ? resolve(t, 'UI_NOT_MEASURED', 'Not measured') : `${players} ${resolve(t, 'UI_ONLINE', 'online')}`),
+    field(resolve(t, 'UI_LATENCY', 'Latency'), latency === undefined ? resolve(t, 'UI_NOT_MEASURED', 'Not measured') : `${latency}ms`),
+    field(resolve(t, 'UI_MINECRAFT', 'Minecraft'), version || resolve(t, 'UI_NOT_REPORTED', 'Not reported')),
+    field(resolve(t, 'UI_LAST_HEARTBEAT', 'Last heartbeat'), timestamp(instance?.lastSeenAt, t), false),
   );
   return embed;
 }
 
-function intelligence({ summary }) {
+function intelligence({ summary, t }) {
   const confidence = String(summary?.confidence || 'insufficient').toLowerCase();
   const color = confidence === 'high' || confidence === 'medium' ? COLORS.intelligence : COLORS.neutral;
   const analysis = summary?.analysis?.length
-    ? summary.analysis.slice(0, 3).map(item => `${item.label}: ${item.changePercent === null ? 'not measurable' : `${item.changePercent}%`}`).join('\n')
-    : 'No measured trend yet.';
+    ? summary.analysis.slice(0, 3).map(item => `${item.label}: ${item.changePercent === null ? resolve(t, 'UI_NOT_MEASURABLE', 'not measurable') : `${item.changePercent}%`}`).join('\n')
+    : resolve(t, 'UI_NO_TREND', 'No measured trend yet.');
   const embed = base({
-    title: 'Weekly Analysis',
-    eyebrow: 'INTELLIGENCE',
-    description: summary?.message || 'Evidence-backed observations from received telemetry.',
+    title: resolve(t, 'UI_WEEKLY_ANALYSIS', 'Weekly Analysis'),
+    eyebrow: resolve(t, 'UI_INTELLIGENCE', 'INTELLIGENCE'),
+    description: summary?.message || resolve(t, 'UI_EVIDENCE_OBSERVATIONS', 'Evidence-backed observations from received telemetry.'),
     color,
-    footer: `ProMcBot Intelligence • ${confidence.toUpperCase()} CONFIDENCE`,
+    footer: `ProMcBot Intelligence • ${confidence.toUpperCase()} ${resolve(t, 'UI_CONFIDENCE_SUFFIX', 'CONFIDENCE')}`,
   });
   embed.addFields(
-    field('Observed events', summary?.sample?.events ?? 0),
-    field('Confidence', confidence.toUpperCase()),
-    field('Analysis', analysis, false),
+    field(resolve(t, 'UI_OBSERVED_EVENTS', 'Observed events'), summary?.sample?.events ?? 0),
+    field(resolve(t, 'UI_CONFIDENCE', 'Confidence'), confidence.toUpperCase()),
+    field(resolve(t, 'UI_ANALYSIS', 'Analysis'), analysis, false),
   );
-  if (confidence === 'insufficient') {
-    embed.addFields(field('Next signal', 'Keep telemetry active until the comparison window has enough measured events.', false));
-  }
+  if (confidence === 'insufficient') embed.addFields(field(resolve(t, 'UI_NEXT_SIGNAL', 'Next signal'), resolve(t, 'UI_KEEP_TELEMETRY', 'Keep telemetry active until the comparison window has enough measured events.'), false));
   return embed;
 }
 
-function error({ title = 'Request Failed', reason, action, code } = {}) {
-  const embed = base({ title, eyebrow: 'SYSTEM', color: COLORS.error, footer: 'ProMcBot • System' });
-  embed.setDescription('We could not complete this action.');
-  embed.addFields(field('Reason', reason || 'The service returned an unexpected response.', false));
-  if (action) embed.addFields(field('Next step', action, false));
-  if (code) embed.addFields(field('Reference', `\`${code}\``, false));
+function error({ title, reason, action, code, t } = {}) {
+  const translatedTitle = title ? resolve(t, title, title) : resolve(t, 'UI_REQUEST_FAILED', 'Request Failed');
+  const embed = base({ title: translatedTitle, eyebrow: resolve(t, 'UI_SYSTEM', 'SYSTEM'), color: COLORS.error, footer: resolve(t, 'UI_INFORMATION', 'ProMcBot • Information') });
+  embed.setDescription(resolve(t, 'UI_CANNOT_COMPLETE', 'We could not complete this action.'));
+  embed.addFields(field(resolve(t, 'UI_REASON', 'Reason'), reason ? resolve(t, reason, reason) : resolve(t, 'UI_UNEXPECTED_RESPONSE', 'The service returned an unexpected response.'), false));
+  if (action) embed.addFields(field(resolve(t, 'UI_NEXT_STEP', 'Next step'), resolve(t, action, action), false));
+  if (code) embed.addFields(field(resolve(t, 'UI_REFERENCE', 'Reference'), `\`${code}\``, false));
   return embed;
 }
 
-function loading({ title = 'Working', message = 'Processing your request...' } = {}) {
-  return base({ title, eyebrow: 'PROCESSING', description: message, color: COLORS.info, footer: 'ProMcBot • Live operation' });
-}
+function loading({ title, message, t } = {}) { return base({ title: title ? resolve(t, title, title) : resolve(t, 'UI_WORKING', 'Working'), eyebrow: resolve(t, 'UI_PROCESSING_LABEL', 'PROCESSING'), description: message || resolve(t, 'UI_PROCESSING', 'Processing your request...'), color: COLORS.info, footer: resolve(t, 'UI_LIVE_OPERATION', 'ProMcBot • Live operation') }); }
+function success({ title, message, footer, t } = {}) { return base({ title: title ? resolve(t, title, title) : resolve(t, 'UI_COMPLETED', 'Completed'), eyebrow: resolve(t, 'UI_SUCCESS', 'SUCCESS'), description: message ? resolve(t, message, message) : undefined, color: COLORS.success, footer: footer || resolve(t, 'UI_COMPLETED_FOOTER', 'ProMcBot • Completed') }); }
+function warning({ title, message, t } = {}) { return base({ title: title ? resolve(t, title, title) : resolve(t, 'UI_ACTION_REVIEW', 'Action Needs Review'), eyebrow: resolve(t, 'UI_ATTENTION', 'ATTENTION'), description: message ? resolve(t, message, message) : undefined, color: COLORS.warning, footer: resolve(t, 'UI_REVIEW_REQUIRED', 'ProMcBot • Review required') }); }
+function info({ title, message, t } = {}) { return base({ title: title ? resolve(t, title, title) : 'ProMcBot', eyebrow: resolve(t, 'UI_INFO', 'INFO'), description: message ? resolve(t, message, message) : undefined, color: COLORS.info, footer: resolve(t, 'UI_INFORMATION', 'ProMcBot • Information') }); }
 
-function success({ title = 'Completed', message, footer = 'ProMcBot • Completed' } = {}) {
-  return base({ title, eyebrow: 'SUCCESS', description: message, color: COLORS.success, footer });
-}
-
-function warning({ title = 'Action Needs Review', message } = {}) {
-  return base({ title, eyebrow: 'ATTENTION', description: message, color: COLORS.warning, footer: 'ProMcBot • Review required' });
-}
-
-function info({ title = 'ProMcBot', message } = {}) {
-  return base({ title, eyebrow: 'INFO', description: message, color: COLORS.info, footer: 'ProMcBot • Information' });
-}
-
-module.exports = { COLORS, base, field, timestamp, serverHealth, intelligence, error, loading, success, warning, info, safe, statusLine };
+module.exports = { COLORS, base, field, timestamp, serverHealth, intelligence, error, loading, success, warning, info, safe, statusLine, resolve };
