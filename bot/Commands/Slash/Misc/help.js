@@ -15,9 +15,13 @@ function getCatalog(client) {
   return catalog.length ? catalog : [{ name: 'help', description: 'عرض أوامر ProMcBot المنظمة', category: 'Utility', subcommands: [] }];
 }
 
-function commandLines(group) {
-  if (!group.subcommands?.length) return [`\`/${group.name}\` — ${group.description}`];
-  return group.subcommands.map(command => `\`/${group.name} ${command.name}\` — ${command.description}`);
+function commandLines(group, translate) {
+  const rootKey = `CMD_${String(group.name).toUpperCase().replace(/[^A-Z0-9]+/g, '_')}`;
+  if (!group.subcommands?.length) return [`\`/${group.name}\` — ${translate(rootKey, group.description)}`];
+  return group.subcommands.map(command => {
+    const key = `${rootKey}_${String(command.name).toUpperCase().replace(/[^A-Z0-9]+/g, '_')}`;
+    return `\`/${group.name} ${command.name}\` — ${translate(key, command.description)}`;
+  });
 }
 
 module.exports = {
@@ -29,39 +33,44 @@ module.exports = {
   type: ApplicationCommandType.ChatInput,
   type1: 'slash',
   run: async (client, interaction) => {
+    const guildId = interaction.guild?.id;
+    const tr = (key, variables = {}) => client.t(guildId, key, variables);
     const catalog = getCatalog(client);
     const categoryNames = [...new Set(catalog.map(group => group.category || 'Commands'))];
     let currentCategory = categoryNames[0];
 
     const buildEmbed = category => {
       const groups = catalog.filter(group => (group.category || 'Commands') === category);
-      const lines = groups.flatMap(commandLines);
+      const lines = groups.flatMap(group => commandLines(group, (key, fallback) => {
+        const value = client.t(guildId, key);
+        return value && value !== key ? value : fallback;
+      }));
       return new EmbedBuilder()
         .setColor(0x7C3AED)
         .setAuthor({ name: `${client.user?.username || 'ProMcBot'} — Command Center`, iconURL: client.user?.displayAvatarURL?.() })
-        .setTitle(`أوامر ${category}`)
-        .setDescription(lines.join('\n').slice(0, 3900) || 'لا توجد أوامر متاحة في هذه الفئة.')
+        .setTitle(`${tr('HELP_CATEGORY_PREFIX')} ${tr(`CATEGORY_${String(category).toUpperCase()}`, category)}`)
+        .setDescription(lines.join('\n').slice(0, 3900) || tr('HELP_EMPTY'))
         .addFields({
-          name: 'التنظيم الجديد',
-          value: 'الأوامر مجمّعة تحت مجموعات واضحة. العمليات المعقدة متاحة من لوحة التحكم.',
+          name: tr('HELP_ORGANIZATION_TITLE'),
+          value: tr('HELP_ORGANIZATION_DESCRIPTION'),
           inline: false,
         })
-        .setFooter({ text: 'ProMcBot • مصدر الأوامر هو registry واحد' })
+        .setFooter({ text: tr('HELP_FOOTER') })
         .setTimestamp();
     };
 
     const selectMenu = new StringSelectMenuBuilder()
       .setCustomId('help_category')
-      .setPlaceholder('اختر فئة الأوامر')
+      .setPlaceholder(tr('HELP_SELECT_CATEGORY'))
       .addOptions(categoryNames.map(category => ({ label: category.slice(0, 100), value: category.slice(0, 100) })));
 
     const buttons = new ActionRowBuilder().addComponents(
       new ButtonBuilder()
-        .setLabel('سيرفر الدعم')
+        .setLabel(tr('HELP_SUPPORT'))
         .setStyle(ButtonStyle.Link)
         .setURL('https://discord.gg/6FjFYStz5a'),
       new ButtonBuilder()
-        .setLabel('دعوة البوت')
+        .setLabel(tr('HELP_INVITE'))
         .setStyle(ButtonStyle.Link)
         .setURL(`https://discord.com/oauth2/authorize?client_id=${client.user?.id}&permissions=8&scope=bot+applications.commands`),
     );

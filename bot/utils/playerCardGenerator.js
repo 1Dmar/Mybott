@@ -534,15 +534,18 @@ function drawCardText(ctx, text, x, y, maxWidth, options = {}) {
 function drawPlayerApiCards(ctx, playerData) {
     const endpoint = playerData.endpointData || {};
     const profile = playerData.profileContext || {};
+    const translate = typeof profile.translate === 'function'
+        ? profile.translate
+        : (_key, fallback) => fallback;
     const stats = endpoint.stats || profile.stats || {};
     const joins = Number.isFinite(Number(stats.joins)) ? Number(stats.joins) : null;
     const sessionSeconds = Number.isFinite(Number(stats.sessionSeconds)) ? Number(stats.sessionSeconds) : null;
     const activeDays = Number.isFinite(Number(stats.activeDays)) ? Number(stats.activeDays) : null;
     const duration = sessionSeconds === null ? '—' : formatCardDuration(sessionSeconds);
     const cards = [
-        { title: 'PLAY TIME', value: duration, detail: 'Measured activity', icon: 'time', color: '#00F260' },
-        { title: 'SESSIONS', value: joins === null ? '—' : joins.toLocaleString(), detail: 'Server joins', icon: 'star', color: '#FFD700' },
-        { title: 'ACTIVE DAYS', value: activeDays === null ? '—' : activeDays.toLocaleString(), detail: 'Days played', icon: 'globe', color: '#A18CD1' },
+        { title: translate('PLAYER_CARD_PLAY_TIME', 'PLAY TIME'), value: duration, detail: translate('PLAYER_CARD_MEASURED_ACTIVITY', 'Measured activity'), icon: 'time', color: '#00F260' },
+        { title: translate('PLAYER_CARD_SESSIONS', 'SESSIONS'), value: joins === null ? '—' : joins.toLocaleString(), detail: translate('PLAYER_CARD_SERVER_JOINS', 'Server joins'), icon: 'star', color: '#FFD700' },
+        { title: translate('PLAYER_CARD_ACTIVE_DAYS', 'ACTIVE DAYS'), value: activeDays === null ? '—' : activeDays.toLocaleString(), detail: translate('PLAYER_CARD_DAYS_PLAYED', 'Days played'), icon: 'globe', color: '#A18CD1' },
     ];
     const boxes = [{ x: 145, y: 585, w: 400 }, { x: 575, y: 585, w: 440 }, { x: 1045, y: 585, w: 385 }];
     const contentOffsets = [25, 45, 70];
@@ -578,6 +581,9 @@ async function generatePlayerCard(ign, template = 'glass', serverConfig = null, 
     const ctx = canvas.getContext('2d');
 
     const playerData = await getPlayerData(ign, serverConfig);
+    const translate = profileContext && typeof profileContext.translate === 'function'
+        ? profileContext.translate
+        : (_key, fallback) => fallback;
     if (profileContext && typeof profileContext === 'object') {
         if (profileContext.cardState !== 'server_not_configured' && playerData.endpointOffline) profileContext.cardState = 'server_offline';
         if (profileContext.accountType === 'online') playerData.isCracked = false;
@@ -647,7 +653,7 @@ async function generatePlayerCard(ign, template = 'glass', serverConfig = null, 
     ctx.stroke();
     ctx.fillStyle = playerData.isCracked ? '#FFB6FF' : '#72F0B4';
     ctx.font = 'bold 28px Arial';
-    ctx.fillText(playerData.isCracked ? 'Cracked Account' : 'Original Account', 735, 421);
+    ctx.fillText(playerData.isCracked ? translate('PLAYER_CARD_CRACKED_ACCOUNT', 'Cracked Account') : translate('PLAYER_CARD_ORIGINAL_ACCOUNT', 'Original Account'), 735, 421);
     if (!playerData.isCracked) {
         ctx.fillStyle = '#29E782';
         ctx.beginPath();
@@ -665,11 +671,11 @@ async function generatePlayerCard(ign, template = 'glass', serverConfig = null, 
 
     // Bio lives in the existing empty horizontal frame below the account badge.
     const rawBio = playerData.endpointData?.bio || playerData.profileContext?.bio || playerData.bio;
-    const bio = String(rawBio || 'No bio yet').trim().slice(0, 120);
+    const bio = String(rawBio || translate('PLAYER_CARD_NO_BIO', 'No bio yet')).trim().slice(0, 120);
     ctx.save();
     ctx.fillStyle = 'rgba(232, 239, 255, 0.76)';
     ctx.font = 'bold 18px Arial';
-    ctx.fillText('BIO', 735, 492);
+    ctx.fillText(translate('PLAYER_CARD_BIO', 'BIO'), 735, 492);
     ctx.fillStyle = 'rgba(255, 255, 255, 0.88)';
     ctx.font = '20px Arial';
     let bioText = bio;
@@ -719,7 +725,7 @@ async function generatePlayerCard(ign, template = 'glass', serverConfig = null, 
     ctx.fill();
     ctx.fillStyle = '#FFFFFF';
     ctx.font = 'bold 30px Arial';
-    ctx.fillText(isOnline ? 'Online' : 'Offline', 1393, 162);
+    ctx.fillText(isOnline ? translate('ONLINE', 'Online') : translate('OFFLINE', 'Offline'), 1393, 162);
     ctx.restore();
 
     // Fill only the three existing lower placeholders with measured Player API data.

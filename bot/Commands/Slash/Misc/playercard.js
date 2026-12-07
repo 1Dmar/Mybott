@@ -98,7 +98,11 @@ module.exports = {
       let ign = legacyIgn;
       let template = requestedTemplate === 'saved' ? 'minecraft' : requestedTemplate;
       let cardLabel = interaction.guild.name || interaction.guild.id;
-      let profileContext = { scopeLabel: cardLabel, cardState: plugin ? (pluginOnline ? 'never_joined' : 'server_offline') : 'server_not_configured', badges: [], isOnline: false };
+      const translate = (key, fallback) => {
+        const value = _client?.t?.(interaction.guild.id, key);
+        return value && value !== key ? value : fallback;
+      };
+      let profileContext = { scopeLabel: cardLabel, cardState: plugin ? (pluginOnline ? 'never_joined' : 'server_offline') : 'server_not_configured', badges: [], isOnline: false, translate };
 
       if (legacyIgn) {
         const legacyUsername = String(legacyIgn).trim();

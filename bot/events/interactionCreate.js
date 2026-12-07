@@ -294,7 +294,11 @@ async function generateServerStatusImage(serverData, wallpaperUrl, interaction, 
         }
 
         const infoX = iconX + iconSize + 38;
-        const statusText = isOnline ? "ONLINE" : "OFFLINE";
+        const translate = (key, fallback, variables = {}) => {
+            const value = getTranslatedMessage(interaction?.client, interaction?.guild?.id, key);
+            return value && value !== key ? value : fallback;
+        };
+        const statusText = isOnline ? translate('ONLINE', 'ONLINE') : translate('OFFLINE', 'OFFLINE');
         const statusColor = isOnline ? '#22E08A' : '#FF5E5E';
 
         // Status Badge
@@ -337,12 +341,12 @@ async function generateServerStatusImage(serverData, wallpaperUrl, interaction, 
         
         ctx.font = fontsLoaded ? '18px Minecraft' : '18px Arial';
         ctx.fillStyle = 'rgba(255, 255, 255, 0.7)';
-        ctx.fillText(`Version: ${version}`, infoX, infoY + 25);
+        ctx.fillText(`${translate('SERVER_VERSION_LABEL', 'Version')}: ${version}`, infoX, infoY + 25);
         
         // IP Display in Image
         ctx.font = fontsLoaded ? '16px Minecraft' : '16px Arial';
         ctx.fillStyle = 'rgba(255, 255, 255, 0.5)';
-        ctx.fillText(`IP: ${displayIP}${displayPort != 25565 && displayPort != 19132 ? ':' + displayPort : ''}`, infoX, infoY + 48);
+        ctx.fillText(`${translate('SERVER_IP_SHORT', 'IP')}: ${displayIP}${displayPort != 25565 && displayPort != 19132 ? ':' + displayPort : ''}`, infoX, infoY + 48);
 
         // 8. Progress Bar for Players
         if (isOnline && players.max > 0) {
@@ -416,7 +420,7 @@ async function generateServerStatusImage(serverData, wallpaperUrl, interaction, 
             ctx.font = 'bold 40px Arial';
             ctx.fillStyle = 'rgba(255, 255, 255, 0.1)';
             ctx.textAlign = 'center';
-            ctx.fillText("PREVIEW MODE", canvasWidth / 2, canvasHeight / 2 + 15);
+            ctx.fillText(translate('PREVIEW_MODE', 'PREVIEW MODE'), canvasWidth / 2, canvasHeight / 2 + 15);
         }
 
         return canvas.toBuffer();
@@ -429,7 +433,7 @@ async function generateServerStatusImage(serverData, wallpaperUrl, interaction, 
         ctx.font = '20px Arial';
         ctx.fillStyle = '#FF453A';
         ctx.textAlign = 'center';
-        ctx.fillText("Failed to generate status image", 400, 125);
+        ctx.fillText(getTranslatedMessage(interaction?.client, interaction?.guild?.id, 'IMAGE_GENERATION_FAILED'), 400, 125);
         return canvas.toBuffer();
     }
 }

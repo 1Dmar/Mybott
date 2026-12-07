@@ -11,7 +11,8 @@ test('mc command prefers the first-party plugin heartbeat for the current guild'
   assert.match(source, /PluginInstance\.findOne/);
   assert.match(source, /PLUGIN_FRESHNESS_MS/);
   assert.match(source, /plugin\.lastOnlinePlayers/);
-  assert.match(source, /ProMcBot plugin heartbeat/);
+  assert.match(source, /MC_SOURCE/);
+  assert.match(source, /PLUGIN_HEARTBEAT/);
 });
 
 test('mc command keeps external status API as a fallback only', () => {
@@ -19,5 +20,5 @@ test('mc command keeps external status API as a fallback only', () => {
   const externalLookup = source.indexOf('api.mcsrvstat.us');
   assert.ok(pluginBranch >= 0);
   assert.ok(externalLookup > pluginBranch);
-  assert.match(source, /currently offline/);
+  assert.match(source, /MC_OFFLINE/);
 });

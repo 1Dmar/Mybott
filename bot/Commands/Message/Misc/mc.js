@@ -39,6 +39,8 @@ module.exports = {
    */
   run: async (client, message, args, prefix) => {
     let ip = args.join(" ").trim();
+    const guildId = message.guild?.id;
+    const tr = (key, variables = {}) => client.t(guildId, key, variables);
 
     // The first source of truth is the signed first-party plugin heartbeat.
     // The external mcsrvstat lookup is only a fallback for servers without a connected plugin.
@@ -49,16 +51,16 @@ module.exports = {
         const onlinePlayers = Number.isFinite(Number(plugin.lastOnlinePlayers)) ? Math.max(0, Number(plugin.lastOnlinePlayers)) : 0;
         return message.reply({
           embeds: [new EmbedBuilder()
-            .setAuthor({ name: "ProMcBot | Minecraft Server Info", iconURL: client.user.displayAvatarURL() })
-            .setTitle("🏰 Minecraft Server Status")
+            .setAuthor({ name: tr('MC_AUTHOR'), iconURL: client.user.displayAvatarURL() })
+            .setTitle(tr('MC_TITLE'))
             .setColor("#22C55E")
-            .setDescription(`${formatEmoji(client.emojis.ONLINE)} **Status:** \`Online\`\n${formatEmoji(client.emojis.MEMBERS)} **Players:** \`${onlinePlayers}\``)
+            .setDescription(`${formatEmoji(client.emojis.ONLINE)} **${tr('STATUS_LABEL')}:** \`${tr('ONLINE')}\`\n${formatEmoji(client.emojis.MEMBERS)} **${tr('PLAYERS')}:** \`${onlinePlayers}\``)
             .addFields(
-              { name: "Source", value: "ProMcBot plugin heartbeat", inline: true },
-              { name: "Last heartbeat", value: `<t:${Math.floor(new Date(plugin.lastSeenAt).getTime() / 1000)}:R>`, inline: true },
-              { name: "Server", value: `\`${plugin.serverName || message.guild.name}\``, inline: false },
+              { name: tr('MC_SOURCE'), value: tr('PLUGIN_HEARTBEAT'), inline: true },
+              { name: tr('MC_LAST_HEARTBEAT'), value: `<t:${Math.floor(new Date(plugin.lastSeenAt).getTime() / 1000)}:R>`, inline: true },
+              { name: tr('SERVER_NAME'), value: `\`${plugin.serverName || message.guild.name}\``, inline: false },
             )
-            .setFooter({ text: "Measured from your connected Minecraft plugin", iconURL: client.user.displayAvatarURL() })
+            .setFooter({ text: tr('MC_FOOTER'), iconURL: client.user.displayAvatarURL() })
             .setTimestamp()],
         });
       }
@@ -72,15 +74,13 @@ module.exports = {
         ip = serverData.javaIP;
       } else {
         return message.reply({
-          content:
-            `${formatEmoji(client.emojis.ERROR)} **Sorry! No server address was provided, and no default address is saved for this server.**\n` +
-            `> Use: \`${prefix}mc <IP>\``,
+            content: `${formatEmoji(client.emojis.ERROR)} **${tr('MC_NO_ADDRESS')}**\n> ${tr('MC_USAGE', { usage: `${prefix}mc <IP>` })}`,
         });
       }
     }
 
     const loadingMsg = await message.reply({
-      content: "⏳ Fetching server data...",
+      content: `${formatEmoji(client.emojis.SPARKLES)} ${tr('FETCHING_DATA')}`,
     });
 
     try {
@@ -92,7 +92,7 @@ module.exports = {
 
       if (!data.online) {
         return loadingMsg.edit({
-          content: `${formatEmoji(client.emojis.ERROR)} **Sorry! The server \`${ip}\` is currently offline.**`,
+          content: `${formatEmoji(client.emojis.ERROR)} **${tr('MC_OFFLINE', { ip })}**`,
           embeds: [],
           components: [],
         });
@@ -101,52 +101,52 @@ module.exports = {
       const motd =
         data.motd?.clean?.length > 0
           ? data.motd.clean.join("\n")
-          : "No description available.";
+          : tr('NO_DESCRIPTION');
 
       const embed = new EmbedBuilder()
         .setAuthor({
-          name: "ProMcBot | Minecraft Server Info",
+          name: tr('MC_AUTHOR'),
           iconURL: client.user.displayAvatarURL(),
         })
-        .setTitle("🏰 Minecraft Server Status")
+        .setTitle(tr('MC_TITLE'))
         .setThumbnail(`https://api.mcsrvstat.us/icon/${encodeURIComponent(ip)}`)
         .setColor("#D4AF37")
         .setDescription(
-          `${formatEmoji(client.emojis.SPARKLES)} **Here is the full information for the selected server:**\n\n` +
-            `${formatEmoji(client.emojis.DIAMOND)} **Version:** \`${data.version || "Unknown"}\`\n` +
-            `${formatEmoji(client.emojis.MEMBERS)} **Players:** \`${data.players?.online ?? 0}/${data.players?.max ?? 0}\`\n` +
-            `${formatEmoji(client.emojis.ONLINE)} **Status:** \`Online ${formatEmoji(client.emojis.SUCCESS)}\``
+            `${formatEmoji(client.emojis.SPARKLES)} **${tr('MC_DESCRIPTION')}**\n\n` +
+            `${formatEmoji(client.emojis.DIAMOND)} **${tr('SERVER_VERSION_LABEL')}:** \`${data.version || tr('UNKNOWN')}\`\n` +
+            `${formatEmoji(client.emojis.MEMBERS)} **${tr('PLAYERS')}:** \`${data.players?.online ?? 0}/${data.players?.max ?? 0}\`\n` +
+            `${formatEmoji(client.emojis.ONLINE)} **${tr('STATUS_LABEL')}:** \`${tr('ONLINE')} ${formatEmoji(client.emojis.SUCCESS)}\``
         )
         .addFields(
           {
-            name: "📜 Server Description",
-            value: `\`\`\`${motd}\`\`\``,
+            name: `📜 ${tr('MC_SERVER_DESCRIPTION')}`,
+            value: `\`\`\`${motd || tr('NO_DESCRIPTION')}\`\`\``,
           },
           {
-            name: `${formatEmoji(client.emojis.PIN)} Full Address`,
+            name: `${formatEmoji(client.emojis.PIN)} ${tr('MC_FULL_ADDRESS')}`,
             value: `\`${data.hostname || data.ip || ip}\``,
             inline: true,
           },
           {
-            name: `${formatEmoji(client.emojis.GEAR)} Software`,
-            value: `\`${data.software || "Vanilla"}\``,
+            name: `${formatEmoji(client.emojis.GEAR)} ${tr('MC_SOFTWARE')}`,
+            value: `\`${data.software || tr('VANILLA')}\``,
             inline: true,
           }
         )
         .setImage(`https://api.mcsrvstat.us/debug/ping/${encodeURIComponent(ip)}`)
         .setFooter({
-          text: "Monitoring System | ProMcBot",
+          text: tr('MC_FOOTER'),
           iconURL: client.user.displayAvatarURL(),
         })
         .setTimestamp();
 
       const row = new ActionRowBuilder().addComponents(
         new ButtonBuilder()
-          .setLabel("Bot Support")
+          .setLabel(tr('MC_SUPPORT'))
           .setStyle(ButtonStyle.Link)
           .setURL("https://discord.gg/1Dmar"),
         new ButtonBuilder()
-          .setLabel("Official Website")
+          .setLabel(tr('MC_WEBSITE'))
           .setStyle(ButtonStyle.Link)
           .setURL("https://promcbot.dev/")
         .setDisabled(true)
@@ -160,8 +160,7 @@ module.exports = {
     } catch (error) {
       console.error("Minecraft server info error:", error);
       await loadingMsg.edit({
-        content:
-          `${formatEmoji(client.emojis.ERROR)} **An error occurred while fetching the server data. Please make sure the address is correct.**`,
+          content: `${formatEmoji(client.emojis.ERROR)} **${tr('MC_FETCH_ERROR')}**`,
         embeds: [],
         components: [],
       });
