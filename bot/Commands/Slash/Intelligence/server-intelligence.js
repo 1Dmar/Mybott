@@ -8,7 +8,7 @@ module.exports = {
     await interaction.deferReply({ ephemeral: true });
     try {
       const { summary } = await serverIntelligence(interaction.guild.id);
-      return interaction.editReply({ embeds: [intelligence({ summary })] });
-    } catch (caught) { return interaction.editReply({ embeds: [error({ title: 'Intelligence Unavailable', reason: 'Evidence-backed analysis could not be generated.', action: 'Keep telemetry active and try again later.', code: caught.code })] }); }
+      return interaction.editReply({ embeds: [intelligence({ summary, t: _client.translatorFor(interaction) })] });
+    } catch (caught) { return interaction.editReply({ embeds: [error({ title: 'Intelligence Unavailable', reason: 'Evidence-backed analysis could not be generated.', action: 'Keep telemetry active and try again later.', code: caught.code, t: _client.translatorFor(interaction) })] }); }
   },
 };
