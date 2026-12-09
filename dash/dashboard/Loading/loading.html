@@ -3,225 +3,125 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Sign in — ProMcBot</title>
+  <title>Authenticating — ProMcBot</title>
   <link href="https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css" rel="stylesheet">
-  <link rel="stylesheet" href="/dashboard/landing-nav.css">
-  <link rel="stylesheet" href="/dashboard/public-theme.css">
-  <script src="/dashboard/public-i18n.js"></script>
+  <link rel="stylesheet" href="/shared.css">
   <style>
-    :root {
-      --auth-blue: #5865f2;
-      --auth-purple: #7c3aed;
-      --auth-orange: #ff7043;
-      --auth-ink: #101828;
-      --auth-muted: #667085;
-      --auth-line: rgba(88, 101, 242, .16);
-      --auth-card: rgba(255, 255, 255, .84);
-      --auth-shadow: 0 30px 90px rgba(36, 48, 96, .16);
-    }
-
-    body.auth-page {
-      min-width: 320px;
-      min-height: 100vh;
-      margin: 0;
-      color: var(--auth-ink);
-      background:
-        radial-gradient(circle at 11% 18%, rgba(88, 101, 242, .16), transparent 28rem),
-        radial-gradient(circle at 89% 10%, rgba(124, 58, 237, .13), transparent 25rem),
-        linear-gradient(145deg, #f8faff 0%, #f4f6fc 48%, #f8f7ff 100%);
-      overflow-x: hidden;
-    }
-
-    body.auth-page.dark {
-      --auth-ink: #f5f7ff;
-      --auth-muted: #a9b6cc;
-      --auth-line: rgba(178, 195, 237, .18);
-      --auth-card: rgba(17, 27, 48, .82);
-      --auth-shadow: 0 32px 100px rgba(0, 0, 0, .34);
-      background:
-        radial-gradient(circle at 10% 14%, rgba(88, 101, 242, .20), transparent 28rem),
-        radial-gradient(circle at 92% 12%, rgba(124, 58, 237, .16), transparent 26rem),
-        #080c18;
-    }
-
-    .auth-page .landing-nav { position: relative; }
-    .auth-page .landing-nav-inner { max-width: 1120px; width: min(calc(100vw - 32px), 1120px); justify-content: space-between; }
-    .auth-page .landing-nav .nav-links { margin-inline: auto; }
-    .auth-page .landing-nav .landing-button-quiet { border: 1px solid var(--landing-line); color: var(--text); background: var(--landing-surface); }
-    .auth-page .landing-nav .landing-button-quiet:hover { border-color: var(--landing-accent); }
-
-    .auth-shell {
-      position: relative;
-      width: min(1120px, calc(100% - 32px));
-      min-height: calc(100vh - 92px);
-      margin: 0 auto;
-      display: grid;
-      grid-template-columns: minmax(0, 1.05fr) minmax(360px, .95fr);
+    body {
+      background: var(--bg);
+      height: 100vh;
+      display: flex;
       align-items: center;
-      gap: clamp(36px, 7vw, 100px);
-      padding: 64px 0 78px;
-      box-sizing: border-box;
+      justify-content: center;
+      margin: 0;
+      font-family: 'Inter', sans-serif;
+      overflow: hidden;
     }
-
-    .auth-decoration { position: absolute; pointer-events: none; border-radius: 999px; filter: blur(2px); opacity: .8; }
-    .auth-decoration.one { width: 360px; height: 360px; right: -130px; top: 11%; background: radial-gradient(circle, rgba(88, 101, 242, .16), transparent 68%); }
-    .auth-decoration.two { width: 260px; height: 260px; left: -140px; bottom: 5%; background: radial-gradient(circle, rgba(255, 112, 67, .13), transparent 70%); }
-
-    .auth-copy { position: relative; z-index: 1; max-width: 600px; }
-    .auth-kicker { display: inline-flex; align-items: center; gap: 9px; margin: 0 0 22px; color: var(--auth-blue); font-size: 12px; font-weight: 850; letter-spacing: .12em; text-transform: uppercase; }
-    .auth-kicker::before { content: ''; width: 30px; height: 3px; border-radius: 99px; background: linear-gradient(90deg, var(--auth-blue), var(--auth-purple)); }
-    .auth-copy h1 { max-width: 590px; margin: 0; color: var(--auth-ink); font-size: clamp(42px, 6vw, 76px); line-height: .98; letter-spacing: -.065em; }
-    .auth-copy h1 span { color: var(--auth-blue); }
-    .auth-copy > p { max-width: 510px; margin: 26px 0 0; color: var(--auth-muted); font-size: clamp(16px, 2vw, 19px); line-height: 1.65; }
-
-    .auth-trust { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 32px; }
-    .trust-chip { display: inline-flex; align-items: center; gap: 8px; padding: 10px 12px; border: 1px solid var(--auth-line); border-radius: 12px; color: var(--auth-muted); background: var(--auth-card); box-shadow: 0 9px 24px rgba(35, 48, 89, .06); font-size: 12px; font-weight: 750; }
-    .trust-chip i { color: var(--auth-blue); font-size: 17px; }
-
-    .auth-card-wrap { position: relative; z-index: 1; }
-    .auth-card { position: relative; overflow: hidden; padding: clamp(24px, 4vw, 36px); border: 1px solid var(--auth-line); border-radius: 26px; background: var(--auth-card); box-shadow: var(--auth-shadow); backdrop-filter: blur(24px) saturate(1.2); }
-    .auth-card::before { content: ''; position: absolute; inset: 0 0 auto; height: 4px; background: linear-gradient(90deg, var(--auth-blue), var(--auth-purple), var(--auth-orange)); }
-    .auth-card-top { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-bottom: 28px; }
-    .auth-brand-mark { display: flex; align-items: center; gap: 11px; color: var(--auth-ink); font-size: 16px; font-weight: 850; }
-    .auth-brand-mark img { width: 39px; height: 39px; border-radius: 12px; box-shadow: 0 9px 20px rgba(88, 101, 242, .18); }
-    .auth-secure { display: inline-flex; align-items: center; gap: 5px; color: var(--auth-muted); font-size: 11px; font-weight: 750; }
-    .auth-secure i { color: #32b583; font-size: 15px; }
-    .auth-card h2 { margin: 0; color: var(--auth-ink); font-size: 27px; letter-spacing: -.035em; }
-    .auth-card-intro { margin: 9px 0 26px; color: var(--auth-muted); font-size: 14px; line-height: 1.6; }
-
-    .discord-login { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 52px; padding: 0 18px; border: 0; border-radius: 13px; color: #fff; background: linear-gradient(135deg, #5865f2, #4752c4); box-shadow: 0 15px 28px rgba(88, 101, 242, .24); font: inherit; font-size: 14px; font-weight: 850; text-decoration: none; transition: transform 180ms cubic-bezier(.23,1,.32,1), box-shadow 180ms ease, filter 180ms ease; }
-    .discord-login i { font-size: 23px; }
-    .discord-login:hover { transform: translateY(-2px); filter: brightness(1.06); box-shadow: 0 19px 34px rgba(88, 101, 242, .30); }
-    .discord-login:active { transform: scale(.98); }
-    .discord-login[aria-disabled="true"] { opacity: .65; pointer-events: none; }
-
-    .auth-divider { display: flex; align-items: center; gap: 12px; margin: 23px 0 18px; color: var(--auth-muted); font-size: 11px; font-weight: 750; }
-    .auth-divider::before, .auth-divider::after { content: ''; height: 1px; flex: 1; background: var(--auth-line); }
-    .auth-note { display: flex; align-items: flex-start; gap: 10px; padding: 13px; border: 1px solid var(--auth-line); border-radius: 13px; color: var(--auth-muted); background: rgba(88, 101, 242, .045); font-size: 12px; line-height: 1.55; }
-    .auth-note i { flex: 0 0 auto; margin-top: 1px; color: var(--auth-blue); font-size: 18px; }
-    .auth-status { min-height: 20px; margin: 17px 0 0; color: var(--auth-muted); font-size: 12px; line-height: 1.5; text-align: center; }
-    .auth-status.error { color: #e5484d; }
-    .auth-status.success { color: #16825d; }
-    .auth-card-footer { margin: 24px 0 0; color: var(--auth-muted); font-size: 11px; line-height: 1.55; text-align: center; }
-    .auth-card-footer a { color: var(--auth-blue); font-weight: 750; text-decoration: none; }
-    .auth-card-footer a:hover { text-decoration: underline; }
-
-    .auth-page .locale-picker { background: var(--landing-surface); }
-    @media (max-width: 860px) {
-      .auth-shell { grid-template-columns: 1fr; max-width: 620px; gap: 36px; padding-top: 52px; }
-      .auth-copy { text-align: center; }
-      .auth-copy h1, .auth-copy > p { margin-inline: auto; }
-      .auth-kicker { justify-content: center; }
-      .auth-trust { justify-content: center; }
+    .loading-container {
+      text-align: center;
+      animation: fadeIn 0.8s ease-out;
+      z-index: 1;
     }
-    @media (max-width: 560px) {
-      .auth-page .landing-nav-inner { width: calc(100vw - 20px); }
-      .auth-page .landing-nav .nav-links { display: none; }
-      .auth-shell { width: min(100% - 20px, 620px); padding: 38px 0 54px; }
-      .auth-copy h1 { font-size: 43px; }
-      .auth-copy > p { font-size: 15px; }
-      .auth-card { padding: 24px 19px; border-radius: 21px; }
-      .auth-card-top { align-items: flex-start; flex-direction: column; gap: 10px; }
+    .loader-circle {
+      width: 80px;
+      height: 80px;
+      border: 4px solid var(--border);
+      border-top: 4px solid #FF512F;
+      border-radius: 50%;
+      margin: 0 auto 24px;
+      animation: spin 1s linear infinite;
+      box-shadow: 0 0 15px rgba(255, 81, 47, 0.2);
     }
-    @media (prefers-reduced-motion: reduce) {
-      .discord-login { transition: none; }
+    .logo-center {
+      width: 40px;
+      height: 40px;
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      animation: pulse 2s infinite;
     }
+    h1 {
+      font-size: 24px;
+      font-weight: 800;
+      color: var(--text);
+      margin-bottom: 8px;
+    }
+    p {
+      color: var(--text-secondary);
+      font-size: 15px;
+    }
+    .bg-glow {
+      position: absolute;
+      width: 500px;
+      height: 500px;
+      background: radial-gradient(circle, rgba(255, 81, 47, 0.08) 0%, transparent 70%);
+      border-radius: 50%;
+      z-index: 0;
+    }
+    @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+    @keyframes pulse { 0%, 100% { opacity: 0.6; transform: translate(-50%, -50%) scale(0.95); } 50% { opacity: 1; transform: translate(-50%, -50%) scale(1.05); } }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
   </style>
-  <meta data-promcbot-metadata="1" name="description" content="Sign in securely to the ProMcBot Discord and Minecraft management dashboard.">
+  <!-- ProMcBot SEO and social metadata -->
+  <meta data-promcbot-metadata="1" name="description" content="Loading for the ProMcBot Discord and Minecraft management dashboard.">
   <meta name="robots" content="noindex, nofollow">
-  <link rel="canonical" href="https://promcbot.dev/loading-auth">
+  <link rel="canonical" href="https://promcbot.dev/dashboard">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="ProMcBot">
+  <meta property="og:title" content="Loading — ProMcBot Dashboard">
+  <meta property="og:description" content="Loading for the ProMcBot Discord and Minecraft management dashboard.">
+  <meta property="og:url" content="https://promcbot.dev/dashboard">
+  <meta property="og:image" content="https://promcbot.dev/dashboard/share-preview.png">
+  <meta property="og:image:secure_url" content="https://promcbot.dev/dashboard/share-preview.png">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="1983">
+  <meta property="og:image:height" content="793">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Loading — ProMcBot Dashboard">
+  <meta name="twitter:description" content="Loading for the ProMcBot Discord and Minecraft management dashboard.">
+  <meta name="twitter:image" content="https://promcbot.dev/dashboard/share-preview.png">
+  <script src="/dashboard/public-i18n.js"></script>
 </head>
-<body class="public-theme auth-page dark">
-  <header class="landing-nav">
-    <div class="landing-nav-inner">
-      <a href="/" class="logo" aria-label="ProMcBot home">
-        <img src="/dashboard/logo.png" alt="ProMcBot">
-        <span>Pro<em>Mc</em>Bot</span>
-      </a>
-      <nav class="nav-links" aria-label="Primary navigation">
-        <a href="/partners" data-i18n="Partners">Partners</a>
-        <a href="/changelog" data-i18n="Change Log">Change Log</a>
-        <a href="/plugin" data-i18n="Plugin">Plugin</a>
-      </nav>
-      <div id="navActions">
-        <button class="theme-toggle public-theme-toggle" id="darkLight" type="button" aria-label="Toggle light and dark mode"><i class="bx bx-sun" aria-hidden="true"></i><span class="theme-toggle-label" data-i18n="Theme">Theme</span></button>
-        <button class="landing-menu-toggle" id="landingMenuToggle" type="button" aria-label="Open navigation" aria-expanded="false"><i class="bx bx-menu"></i></button>
-      </div>
+<body class="dark">
+  <div class="bg-glow"></div>
+  <div class="loading-container">
+    <div style="position:relative">
+      <div class="loader-circle"></div>
+      <img src="/dashboard/logo.png" class="logo-center" alt="L">
     </div>
-  </header>
-
-  <main class="auth-shell">
-    <div class="auth-decoration one" aria-hidden="true"></div>
-    <div class="auth-decoration two" aria-hidden="true"></div>
-    <section class="auth-copy" aria-labelledby="auth-title">
-      <p class="auth-kicker">Your workspace starts here</p>
-      <h1 id="auth-title">Welcome back to <span>ProMcBot.</span></h1>
-      <p>Connect Discord and Minecraft in one calm command center. Sign in to manage servers, monitor real activity, and keep your community moving.</p>
-      <div class="auth-trust" aria-label="ProMcBot benefits">
-        <span class="trust-chip"><i class="bx bx-shield-quarter" aria-hidden="true"></i> Secure Discord OAuth</span>
-        <span class="trust-chip"><i class="bx bx-pulse" aria-hidden="true"></i> Measured data only</span>
-        <span class="trust-chip"><i class="bx bx-bolt-circle" aria-hidden="true"></i> Ready in minutes</span>
-      </div>
-    </section>
-
-    <section class="auth-card-wrap" aria-labelledby="login-title">
-      <div class="auth-card">
-        <div class="auth-card-top">
-          <div class="auth-brand-mark"><img src="/dashboard/logo.png" alt=""><span>ProMcBot</span></div>
-          <span class="auth-secure"><i class="bx bx-lock-alt" aria-hidden="true"></i> Secure sign-in</span>
-        </div>
-        <h2 id="login-title">Sign in to your dashboard</h2>
-        <p class="auth-card-intro">Use your Discord account to continue. We never ask for your Discord password.</p>
-        <a class="discord-login" id="discordLogin" href="/auth/discord"><i class="bx bxl-discord-alt" aria-hidden="true"></i><span>Continue with Discord</span></a>
-        <div class="auth-divider"><span>Simple and secure</span></div>
-        <div class="auth-note"><i class="bx bx-info-circle" aria-hidden="true"></i><span>Your Discord identity is used to protect your servers and show only the workspaces you can manage.</span></div>
-        <p class="auth-status" id="authStatus" role="status" aria-live="polite">Checking your session…</p>
-        <p class="auth-card-footer">By continuing, you agree to use ProMcBot responsibly. Need help? <a href="/contact">Contact support</a>.</p>
-      </div>
-    </section>
-  </main>
+    <h1>Secure Authentication</h1>
+    <p id="statusText">Connecting to Discord OAuth...</p>
+  </div>
 
   <script>
-    (() => {
-      const body = document.body;
-      const status = document.getElementById('authStatus');
-      const login = document.getElementById('discordLogin');
-      const menuButton = document.getElementById('landingMenuToggle');
-      const nav = document.querySelector('.nav-links');
-      const themeButton = document.getElementById('darkLight');
-
-      function setTheme(theme) {
-        body.classList.toggle('dark', theme === 'dark');
-        document.documentElement.dataset.theme = theme;
-        localStorage.setItem('pmcbot_theme', theme);
-        const icon = themeButton?.querySelector('i');
-        if (icon) icon.className = theme === 'dark' ? 'bx bx-sun' : 'bx bx-moon';
-      }
-      setTheme(localStorage.getItem('pmcbot_theme') || 'dark');
-      themeButton?.addEventListener('click', () => setTheme(body.classList.contains('dark') ? 'light' : 'dark'));
-      menuButton?.addEventListener('click', () => {
-        const open = nav.classList.toggle('is-open');
-        menuButton.setAttribute('aria-expanded', String(open));
-      });
-
-      async function checkSession() {
-        try {
-          const response = await fetch('/callback/check/userData', { credentials: 'same-origin', headers: { Accept: 'application/json' } });
-          const data = await response.json();
-          if (data.authenticated) {
-            status.textContent = 'You are already signed in. Opening your dashboard…';
-            status.className = 'auth-status success';
-            login.setAttribute('aria-disabled', 'true');
-            setTimeout(() => { window.location.href = '/dashboard'; }, 650);
-          } else {
-            status.textContent = 'Ready when you are — continue with Discord to sign in.';
-          }
-        } catch (_) {
-          status.textContent = 'You can still continue with Discord to sign in.';
+    // Check auth status and redirect
+    async function checkAuth() {
+      try {
+        const res = await fetch('/callback/check/userData');
+        const data = await res.json();
+        
+        if (data.authenticated) {
+          document.getElementById('statusText').innerText = "Welcome back! Redirecting...";
+          setTimeout(() => window.location.href = '/dashboard', 800);
+        } else {
+          // If not authenticated, send to Discord login
+          document.getElementById('statusText').innerText = "Redirecting to Discord...";
+          setTimeout(() => window.location.href = '/auth/discord', 1000);
         }
+      } catch (e) {
+        console.error("Auth check failed", e);
+        window.location.href = '/auth/discord';
       }
-      checkSession();
-    })();
+    }
+    
+    // Start check after a small delay for visual effect
+    setTimeout(checkAuth, 1500);
+
+    // Apply theme
+    if (localStorage.getItem('pmcbot_theme') === 'light') {
+      document.body.classList.remove('dark');
+    }
   </script>
 </body>
 </html>
