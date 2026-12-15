@@ -67,6 +67,24 @@ const badPatterns = [
     /p+[u4]+[s5]+[s5]+[y]+/i,        // p-word variations
 ];
 
+
+// Arabic is written with optional harakat, tatweel, zero-width joiners, and
+// several letter forms for the same sound. Matching the raw string misses all of
+// them: to a reader "كــلب" and "كَلْب" are the same word as "كلب", but
+// String.includes() sees three different strings, so one typed character is enough
+// to walk a blocked word past the filter. Normalise both sides before comparing.
+function normalizeArabic(text) {
+    return text
+        .replace(/[\u064B-\u065F\u0670]/g, '')   // harakat, tanween, superscript alef
+        .replace(/\u0640/g, '')                    // tatweel
+        .replace(/[\u200B-\u200F\u202A-\u202E\u2066-\u2069]/g, '') // zero-width and bidi marks
+        .replace(/[\u0623\u0625\u0622\u0671]/g, '\u0627')          // أ إ آ ٱ -> ا
+        .replace(/\u0649/g, '\u064A')             // ى -> ي
+        .replace(/\u0629/g, '\u0647')             // ة -> ه
+        .replace(/\u0624/g, '\u0648')             // ؤ -> و
+        .replace(/\u0626/g, '\u064A');            // ئ -> ي
+}
+
 module.exports = {
     badWords,
     badPatterns,
@@ -74,14 +92,14 @@ module.exports = {
     // Check function
     containsBadWords: (text) => {
         if (!text) return false;
-        const lowerText = text.toLowerCase();
+        const lowerText = normalizeArabic(text.toLowerCase());
         
         // Check exact matches and inclusions
         const hasBadWord = badWords.some(word => {
             // For Arabic characters, we use a different approach as \b might not work as expected
             const isArabic = /[\u0600-\u06FF]/.test(word);
             if (isArabic) {
-                return lowerText.includes(word.toLowerCase());
+                return lowerText.includes(normalizeArabic(word.toLowerCase()));
             } else {
                 const regex = new RegExp(`\\b${word.toLowerCase()}\\b`, 'i');
                 return regex.test(lowerText);
