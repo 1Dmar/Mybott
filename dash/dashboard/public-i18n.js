@@ -110,6 +110,7 @@
     else actions.appendChild(account);
     const trigger = account.querySelector('.public-account-trigger');
     trigger.addEventListener('click', event => { event.stopPropagation(); const open = account.classList.toggle('open'); trigger.setAttribute('aria-expanded', String(open)); });
+    account.querySelector('.public-account-menu')?.addEventListener('click', event => event.stopPropagation());
     document.addEventListener('click', () => { account.classList.remove('open'); trigger.setAttribute('aria-expanded', 'false'); });
   }
   function installLanguagePicker() {
