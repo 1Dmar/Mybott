@@ -1,122 +1,62 @@
+/* Shared public navigation shell. Home used to keep these rules inline; keeping them here makes every public page consistent. */
+.landing-nav { position: sticky; top: 0; z-index: 100; display: flex; justify-content: center; padding: 14px 16px 0; background: transparent; pointer-events: none; }
+.landing-nav-inner { position: relative; display: flex; align-items: center; justify-content: center; gap: 14px; width: fit-content; max-width: min(calc(100vw - 32px), 1180px); min-height: 58px; margin: 0 auto; padding: 7px 10px 7px 15px; border: 1px solid var(--landing-line, rgba(30, 41, 59, .14)); border-radius: 18px; background: color-mix(in srgb, var(--landing-surface, #fff) 82%, transparent); box-shadow: 0 18px 45px rgba(6, 16, 34, .14), inset 0 1px rgba(255,255,255,.45); backdrop-filter: blur(22px) saturate(1.25); pointer-events: auto; }
+.landing-nav .logo { display: inline-flex; align-items: center; gap: 9px; flex: 0 0 auto; color: var(--landing-ink, #172033); font-size: 18px; font-weight: 900; letter-spacing: -.04em; text-decoration: none; }
+.landing-nav .logo img { display: block; width: 40px; height: 40px; object-fit: cover; border-radius: 12px; }
+.landing-nav .logo em { color: var(--landing-accent, #5865f2); font-style: normal; }
+.landing-nav .nav-links { display: flex; align-items: center; justify-content: center; gap: 3px; min-width: 0; margin: 0 auto; }
+.landing-nav .nav-links a { display: inline-flex; align-items: center; min-height: 40px; padding: 0 14px; border-radius: 11px; color: var(--landing-muted, #69758a); font-size: 12px; font-weight: 750; text-decoration: none; white-space: nowrap; }
+.landing-nav .nav-links a:hover, .landing-nav .nav-links a.active { background: color-mix(in srgb, var(--landing-accent, #5865f2) 10%, transparent); color: var(--landing-accent, #5865f2); }
+.landing-nav .landing-button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px; padding: 10px 15px; border-radius: 10px; font-size: 12px; font-weight: 850; line-height: 1; text-decoration: none; }
+.landing-nav .landing-button-primary { background: linear-gradient(135deg, var(--landing-accent, #5865f2), var(--landing-accent-deep, #4752c4)); color: #fff; box-shadow: 0 12px 25px rgba(88,101,242,.18); }
+.landing-nav .landing-button-primary:hover { transform: translateY(-1px); filter: brightness(.96); }
+.landing-nav .landing-button-quiet { min-height: 38px; padding: 9px 15px; }
+.landing-nav .landing-menu-toggle { display: none; width: 40px; height: 40px; border: 1px solid var(--landing-line, rgba(30, 41, 59, .14)); border-radius: 12px; background: var(--landing-surface, #fff); color: var(--landing-ink, #172033); font-size: 21px; cursor: pointer; }
+
 /* Shared public navigation controls. Keep the account menu out of layout until opened. */
-.public-settings-legacy { display: none !important; }
-
-#navActions,
-.topbar .top-actions,
-.legal-nav { position: relative; }
-
+.public-settings-legacy, .public-theme-toggle { display: none !important; }
+#navActions, .topbar .top-actions, .legal-nav { position: relative; }
 #navActions { display: flex; align-items: center; justify-content: flex-end; gap: 8px; min-width: 0; }
-
-.public-account {
-  position: relative;
-  display: inline-flex;
-  flex: 0 0 auto;
-  min-width: 0;
-  z-index: 120;
-}
-
-.public-account-trigger {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  min-height: 40px;
-  max-width: 210px;
-  padding: 6px 10px 6px 7px;
-  border: 1px solid var(--landing-line, rgba(30, 41, 59, .14));
-  border-radius: 12px;
-  background: var(--landing-surface, #fff);
-  color: var(--landing-ink, #172033);
-  cursor: pointer;
-  font: inherit;
-  font-size: 12px;
-  font-weight: 800;
-  line-height: 1;
-  white-space: nowrap;
-}
-
-.public-account-trigger:hover,
-.public-account.open .public-account-trigger {
-  border-color: var(--landing-accent, #5865f2);
-  box-shadow: 0 8px 22px rgba(35, 48, 89, .12);
-}
-
-.public-account-avatar {
-  display: inline-grid;
-  flex: 0 0 28px;
-  place-items: center;
-  width: 28px;
-  height: 28px;
-  overflow: hidden;
-  border-radius: 9px;
-  background: linear-gradient(135deg, var(--landing-accent, #5865f2), var(--landing-accent-deep, #4752c4));
-  color: #fff;
-  font-size: 17px;
-}
-
+.public-account { position: relative; display: inline-flex; flex: 0 0 auto; min-width: 0; z-index: 120; }
+.public-account-trigger { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px; max-width: 210px; padding: 6px 10px 6px 7px; border: 1px solid var(--landing-line, rgba(30, 41, 59, .14)); border-radius: 12px; background: var(--landing-surface, #fff); color: var(--landing-ink, #172033); cursor: pointer; font: inherit; font-size: 12px; font-weight: 800; line-height: 1; white-space: nowrap; }
+.public-account-trigger:hover, .public-account.open .public-account-trigger { border-color: var(--landing-accent, #5865f2); box-shadow: 0 8px 22px rgba(35, 48, 89, .12); }
+.public-account-avatar { display: inline-grid; flex: 0 0 28px; place-items: center; width: 28px; height: 28px; overflow: hidden; border-radius: 9px; background: linear-gradient(135deg, var(--landing-accent, #5865f2), var(--landing-accent-deep, #4752c4)); color: #fff; font-size: 17px; }
 .public-account-avatar img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .public-account-name { overflow: hidden; max-width: 120px; text-overflow: ellipsis; }
 .public-account-trigger > i { flex: 0 0 auto; font-size: 16px; }
-
-.public-account-menu {
-  position: absolute;
-  top: calc(100% + 10px);
-  right: 0;
-  display: none;
-  width: min(250px, calc(100vw - 24px));
-  box-sizing: border-box;
-  padding: 10px;
-  border: 1px solid var(--landing-line, rgba(30, 41, 59, .14));
-  border-radius: 16px;
-  background: var(--landing-surface-solid, #fff);
-  box-shadow: 0 22px 55px rgba(24, 36, 61, .18);
-  color: var(--landing-ink, #172033);
-}
-
+.public-account-menu { position: absolute; top: calc(100% + 10px); right: 0; display: none; width: min(250px, calc(100vw - 24px)); box-sizing: border-box; padding: 10px; border: 1px solid var(--landing-line, rgba(30, 41, 59, .14)); border-radius: 16px; background: var(--landing-surface-solid, #fff); box-shadow: 0 22px 55px rgba(24, 36, 61, .18); color: var(--landing-ink, #172033); }
 .public-account.open .public-account-menu { display: grid; gap: 4px; }
 .public-account-menu::before { position: absolute; top: -6px; right: 22px; width: 10px; height: 10px; border-top: 1px solid var(--landing-line, rgba(30, 41, 59, .14)); border-left: 1px solid var(--landing-line, rgba(30, 41, 59, .14)); background: var(--landing-surface-solid, #fff); content: ''; transform: rotate(45deg); }
 .public-menu-label { padding: 4px 8px; color: var(--landing-muted, #69758a); font-size: 10px; font-weight: 850; letter-spacing: .08em; text-transform: uppercase; }
-.public-account-menu a,
-.public-theme-menu-action {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  width: 100%;
-  box-sizing: border-box;
-  min-height: 36px;
-  padding: 8px 9px;
-  border: 0;
-  border-radius: 9px;
-  background: transparent;
-  color: inherit;
-  cursor: pointer;
-  font: inherit;
-  font-size: 12px;
-  text-align: start;
-  text-decoration: none;
-}
-.public-account-menu a:hover,
-.public-theme-menu-action:hover { background: color-mix(in srgb, var(--landing-accent, #5865f2) 10%, transparent); color: var(--landing-accent, #5865f2); }
+.public-account-menu a, .public-theme-menu-action { display: flex; align-items: center; gap: 9px; width: 100%; box-sizing: border-box; min-height: 36px; padding: 8px 9px; border: 0; border-radius: 9px; background: transparent; color: inherit; cursor: pointer; font: inherit; font-size: 12px; text-align: start; text-decoration: none; }
+.public-account-menu a:hover, .public-theme-menu-action:hover { background: color-mix(in srgb, var(--landing-accent, #5865f2) 10%, transparent); color: var(--landing-accent, #5865f2); }
 .public-menu-icon { width: 17px; color: var(--landing-accent, #5865f2); font-size: 17px; }
 .public-menu-divider { height: 1px; margin: 4px 0; background: var(--landing-line, rgba(30, 41, 59, .12)); }
-
 .locale-picker { width: 100%; box-sizing: border-box; justify-content: space-between; min-height: 36px; padding-inline: 9px; border-radius: 9px; box-shadow: none; }
 .locale-picker select { flex: 1; min-width: 0; }
 .public-theme-menu-action { justify-content: flex-start; }
-
-.legal-nav .public-account,
-.topbar .top-actions .public-account { margin-inline-start: 4px; }
+.legal-nav .public-account, .topbar .top-actions .public-account { margin-inline-start: 4px; }
 
 @media (max-width: 720px) {
+  .landing-nav { padding: 10px 10px 0; }
+  .landing-nav-inner { width: calc(100vw - 20px); max-width: none; min-height: 58px; gap: 8px; padding: 7px 8px 7px 11px; }
+  .landing-nav .logo { min-width: 0; font-size: 16px; }
+  .landing-nav .logo img { width: 34px; height: 34px; }
+  .landing-nav .logo span { overflow: hidden; max-width: 110px; text-overflow: ellipsis; white-space: nowrap; }
+  .landing-nav .nav-links { display: none; }
+  .landing-nav .nav-links.is-open { position: absolute; top: calc(100% + 8px); left: 10px; right: 10px; display: flex; flex-direction: column; align-items: stretch; gap: 2px; min-width: 0; margin: 0; padding: 8px; border: 1px solid var(--landing-line, rgba(30, 41, 59, .14)); border-radius: 14px; background: var(--landing-surface-solid, #fff); box-shadow: 0 22px 55px rgba(24, 36, 61, .18); }
+  .landing-nav .nav-links.is-open a { padding: 10px 12px; border-radius: 8px; }
+  .landing-nav .landing-menu-toggle { display: inline-flex; align-items: center; justify-content: center; }
   .public-account-name { display: none; }
   .public-account-trigger { width: 40px; height: 40px; padding: 5px; gap: 0; }
   .public-account-trigger > i { display: none; }
   .public-account-menu { right: -4px; width: min(250px, calc(100vw - 24px)); }
   .public-account-menu::before { right: 17px; }
-  .landing-nav .nav-links.is-open { z-index: 121; }
 }
+@media (max-width: 390px) { #navActions { gap: 4px; } .public-account-menu { right: -2px; } }
 
-@media (max-width: 390px) {
-  #navActions { gap: 4px; }
-  .public-account-menu { right: -2px; }
-}
+/* Variants with a legacy legal/docs header still get stable account controls. */
+.legal-nav { display: flex; align-items: center; gap: 14px; }
+.legal-nav .legal-links { flex: 1 1 auto; }
+.topbar .top-actions { display: flex; align-items: center; gap: 8px; }
+@media (max-width: 720px) { .topbar .top-actions .public-account-name { display: none; } }
