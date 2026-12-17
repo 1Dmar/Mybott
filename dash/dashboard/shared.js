@@ -8,7 +8,7 @@
   const state = {
     user: null,
     currentGuildId: null,
-    theme: localStorage.getItem('pmcbot_theme') || 'dark'
+    theme: localStorage.getItem('pmcbot_theme') || (document.body.classList.contains('public-theme') ? 'light' : 'dark')
   };
 
   const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, character => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[character]));
@@ -66,7 +66,11 @@
     const avatar = safeAvatarUrl(user.avatar);
     const publicNavActions = document.getElementById('navActions');
     if (publicNavActions) {
-      publicNavActions.innerHTML = `<button class="theme-toggle public-theme-toggle" id="darkLight" type="button" aria-label="Toggle light and dark mode"><i class="bx bx-sun" aria-hidden="true"></i><span class="theme-toggle-label">Theme</span></button><button class="landing-menu-toggle" id="landingMenuToggle" type="button" aria-label="Open navigation" aria-expanded="false"><i class="bx bx-menu"></i></button><div><span style="font-size:13px;font-weight:700">${escapeHtml(displayName)}</span><a href="/dashboard" aria-label="Open your Dashboard"><img src="${escapeHtml(avatar)}" style="width:35px;height:35px;border-radius:50%;border:2px solid #ff6a2b;object-fit:cover" alt="Account avatar"></a></div>`;
+      publicNavActions.innerHTML = `<button class="landing-menu-toggle" id="landingMenuToggle" type="button" aria-label="Open navigation" aria-expanded="false"><i class="bx bx-menu"></i></button><div class="public-account"><button class="public-account-trigger" id="publicAccountTrigger" type="button" aria-label="Account menu" aria-expanded="false"><span class="public-account-avatar"><img src="${escapeHtml(avatar)}" alt="Account avatar"></span><span class="public-account-name">${escapeHtml(displayName)}</span><i class="bx bx-chevron-down" aria-hidden="true"></i></button><div class="public-account-menu" id="publicAccountMenu" role="menu"><div class="public-menu-label" data-i18n="Account">Account</div><a href="/dashboard" role="menuitem"><i class="bx bx-grid-alt public-menu-icon"></i><span data-i18n="Open your Dashboard">Open your Dashboard</span></a><a href="/api/logout" role="menuitem"><i class="bx bx-log-out public-menu-icon"></i><span data-i18n="Logout">Logout</span></a><div class="public-menu-divider"></div><div class="public-menu-label" data-i18n="Preferences">Preferences</div></div></div>`;
+      const account = publicNavActions.querySelector('.public-account');
+      const trigger = publicNavActions.querySelector('#publicAccountTrigger');
+      trigger?.addEventListener('click', event => { event.stopPropagation(); const open = account.classList.toggle('open'); trigger.setAttribute('aria-expanded', String(open)); });
+      document.addEventListener('click', () => { account?.classList.remove('open'); trigger?.setAttribute('aria-expanded', 'false'); });
     }
     document.querySelectorAll('[data-user-name]').forEach(el => { el.textContent = displayName; });
     document.querySelectorAll('[data-user-avatar]').forEach(el => {

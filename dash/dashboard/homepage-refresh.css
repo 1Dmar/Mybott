@@ -266,3 +266,46 @@ body.modern-home-page .home-dashboard-image-frame img {
   body.modern-home-page .home-dashboard-art { min-height:0; }
   body.modern-home-page .home-dashboard-image-frame { transform:none; }
 }
+
+
+/* Homepage opening alignment with the Change Log identity. Later homepage sections remain unchanged. */
+body.modern-home-page .landing-nav { padding-top: 18px; }
+body.modern-home-page .landing-nav-inner { width: min(calc(100% - 36px), 1180px); max-width: none; min-height: 66px; padding: 8px 11px 8px 17px; border: 1px solid rgba(175,192,232,.18); border-radius: 22px; background: rgba(10,16,31,.82); box-shadow: 0 22px 65px rgba(0,0,0,.28); }
+body.modern-home-page .landing-nav .logo { font-size: 18px; }
+body.modern-home-page .landing-nav .logo img { width: 40px; height: 40px; border-radius: 12px; }
+body.modern-home-page .landing-nav .nav-links { gap: 5px; }
+body.modern-home-page .landing-nav .nav-links a { min-height: 40px; padding-inline: 14px; border-radius: 11px; color: #aab6cc; }
+body.modern-home-page .landing-nav .nav-links a:hover { background: rgba(255,112,67,.12); color: #ff8b61; }
+body.modern-home-page #navActions { gap: 8px; }
+body.modern-home-page .landing-menu-toggle { width: 40px; height: 40px; border-radius: 12px; border-color: rgba(175,192,232,.18); background: rgba(255,255,255,.06); color: #f5f7ff; }
+body.modern-home-page .home-hero { min-height: 0; padding: clamp(112px, 14vw, 170px) 0 clamp(90px, 10vw, 130px); background: radial-gradient(circle at 18% 0%, rgba(255,112,67,.19), transparent 25rem), radial-gradient(circle at 84% 10%, rgba(117,133,255,.18), transparent 28rem), linear-gradient(145deg, #151f3c 0%, #0b1225 68%, #080c18 100%); }
+body.modern-home-page .home-hero::before { opacity: .28; }
+body.modern-home-page .home-hero::after { background: rgba(255,112,67,.08); }
+body.modern-home-page .home-hero-copy { max-width: 670px; }
+body.modern-home-page .home-status-pill { border-color: rgba(175,192,232,.17); background: rgba(255,255,255,.06); color: #dce5f8; }
+body.modern-home-page .home-hero-copy h1 { font-family: Inter, system-ui, sans-serif; font-size: clamp(3.5rem, 6.8vw, 6.9rem); font-weight: 900; letter-spacing: -.09em; line-height: .92; }
+body.modern-home-page .home-hero-copy h1 span { color: #ff8b61; }
+body.modern-home-page .home-lead { max-width: 590px; color: #aab6cc; font-size: 16px; line-height: 1.75; }
+body.modern-home-page .home-hero-actions .landing-button-primary { background: linear-gradient(135deg, #ff7043, #e55726); box-shadow: 0 14px 30px rgba(255,112,67,.24); }
+body.modern-home-page .home-hero-actions .landing-button-secondary { border-color: rgba(175,192,232,.2); background: rgba(255,255,255,.06); color: #f5f7ff; }
+body.modern-home-page .home-command-card { transform: rotate(.7deg); box-shadow: 0 35px 90px rgba(0,0,0,.36), 0 0 0 8px rgba(255,255,255,.035); }
+
+html[data-theme="light"] body.modern-home-page .landing-nav-inner { border-color: rgba(30,41,59,.12); background: rgba(255,255,255,.82); box-shadow: 0 22px 65px rgba(35,48,89,.12), inset 0 1px rgba(255,255,255,.95); }
+html[data-theme="light"] body.modern-home-page .landing-nav .logo, html[data-theme="light"] body.modern-home-page .landing-nav .logo span { color: #17223b; }
+html[data-theme="light"] body.modern-home-page .landing-nav .nav-links a { color: #596984; }
+html[data-theme="light"] body.modern-home-page .landing-menu-toggle { border-color: rgba(30,41,59,.12); background: rgba(255,255,255,.72); color: #17223b; }
+html[data-theme="light"] body.modern-home-page .home-hero { background: radial-gradient(circle at 16% 0%, rgba(255,112,67,.17), transparent 25rem), radial-gradient(circle at 86% 4%, rgba(88,101,242,.13), transparent 28rem), linear-gradient(145deg, #f8fafc 0%, #edf2fa 64%, #e8eef8 100%); }
+html[data-theme="light"] body.modern-home-page .home-hero-copy h1 { color: #17223b; }
+html[data-theme="light"] body.modern-home-page .home-lead { color: #596984; }
+html[data-theme="light"] body.modern-home-page .home-status-pill { border-color: rgba(30,41,59,.12); background: rgba(255,255,255,.72); color: #34415d; }
+html[data-theme="light"] body.modern-home-page .home-hero-actions .landing-button-secondary { border-color: rgba(30,41,59,.14); background: rgba(255,255,255,.74); color: #17223b; }
+
+@media (max-width: 720px) {
+  body.modern-home-page .landing-nav { padding-top: 10px; }
+  body.modern-home-page .landing-nav-inner { min-height: 58px; padding-inline: 9px; }
+  body.modern-home-page .landing-nav .logo { font-size: 16px; }
+  body.modern-home-page .landing-nav .logo img { width: 34px; height: 34px; }
+  body.modern-home-page .home-hero { padding-top: 92px; }
+  body.modern-home-page .home-hero-copy h1 { font-size: clamp(42px, 12vw, 64px); }
+  body.modern-home-page .home-hero-art { min-height: 390px; }
+}
