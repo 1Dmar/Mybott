@@ -28,3 +28,33 @@ body.overview-page #sidebar .sidebar-footer { border-top-color: color-mix(in srg
 @media (max-width: 768px) {
   body.overview-page #sidebar::after { height: 38%; }
 }
+
+/* Desktop treatment: keep the artwork lower, calmer, and behind a readable
+   contrast veil. The mobile treatment above intentionally remains unchanged. */
+@media (min-width: 769px) {
+  body.overview-page #sidebar::after {
+    height: 31%;
+    background-image:
+      linear-gradient(to bottom, var(--surface) 0%, var(--surface) 24%, rgba(11, 16, 32, .88) 66%, rgba(11, 16, 32, .62) 100%),
+      url('/dashboard/assets/sidebar-nether.png');
+    background-position: center bottom;
+    background-size: 100% 100%, 100% auto;
+    opacity: .78;
+  }
+
+  body.overview-page #sidebar .nav_link {
+    text-shadow: 0 1px 2px rgba(3, 7, 18, .28);
+  }
+
+  body.overview-page #sidebar .nav_link[href$="/premium"] {
+    background: rgba(7, 12, 27, .68);
+    color: #fff;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, .55);
+  }
+
+  body.overview-page #sidebar .nav_link[href$="/premium"] .navlink_icon { color: #ffb15c; }
+
+  body.overview-page #sidebar .sidebar-footer {
+    background: linear-gradient(to bottom, rgba(11, 16, 32, .46), rgba(11, 16, 32, .78));
+  }
+}
