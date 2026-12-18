@@ -1,0 +1,30 @@
+/* Overview-only sidebar artwork: quiet at the top, warmer and more visible near the bottom. */
+body.overview-page #sidebar {
+  isolation: isolate;
+  overflow: hidden;
+}
+
+body.overview-page #sidebar::after {
+  position: absolute;
+  z-index: -1;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 43%;
+  background-image:
+    linear-gradient(to bottom, var(--surface) 0%, color-mix(in srgb, var(--surface) 92%, transparent) 18%, color-mix(in srgb, var(--surface) 48%, transparent) 57%, color-mix(in srgb, var(--surface) 8%, transparent) 100%),
+    url('/dashboard/assets/sidebar-nether.png');
+  background-position: center bottom;
+  background-size: cover;
+  background-repeat: no-repeat;
+  content: '';
+  opacity: .94;
+  pointer-events: none;
+}
+
+body.overview-page #sidebar > * { position: relative; z-index: 1; }
+body.overview-page #sidebar .sidebar-footer { border-top-color: color-mix(in srgb, var(--border) 78%, transparent); background: linear-gradient(to bottom, transparent, color-mix(in srgb, var(--surface) 42%, transparent)); }
+
+@media (max-width: 768px) {
+  body.overview-page #sidebar::after { height: 38%; }
+}

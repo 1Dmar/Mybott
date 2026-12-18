@@ -6,6 +6,7 @@
   <title>Server overview — ProMcBot</title>
   <link href="https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css" rel="stylesheet">
   <link rel="stylesheet" href="/shared.css">
+  <link rel="stylesheet" href="/dashboard/overview-sidebar.css">
   <style>
     .server-home { max-width: 1180px; }
     .server-hero { display: flex; align-items: center; justify-content: space-between; gap: 18px; margin-bottom: 20px; padding: 22px; border-radius: 20px; background: radial-gradient(circle at 85% 10%, rgba(124,58,237,.68), transparent 38%), linear-gradient(135deg, #20245c, #4338a8 58%, #6d28d9); color: #fff; box-shadow: var(--shadow-lg); }
@@ -73,7 +74,7 @@
   <meta name="twitter:image" content="https://promcbot.dev/dashboard/share-preview.png">
   <script src="/dashboard/public-i18n.js"></script>
 </head>
-<body class="dark">
+<body class="dark overview-page">
   <nav class="navbar"><div class="logo_item"><i class="bx bx-menu" id="sidebarToggle" aria-label="Open navigation"></i><img src="/dashboard/logo.png" alt="ProMcBot"><span class="brand-name">ProMcBot</span></div><div class="navbar_content"><div class="nav-icon-btn" id="darkLight" role="button" tabindex="0" aria-label="Toggle theme"><i class="bx bx-sun"></i></div><img src="" class="user-avatar" data-user-avatar id="userBtn" alt="Account"></div></nav>
   <nav class="sidebar close" id="sidebar"><div class="logo_items flex"><span class="nav_image"><img src="/dashboard/logo.png" alt="ProMcBot"></span><span class="logo_name">ProMcBot</span><i class="bx bx-x" id="sidebar-close" aria-label="Close navigation"></i></div><div class="menu_container"><div class="menu_content"></div><div class="sidebar-footer"><div class="sidebar_profile flex"><span class="nav_image"><img src="" alt="Account" data-user-avatar></span><div class="data_text"><span class="name" data-user-name>User</span><span class="email" data-user-id>ID</span></div></div></div></div></nav>
   <main class="main-content"><section class="server-home" aria-labelledby="guildName">
