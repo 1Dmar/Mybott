@@ -503,9 +503,7 @@
         <a href="/plugin">Plugin</a>
       </nav>
       <div id="navActions">
-        <button class="theme-toggle public-theme-toggle" id="darkLight" type="button" aria-label="Toggle light and dark mode"><i class="bx bx-sun" aria-hidden="true"></i><span class="theme-toggle-label">Theme</span></button>
         <button class="landing-menu-toggle" id="landingMenuToggle" type="button" aria-label="Open navigation" aria-expanded="false"><i class="bx bx-menu"></i></button>
-            <a href="/invitebot" class="landing-button landing-button-primary landing-button-quiet">Add to Discord <i class="bx bx-right-arrow-alt" aria-hidden="true"></i></a>
       </div>
     </div>
   </header>
@@ -606,13 +604,13 @@
         if (data.authenticated) {
           const nav = document.getElementById('navActions');
           nav.innerHTML = `
-            <button class="theme-toggle public-theme-toggle" id="darkLight" type="button" aria-label="Toggle light and dark mode"><i class="bx bx-sun" aria-hidden="true"></i><span class="theme-toggle-label">Theme</span></button>
             <button class="landing-menu-toggle" id="landingMenuToggle" type="button" aria-label="Open navigation" aria-expanded="false"><i class="bx bx-menu"></i></button>
-            <div>
-              <span style="font-size:13px;font-weight:700">${escapeHTML(data.user.global_name || data.user.username || 'User')}</span>
-              <a href="/dashboard" aria-label="Open your Dashboard"><img src="${escapeHTML(safeAvatar(data.user.avatar))}" style="width:35px;height:35px;border-radius:50%;border:2px solid #ff6a2b;object-fit:cover" alt="Account avatar"></a>
-            </div>
+            <div class="public-account"><button class="public-account-trigger" id="publicAccountTrigger" type="button" aria-label="Account menu" aria-expanded="false"><span class="public-account-avatar"><img src="${escapeHTML(safeAvatar(data.user.avatar))}" alt="Account avatar"></span><span class="public-account-name">${escapeHTML(data.user.global_name || data.user.username || 'User')}</span><i class="bx bx-chevron-down" aria-hidden="true"></i></button><div class="public-account-menu" id="publicAccountMenu" role="menu"><div class="public-menu-label" data-i18n="Account">Account</div><a href="/dashboard" role="menuitem"><i class="bx bx-grid-alt public-menu-icon"></i><span data-i18n="Open your Dashboard">Open your Dashboard</span></a><a href="/invitebot" role="menuitem"><i class="bx bx-bot public-menu-icon"></i><span data-i18n="Add to Discord">Add to Discord</span></a><a href="/api/logout" role="menuitem"><i class="bx bx-log-out public-menu-icon"></i><span data-i18n="Logout">Logout</span></a><div class="public-menu-divider"></div><div class="public-menu-label" data-i18n="Preferences">Preferences</div></div></div>
           `;
+          const account = nav.querySelector('.public-account');
+          const trigger = nav.querySelector('#publicAccountTrigger');
+          trigger?.addEventListener('click', event => { event.stopPropagation(); const open = account.classList.toggle('open'); trigger.setAttribute('aria-expanded', String(open)); });
+          account?.querySelector('.public-account-menu')?.addEventListener('click', event => event.stopPropagation());
         }
       })
       .catch(() => {});
