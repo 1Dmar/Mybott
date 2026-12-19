@@ -686,6 +686,7 @@ app.get('/api/admin/members', isAuthenticated, requireAdminRole, requireDatabase
   res.json({ success: true, actorRole: req.adminRole, members: [{ discordId: DEFAULT_PROFILE_OWNER_ID, role: 'owner', protected: true }, ...members.map(member => ({ discordId: member.discordId, role: member.role, createdAt: member.createdAt, protected: false }))] });
 });
 app.post('/api/admin/members', isAuthenticated, requireAdminRole, requireDatabaseReady, async (req, res) => {
+  if (req.adminRole !== 'owner') return res.status(403).json({ success: false, error: 'owner_required', message: 'Only the primary owner can manage team roles.' });
   const discordId = String(req.body?.discordId || '').trim();
   const role = String(req.body?.role || '').toLowerCase();
   if (!/^\d{5,25}$/.test(discordId) || !['admin', 'editor'].includes(role)) return res.status(400).json({ success: false, error: 'invalid_admin_member' });
@@ -695,6 +696,7 @@ app.post('/api/admin/members', isAuthenticated, requireAdminRole, requireDatabas
   catch (error) { res.status(error?.code === 11000 ? 409 : 400).json({ success: false, error: error?.code === 11000 ? 'admin_member_exists' : 'invalid_admin_member' }); }
 });
 app.delete('/api/admin/members/:discordId', isAuthenticated, requireAdminRole, requireDatabaseReady, async (req, res) => {
+  if (req.adminRole !== 'owner') return res.status(403).json({ success: false, error: 'owner_required', message: 'Only the primary owner can manage team roles.' });
   const discordId = String(req.params.discordId || '');
   if (discordId === DEFAULT_PROFILE_OWNER_ID) return res.status(403).json({ success: false, error: 'owner_protected' });
   const target = await AdminMember.findOne({ discordId }).lean();
@@ -1297,7 +1299,7 @@ app.get('/smart-actions', isAuthenticated, (req, res) => res.sendFile(path.join(
 app.get('/premium', isAuthenticated, (req, res) => res.redirect(302, '/myservers'));
 
 // Dynamic Server Pages
-const serverPages = ['overview', 'settings', 'moderation', 'roles', 'logs', 'modules', 'welcome', 'premium', 'configuration', 'ticket', 'bugs', 'intelligence', 'actions', 'smart-actions'];
+const serverPages = ['overview', 'settings', 'moderation', 'roles', 'logs', 'modules', 'welcome', 'premium', 'configuration', 'ticket', 'intelligence', 'actions', 'smart-actions'];
 serverPages.forEach(page => {
   const serveServerPage = (req, res) => {
     const filePath = path.join(dashDir, 'pages', `${page}.html`);

@@ -191,10 +191,30 @@
     const notificationBtn = document.getElementById('notificationBtn');
     const notificationDropdown = document.getElementById('notificationDropdown');
     const userBtn = document.getElementById('userBtn');
-    const userDropdown = document.getElementById('userDropdown');
+    let userDropdown = document.getElementById('userDropdown');
+    if (userBtn) {
+      userBtn.classList.add('user_profile_nav');
+      userBtn.setAttribute('role', 'button');
+      userBtn.setAttribute('tabindex', '0');
+      userBtn.setAttribute('aria-haspopup', 'menu');
+      userBtn.setAttribute('aria-expanded', 'false');
+      if (!userDropdown) {
+        userDropdown = document.createElement('div');
+        userDropdown.id = 'userDropdown';
+        userDropdown.className = 'dropdown-menu';
+        userDropdown.innerHTML = '<a href="/dashboard"><i class="bx bx-home-alt-2"></i>Account home</a><a href="/myservers"><i class="bx bx-server"></i>My servers</a><a href="/api/logout"><i class="bx bx-log-out"></i>Logout</a>';
+        userBtn.appendChild(userDropdown);
+      }
+    }
     if (notificationBtn && notificationDropdown) notificationBtn.addEventListener('click', event => { event.stopPropagation(); notificationDropdown.classList.toggle('show'); if (userDropdown) userDropdown.classList.remove('show'); });
-    if (userBtn && userDropdown) userBtn.addEventListener('click', event => { event.stopPropagation(); userDropdown.classList.toggle('show'); if (notificationDropdown) notificationDropdown.classList.remove('show'); });
-    document.addEventListener('click', () => { if (notificationDropdown) notificationDropdown.classList.remove('show'); if (userDropdown) userDropdown.classList.remove('show'); });
+    const closeUserDropdown = () => { if (userDropdown) { userDropdown.classList.remove('show'); if (userBtn) userBtn.setAttribute('aria-expanded', 'false'); } };
+    const toggleUserDropdown = event => { event.stopPropagation(); if (!userDropdown) return; const open = !userDropdown.classList.contains('show'); userDropdown.classList.toggle('show', open); userBtn.setAttribute('aria-expanded', String(open)); if (notificationDropdown) notificationDropdown.classList.remove('show'); };
+    if (userBtn && userDropdown) {
+      userBtn.addEventListener('click', toggleUserDropdown);
+      userBtn.addEventListener('keydown', event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); toggleUserDropdown(event); } });
+      userDropdown.addEventListener('click', event => event.stopPropagation());
+    }
+    document.addEventListener('click', () => { if (notificationDropdown) notificationDropdown.classList.remove('show'); closeUserDropdown(); });
   }
 
   function setupEventListeners() {
