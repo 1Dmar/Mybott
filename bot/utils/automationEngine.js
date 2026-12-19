@@ -13,6 +13,7 @@ const { getForGuild } = require('./entitlementService');
 const { hasFeature } = require('./entitlements');
 
 const RETENTION_MS = 90 * 24 * 60 * 60 * 1000;
+const PLUGIN_FRESHNESS_MS = 90 * 1000;
 const LOCK_LEASE_MS = 5 * 60 * 1000;
 const LOCK_OWNER = `${process.pid}:${crypto.randomUUID()}`;
 const LOCK_COLLECTION = 'promcbot_automation_locks';
@@ -132,8 +133,8 @@ async function runSmartPreset(rule, discordClient, now, dedupe) {
   const plugin = await PluginInstance.findOne({ serverId: rule.serverId, revokedAt: null }).sort({ lastSeenAt: -1 }).lean();
   const lastSeenAt = plugin?.lastSeenAt ? new Date(plugin.lastSeenAt).getTime() : null;
   const ageMs = lastSeenAt === null ? null : Math.max(0, now - lastSeenAt);
-  const fresh = ageMs !== null && ageMs <= 10 * 60 * 1000;
-  const stale = ageMs === null || ageMs > 10 * 60 * 1000;
+  const fresh = ageMs !== null && ageMs <= PLUGIN_FRESHNESS_MS;
+  const stale = ageMs === null || ageMs > PLUGIN_FRESHNESS_MS;
   let evidence = { preset, pluginProvisioned: Boolean(plugin), lastSeenAt: plugin?.lastSeenAt || null, telemetryAgeSeconds: ageMs === null ? null : Math.round(ageMs / 1000), measuredAt: new Date(now).toISOString() };
   let conditionMet = false;
   let message = String(rule.messageTemplate || '').slice(0, 1500);
@@ -143,7 +144,7 @@ async function runSmartPreset(rule, discordClient, now, dedupe) {
     conditionMet = Boolean(plugin && stale);
     message = `${rule.messageTemplate || 'ProMcBot detected that the Minecraft server heartbeat is stale.'} Last measured heartbeat: ${plugin?.lastSeenAt ? new Date(plugin.lastSeenAt).toISOString() : 'not measured'}.`;
   } else if (preset === 'telemetry_delayed') {
-    conditionMet = Boolean(plugin && (ageMs === null || ageMs > 15 * 60 * 1000));
+    conditionMet = Boolean(plugin && (ageMs === null || ageMs > PLUGIN_FRESHNESS_MS));
     message = `${rule.messageTemplate || 'ProMcBot has not received recent Minecraft telemetry.'} No fresh heartbeat has been measured within the expected window.`;
   } else if (preset === 'server_recovered') {
     const offlineKey = `smart:${rule.serverId}:server_offline:open`;

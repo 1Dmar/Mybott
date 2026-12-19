@@ -171,7 +171,7 @@
         // Only an actively open workspace polls, and it does so at a modest
         // interval so the dashboard reflects heartbeat changes without creating
         // background traffic for every server or every bot process.
-        const refresh = () => { if (!document.hidden) loadOverview(); };
+        const refresh = () => { if (!document.hidden) { loadOverview(); loadActivity(document.getElementById('chartWindow').value || undefined); } };
         setInterval(refresh, 10000);
         document.addEventListener('visibilitychange', refresh);
       });

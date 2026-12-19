@@ -28,4 +28,7 @@ test('intelligence computes an evidence-backed activity decline', () => {
   assert.equal(summary.confidence, 'high');
   assert.equal(trend.changePercent, -20);
   assert.equal(summary.recommendations.length, 1);
+  assert.match(summary.recommendations[0].evidence, /80\.00/);
+  assert.match(summary.recommendations[0].evidence, /100\.00/);
+  assert.match(summary.recommendations[0].why, /does not prove a single cause/);
 });
