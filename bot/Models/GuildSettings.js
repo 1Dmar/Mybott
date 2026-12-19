@@ -21,6 +21,11 @@ const GuildSettingsSchema = new mongoose.Schema({
         default: null,
         maxlength: 255
     },
+    overviewChartWindowMinutes: {
+        type: Number,
+        enum: [30, 60, 180, 360, 720, 1440],
+        default: 30
+    },
     automod: {
         enabled: {
             type: Boolean,

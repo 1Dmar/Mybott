@@ -108,16 +108,29 @@
                     <p class="card-subtitle">Customize how the bot appears in this server</p>
                 </div>
             </div>
-            
+
             <div class="form-group">
                 <label class="form-label" for="botNickname">Bot Nickname</label>
                 <input type="text" id="botNickname" class="form-control" placeholder="ProMcBot">
             </div>
-            
+
             <div class="form-group">
                 <label class="form-label" for="serverDescription">Server Description</label>
                 <textarea id="serverDescription" class="form-control" placeholder="A great server powered by ProMcBot!"></textarea>
             </div>
+        </div>
+
+        <div class="card" style="max-width: 600px; margin-top: 16px;">
+            <div class="card-header">
+                <div class="card-icon"><i class='bx bx-line-chart'></i></div>
+                <div><h2 class="card-title">Overview activity chart</h2><p class="card-subtitle">Choose how much recent, measured player activity appears on Overview.</p></div>
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="chartWindowMinutes">Chart window</label>
+                <select id="chartWindowMinutes" class="form-control" disabled><option>Loading…</option></select>
+                <small id="chartWindowHint" style="display:block;margin-top:7px;color:var(--text-muted)">Only the Discord server owner can change this setting.</small>
+            </div>
+            <button id="saveChartWindow" class="btn btn-primary" type="button" disabled>Save chart window</button>
         </div>
 
     </main>
@@ -135,27 +148,54 @@
 
         document.addEventListener('DOMContentLoaded', async () => {
             document.getElementById('breadServerName').textContent = localStorage.getItem(`guild_name_${guildId}`) || guildId;
-            
+
             // Set up dirty checking
             const inputs = ['botNickname', 'serverDescription'];
             inputs.forEach(id => {
                 document.getElementById(id).addEventListener('input', checkChanges);
             });
-            
+
             loadData();
+            loadChartSettings();
         });
+
+        async function loadChartSettings() {
+            try {
+                const response = await fetch(`/api/guilds/${encodeURIComponent(guildId)}/overview-settings`, { credentials: 'same-origin' });
+                const data = await response.json();
+                if (!response.ok) throw new Error(data.error || 'settings_unavailable');
+                const select = document.getElementById('chartWindowMinutes');
+                select.innerHTML = (data.allowedWindows || [30]).map(value => `<option value="${value}">${value < 60 ? `${value} minutes` : `${value / 60} hours`}</option>`).join('');
+                select.value = String(data.windowMinutes);
+                select.disabled = !data.canEdit;
+                document.getElementById('saveChartWindow').disabled = !data.canEdit;
+                document.getElementById('chartWindowHint').textContent = data.canEdit ? `Your ${String(data.plan || 'free').toUpperCase()} plan allows the listed windows.` : 'Only the Discord server owner can change this setting.';
+            } catch (_) { document.getElementById('chartWindowHint').textContent = 'Chart settings could not be loaded.'; }
+        }
+
+        async function saveChartWindow() {
+            const button = document.getElementById('saveChartWindow');
+            button.disabled = true;
+            try {
+                const response = await fetch(`/api/guilds/${encodeURIComponent(guildId)}/overview-settings`, { method: 'PATCH', credentials: 'same-origin', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ windowMinutes: Number(document.getElementById('chartWindowMinutes').value) }) });
+                const data = await response.json();
+                if (!response.ok) throw new Error(data.message || data.error || 'save_failed');
+                Swal.fire({ icon:'success', title:'Saved', text:'The Overview chart window was updated.', timer:1400, showConfirmButton:false });
+            } catch (error) { Swal.fire('Unable to save', error.message, 'error'); }
+            finally { button.disabled = false; }
+        }
 
         async function loadData() {
             try {
                 const response = await fetch(`/api/server/${guildId}/config`);
                 const data = await response.json();
-                
+
                 if (data.success && data.config) {
                     originalConfig = {
                         nickname: data.config.nickname || '',
                         description: data.config.description || ''
                     };
-                    
+
                     document.getElementById('botNickname').value = originalConfig.nickname;
                     document.getElementById('serverDescription').value = originalConfig.description;
                 } else {
@@ -166,22 +206,24 @@
                 Swal.fire('Error', 'An error occurred while fetching configuration', 'error');
             }
         }
-        
+
         function checkChanges() {
             const currentNickname = document.getElementById('botNickname').value;
             const currentDescription = document.getElementById('serverDescription').value;
-            
+
             if (currentNickname !== originalConfig.nickname || currentDescription !== originalConfig.description) {
                 document.getElementById('saveBar').classList.add('show');
             } else {
                 document.getElementById('saveBar').classList.remove('show');
             }
         }
-        
+
+        document.getElementById('saveChartWindow').addEventListener('click', saveChartWindow);
+
         async function saveSettings() {
             const nickname = document.getElementById('botNickname').value;
             const description = document.getElementById('serverDescription').value;
-            
+
             try {
                 const response = await fetch(`/api/server/${guildId}/config`, {
                     method: 'POST',
@@ -190,9 +232,9 @@
                     },
                     body: JSON.stringify({ nickname, description })
                 });
-                
+
                 const data = await response.json();
-                
+
                 if (data.success) {
                     originalConfig = { nickname, description };
                     document.getElementById('saveBar').classList.remove('show');

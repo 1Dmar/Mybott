@@ -1366,6 +1366,52 @@ app.get('/api/guilds/:guildId/overview', isAuthenticated, requireGuildAccess, re
   }
 });
 
+const OVERVIEW_CHART_WINDOWS = Object.freeze({ free: [30], pro: [30, 60, 180, 360], ultimate: [30, 60, 180, 360, 720, 1440] });
+function overviewWindowForPlan(plan) { return OVERVIEW_CHART_WINDOWS[plan] || OVERVIEW_CHART_WINDOWS.free; }
+function requireDiscordOwner(req, res, next) {
+  if (req.managedGuild?.owner === true) return next();
+  return res.status(403).json({ success: false, error: 'discord_owner_required', message: 'Only the Discord server owner can change this setting.' });
+}
+
+app.get('/api/guilds/:guildId/overview-settings', isAuthenticated, requireGuildAccess, requireDatabaseReady, async (req, res) => {
+  try {
+    const entitlement = await getForGuild(req.params.guildId);
+    const settings = await GuildSettings.findOne({ guildId: req.params.guildId }).lean();
+    const allowedWindows = overviewWindowForPlan(entitlement.plan);
+    const selected = allowedWindows.includes(Number(settings?.overviewChartWindowMinutes)) ? Number(settings.overviewChartWindowMinutes) : allowedWindows[0];
+    res.json({ success: true, windowMinutes: selected, allowedWindows, plan: entitlement.plan, canEdit: req.managedGuild?.owner === true });
+  } catch (error) { res.status(500).json({ success: false, error: 'overview_settings_unavailable' }); }
+});
+
+app.patch('/api/guilds/:guildId/overview-settings', isAuthenticated, requireGuildAccess, requireDiscordOwner, requireDatabaseReady, async (req, res) => {
+  try {
+    const entitlement = await getForGuild(req.params.guildId);
+    const allowedWindows = overviewWindowForPlan(entitlement.plan);
+    const value = Number(req.body?.windowMinutes);
+    if (!Number.isInteger(value) || !allowedWindows.includes(value)) return res.status(400).json({ success: false, error: 'invalid_chart_window', allowedWindows });
+    const settings = await GuildSettings.findOneAndUpdate({ guildId: req.params.guildId }, { $set: { overviewChartWindowMinutes: value } }, { upsert: true, new: true, setDefaultsOnInsert: true }).lean();
+    res.json({ success: true, windowMinutes: settings.overviewChartWindowMinutes, allowedWindows, plan: entitlement.plan, canEdit: true });
+  } catch (error) { res.status(500).json({ success: false, error: 'overview_settings_save_failed' }); }
+});
+
+app.get('/api/guilds/:guildId/overview/activity', isAuthenticated, requireGuildAccess, requireDatabaseReady, async (req, res) => {
+  try {
+    const guildId = req.params.guildId;
+    const entitlement = await getForGuild(guildId);
+    const stored = await GuildSettings.findOne({ guildId }).lean();
+    const allowedWindows = overviewWindowForPlan(entitlement.plan);
+    const requested = Number(req.query.windowMinutes || stored?.overviewChartWindowMinutes || 30);
+    const windowMinutes = allowedWindows.includes(requested) ? requested : allowedWindows[0];
+    const since = new Date(Date.now() - windowMinutes * 60 * 1000);
+    const events = await TelemetryEvent.find({ serverId: guildId, occurredAt: { $gte: since }, type: { $in: ['player_count', 'heartbeat', 'player_join', 'player_leave'] } }).sort({ occurredAt: 1 }).limit(5000).lean();
+    const playerPoints = events.filter(event => event.type === 'player_count' && Number.isFinite(Number(event.data?.onlinePlayers))).map(event => ({ at: event.occurredAt, value: Math.max(0, Number(event.data.onlinePlayers)) }));
+    const heartbeats = events.filter(event => event.type === 'heartbeat').length;
+    const joins = events.filter(event => event.type === 'player_join').length;
+    const leaves = events.filter(event => event.type === 'player_leave').length;
+    res.json({ success: true, windowMinutes, plan: entitlement.plan, allowedWindows, points: playerPoints, activity: { heartbeats, joins, leaves, measuredEvents: events.length }, measuredFrom: events.length ? events[0].occurredAt : null });
+  } catch (error) { res.status(500).json({ success: false, error: 'overview_activity_unavailable' }); }
+});
+
 app.get('/api/guilds/:guildId/modules', isAuthenticated, requireGuildAccess, requireDatabaseReady, async (req, res) => {
   try {
     const [config, pluginInstances, settings] = await Promise.all([
