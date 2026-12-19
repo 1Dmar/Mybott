@@ -85,6 +85,7 @@ const { tokenMatches, parseInbound, storeInbound, restoreMailgunAttachments, rep
 // Plugin heartbeats are sent every 15s (bounded to 30s by the plugin). Three
 // missed beats are enough to show a reliable offline state without waiting minutes.
 const PLUGIN_FRESHNESS_MS = 90 * 1000;
+const OFFLINE_CHART_GRACE_MS = 30 * 60 * 1000;
 function isPluginFresh(plugin, now = Date.now()) {
   return Boolean(plugin?.status === 'online' && plugin?.lastSeenAt && new Date(plugin.lastSeenAt).getTime() >= now - PLUGIN_FRESHNESS_MS);
 }
@@ -1410,14 +1411,23 @@ app.get('/api/guilds/:guildId/overview/activity', isAuthenticated, requireGuildA
     const windowMinutes = allowedWindows.includes(requested) ? requested : allowedWindows[0];
     const now = Date.now();
     const plugin = await PluginInstance.findOne({ serverId: guildId, revokedAt: null }).sort({ lastSeenAt: -1 }).lean();
-    if (!isPluginFresh(plugin, now)) return res.json({ success: true, windowMinutes, plan: entitlement.plan, allowedWindows, points: [], activity: { heartbeats: 0, joins: 0, leaves: 0, measuredEvents: 0 }, measuredFrom: null, connected: false });
+    const connected = isPluginFresh(plugin, now);
+    const lastSeenMs = plugin?.lastSeenAt ? new Date(plugin.lastSeenAt).getTime() : null;
+    const offlineAgeMs = lastSeenMs === null ? null : Math.max(0, now - lastSeenMs);
+    const offlineGraceActive = !connected && offlineAgeMs !== null && offlineAgeMs <= OFFLINE_CHART_GRACE_MS;
+    if (!connected && !offlineGraceActive) return res.json({ success: true, windowMinutes, plan: entitlement.plan, allowedWindows, points: [], activity: { heartbeats: 0, joins: 0, leaves: 0, measuredEvents: 0 }, measuredFrom: null, connected: false, expired: true });
     const since = new Date(now - windowMinutes * 60 * 1000);
     const events = await TelemetryEvent.find({ serverId: guildId, occurredAt: { $gte: since }, type: { $in: ['player_count', 'heartbeat', 'player_join', 'player_leave'] } }).sort({ occurredAt: 1 }).limit(5000).lean();
     const playerPoints = events.filter(event => event.type === 'player_count' && Number.isFinite(Number(event.data?.onlinePlayers))).map(event => ({ at: event.occurredAt, value: Math.max(0, Number(event.data.onlinePlayers)) }));
     const heartbeats = events.filter(event => event.type === 'heartbeat').length;
     const joins = events.filter(event => event.type === 'player_join').length;
-    const leaves = events.filter(event => event.type === 'player_leave').length;
-    res.json({ success: true, windowMinutes, plan: entitlement.plan, allowedWindows, points: playerPoints, activity: { heartbeats, joins, leaves, measuredEvents: events.length }, measuredFrom: events.length ? events[0].occurredAt : null, connected: true });
+    const measuredLeaves = events.filter(event => event.type === 'player_leave').length;
+    const offlinePlayers = offlineGraceActive ? Math.max(0, Number(plugin?.lastOnlinePlayers) || 0) : 0;
+    const leaves = measuredLeaves + offlinePlayers;
+    const points = offlineGraceActive
+      ? [...playerPoints, ...(offlinePlayers > 0 ? [{ at: plugin.lastSeenAt, value: 0 }] : []), { at: new Date(now), value: 0 }]
+      : playerPoints;
+    res.json({ success: true, windowMinutes, plan: entitlement.plan, allowedWindows, points, activity: { heartbeats, joins, leaves, measuredEvents: events.length + (offlineGraceActive && offlinePlayers > 0 ? 1 : 0) }, measuredFrom: events.length ? events[0].occurredAt : null, connected, expired: false, offlineTransition: offlineGraceActive ? { playersDisconnected: offlinePlayers, at: plugin.lastSeenAt } : null });
   } catch (error) { res.status(500).json({ success: false, error: 'overview_activity_unavailable' }); }
 });
 
