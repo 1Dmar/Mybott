@@ -75,7 +75,7 @@ a { color: inherit; }
   max-width: min(260px, 48vw); padding: 5px 8px; border-radius: 12px; cursor: pointer;
 }
 .user_profile_nav:hover { background: var(--surface-2); }
-.user_profile_nav img, .user-avatar { width: 34px; height: 34px; flex: 0 0 34px; border-radius: 50%; object-fit: cover; border: 2px solid var(--border); }
+.user_profile_nav img, .user-avatar, .user_profile .profile_img { width: 34px; height: 34px; flex: 0 0 34px; border-radius: 50%; object-fit: cover; border: 2px solid var(--border); }
 .user_profile_nav #navUserName { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
 .dropdown-menu, .dropdown-content {
   position: absolute; top: calc(100% + 8px); right: 0; z-index: 1100; display: none;
@@ -88,7 +88,7 @@ a { color: inherit; }
 
 .sidebar {
   position: fixed; inset: var(--nav-height) auto 0 0; z-index: 950; width: var(--sidebar-width);
-  overflow-x: hidden; overflow-y: auto; background: var(--surface); border-right: 1px solid var(--border);
+  overflow-x: hidden; overflow-y: auto; background: radial-gradient(ellipse 150px 190px at 50% 102%, rgba(124, 58, 237, .24), transparent 72%), radial-gradient(ellipse 230px 120px at 50% 112%, rgba(245, 82, 32, .16), transparent 70%), linear-gradient(180deg, color-mix(in srgb, var(--surface) 94%, #26145b), var(--surface) 45%, color-mix(in srgb, var(--surface) 86%, #111827)); border-right: 1px solid var(--border);
   transition: width 200ms var(--ease-out), transform 200ms var(--ease-out); scrollbar-width: thin;
 }
 .logo_items { min-height: 64px; gap: 10px; padding: 12px 16px; border-bottom: 1px solid var(--border); }
@@ -114,7 +114,7 @@ a { color: inherit; }
 .nav_link.active .nav-badge-new { background: rgba(34, 197, 94, .2); }
 .nav_link.active .nav-badge-pro { background: rgba(124, 92, 255, .22); }
 .nav_link.active .nav-badge-ultimate { background: rgba(245, 158, 11, .24); }
-.sidebar-footer { padding: 12px; border-top: 1px solid var(--border); }
+.sidebar-footer { flex: 0 0 auto; padding: 12px; border-top: 1px solid var(--border); background: color-mix(in srgb, var(--surface) 72%, transparent); }
 .sidebar-server-context { display: flex; align-items: center; gap: 10px; min-width: 0; margin: 12px 10px 4px; padding: 10px; border: 1px solid var(--border); border-radius: 14px; background: linear-gradient(135deg, var(--primary-soft), transparent); color: var(--text); text-decoration: none; }
 .sidebar-server-context:hover { border-color: var(--primary); }
 .sidebar-server-context img { flex: 0 0 34px; width: 34px; height: 34px; border-radius: 10px; object-fit: cover; background: var(--surface-2); }
