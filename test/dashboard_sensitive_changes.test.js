@@ -36,5 +36,7 @@ test('shared shell provides avatar dropdown and scrollable visual sidebar', () =
   assert.match(shared, /document\.addEventListener\('click', .*closeUserDropdown/);
   assert.match(css, /overflow-y: auto/);
   assert.match(css, /url\('\/dashboard\/assets\/sidebar-nether\.png'\)/);
+  assert.match(css, /\.sidebar \{[\s\S]*overflow: hidden/);
+  assert.match(css, /\.menu_content \{ flex: 1 1 auto; min-height: 0; overflow-y: auto/);
   assert.match(css, /\.sidebar-footer \{ flex: 0 0 auto/);
 });
