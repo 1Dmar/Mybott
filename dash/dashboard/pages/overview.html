@@ -52,7 +52,7 @@
     .section-heading h2 { margin:0 0 4px; font-size:18px; }
     .section-heading p { margin:0; color:var(--text-muted); font-size:12px; }
     .chart-window { border:1px solid var(--border); border-radius:10px; background:var(--surface-2); color:var(--text); padding:7px 9px; font:inherit; font-size:11px; }
-    .signal-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; }
+    .signal-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; }
     .signal-card { position:relative; min-width:0; min-height:178px; overflow:hidden; padding:15px; border:1px solid var(--border); border-radius:17px; background:linear-gradient(145deg,var(--surface-2),var(--surface)); }
     .signal-card-chart { grid-column:span 2; }
     .signal-card h3 { margin:0; color:var(--text); font-size:12px; font-weight:800; }
@@ -84,7 +84,7 @@
     .trend-badge.up { color:#138a63; background:rgba(32,185,129,.12); }.trend-badge.down { color:#c43f51; background:rgba(239,91,107,.12); }
     .health-summary { display:flex; align-items:center; justify-content:space-between; gap:10px; }.health-summary strong { font-size:24px; }.health-summary small { color:var(--text-muted); font-size:10px; }
     .setup-card.complete .setup-list { display:none; }.setup-card.complete { min-height:126px; }.setup-complete { display:none; align-items:center; gap:10px; margin-top:18px; color:#16845e; font-size:13px; font-weight:800; }.setup-card.complete .setup-complete { display:flex; }.setup-complete i { font-size:23px; }
-    @media (max-width:980px) { .signal-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } .signal-card-chart { grid-column:span 2; } }
+    @media (max-width:980px) { .signal-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } .signal-card-chart { grid-column:span 2; } .signal-card:last-child { grid-column:span 2; } }
     @media (max-width:560px) { .section-heading { flex-direction:column; } .chart-window { width:100%; } .signal-grid { grid-template-columns:1fr; } .signal-card:first-child { grid-column:auto; } }
     @media (max-width: 900px) { .overview-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .home-columns { grid-template-columns: 1fr; } }
     @media (max-width: 560px) { .server-hero { align-items: flex-start; flex-direction: column; padding: 18px; } .server-hero .button-secondary { width: 100%; } .overview-grid { gap: 9px; } .overview-card { padding: 13px; } .overview-card .value { font-size: 16px; } }
