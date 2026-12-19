@@ -14,27 +14,7 @@
 
   <style>
 
-    body {
-
-      margin: 0;
-
-      padding: 0;
-
-      font-family: 'Segoe UI', sans-serif;
-
-      background: linear-gradient(145deg, #1e1f25, #282a36);
-
-      color: #f1f1f1;
-
-      display: flex;
-
-      justify-content: center;
-
-      align-items: center;
-
-      min-height: 100vh;
-
-    }
+    body { margin: 0; padding: 0; font-family: 'Segoe UI', sans-serif; color: #f1f1f1; min-height: 100vh; padding-top: var(--nav-height); background: var(--bg); }
 
     .card {
 
@@ -50,7 +30,8 @@
 
       max-width: 500px;
 
-      width: 100%;
+      width: min(100%, 560px);
+      margin: 28px auto;
 
     }
 
@@ -170,9 +151,12 @@
   <script src="/dashboard/public-i18n.js"></script>
 </head>
 
-<body>
+<body class="dark server-workspace-page">
 
-  <div class="card">
+  <nav class="navbar"><div class="logo_item"><i class="bx bx-menu" id="sidebarToggle" aria-label="Open navigation"></i><img src="/dashboard/logo.png" alt="ProMcBot"><span class="brand-name">ProMcBot</span></div><div class="navbar_content"><div class="nav-icon-btn" id="darkLight" role="button" tabindex="0" aria-label="Toggle theme"><i class="bx bx-sun"></i></div><img src="" class="user-avatar" data-user-avatar id="userBtn" alt="Account"></div></nav>
+  <nav class="sidebar close" id="sidebar"><div class="logo_items flex"><span class="nav_image"><img src="/dashboard/logo.png" alt="ProMcBot"></span><span class="logo_name">ProMcBot</span><i class="bx bx-x" id="sidebar-close" aria-label="Close navigation"></i></div><div class="menu_container"><div class="menu_content"></div><div class="sidebar-footer"><div class="sidebar_profile flex"><span class="nav_image"><img src="" alt="Account" data-user-avatar></span><div class="data_text"><span class="name" data-user-name>User</span><span class="email" data-user-id>ID</span></div></div></div></div></nav>
+
+  <main class="main-content"><div class="card">
 
     <h2><i class='bx bx-bug'></i> Report a Bug</h2>
 
@@ -212,7 +196,7 @@
 
     </form>
 
-  </div>
+  </div></main>
 
   <script>
 

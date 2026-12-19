@@ -157,7 +157,8 @@
           <li class="item"><a href="${serverPath(gId, 'logs')}" class="nav_link ${currentPath.endsWith('/logs') ? 'active' : ''}"><span class="navlink_icon"><i class="bx bx-list-check"></i></span><span class="navlink" >${escapeHtml(tr('Audit'))}</span></a></li>
         </ul>
         <ul class="menu_items">
-          <div class="menu_title"><span>${escapeHtml(tr('Others'))}</span></div>
+          <div class="menu_title"><span>${escapeHtml(tr('Workspace'))}</span></div>
+          <li class="item"><a href="${serverPath(gId, 'network-roles')}" class="nav_link ${currentPath.endsWith('/network-roles') ? 'active' : ''}"><span class="navlink_icon"><i class="bx bx-user-plus"></i></span><span class="navlink" >${escapeHtml(tr('Team Roles'))}</span></a></li>
           <li class="item"><a href="/myservers" class="nav_link"><span class="navlink_icon"><i class="bx bx-arrow-back"></i></span><span class="navlink" >${escapeHtml(tr('Back to My Servers'))}</span></a></li>
           <li class="item"><a href="${serverPath(gId, 'premium')}" class="nav_link ${currentPath.endsWith('/premium') ? 'active' : ''}"><span class="navlink_icon"><i class="bx bx-crown"></i></span><span class="navlink" >${escapeHtml(tr('Premium'))}</span></a></li>
         </ul>
