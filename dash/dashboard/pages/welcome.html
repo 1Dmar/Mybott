@@ -35,25 +35,12 @@
     .preview-toolbar { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:14px; }
     .preview-toolbar h2 { margin:0; font-size:18px; }
     .preview-toolbar span { color:var(--text-muted); font-size:11px; }
-    .minecraft-preview { position:relative; min-height:410px; overflow:hidden; border:1px solid rgba(255,255,255,.12); border-radius:16px; background:radial-gradient(circle at 20% 20%,rgba(62,103,72,.42),transparent 31%),linear-gradient(135deg,#18252b,#273d30 48%,#111820); background-position:center; background-size:cover; isolation:isolate; }
-    .minecraft-preview::before { position:absolute; inset:0; z-index:-1; background:linear-gradient(180deg,rgba(0,0,0,.06),rgba(0,0,0,.56)); content:''; }
-    .mc-skyline { position:absolute; right:0; bottom:0; left:0; height:35%; opacity:.34; background:linear-gradient(135deg,transparent 0 15%,#11191c 15% 22%,transparent 22% 34%,#101719 34% 42%,transparent 42% 57%,#0b1215 57% 69%,transparent 69%); }
-    .mc-topbar { display:flex; align-items:center; justify-content:space-between; padding:14px 15px; color:rgba(255,255,255,.78); font-size:10px; letter-spacing:.04em; text-transform:uppercase; }
-    .mc-server-pill { display:inline-flex; align-items:center; gap:6px; padding:5px 8px; border:1px solid rgba(255,255,255,.17); border-radius:7px; background:rgba(0,0,0,.24); }
-    .mc-server-pill i { color:#70e19a; font-size:13px; }
-    .mc-crosshair { position:absolute; top:48%; left:50%; width:18px; height:18px; transform:translate(-50%,-50%); opacity:.38; }
-    .mc-crosshair::before, .mc-crosshair::after { position:absolute; background:#fff; content:''; }
-    .mc-crosshair::before { top:8px; right:0; left:0; height:1px; }.mc-crosshair::after { top:0; bottom:0; left:8px; width:1px; }
-    .mc-chat { position:absolute; right:16px; bottom:56px; left:16px; padding:13px 14px; border:1px solid rgba(255,255,255,.13); border-radius:10px; background:rgba(8,12,16,.68); box-shadow:0 14px 35px rgba(0,0,0,.28); backdrop-filter:blur(8px); }
+    .minecraft-preview { position:relative; min-height:410px; overflow:hidden; border:1px solid rgba(255,255,255,.18); border-radius:16px; background-image:linear-gradient(180deg,rgba(0,0,0,.08),rgba(0,0,0,.46)),url('/dashboard/assets/minecraft-welcome-preview.jpg'); background-position:center; background-size:cover; isolation:isolate; }
+    .minecraft-preview::before { position:absolute; inset:0; z-index:-1; background:rgba(4,8,12,.12); content:''; }
+    .mc-chat { position:absolute; right:22px; bottom:24px; left:22px; padding:15px 16px; border:1px solid rgba(255,255,255,.18); border-radius:10px; background:rgba(8,12,16,.69); box-shadow:0 14px 35px rgba(0,0,0,.32); backdrop-filter:blur(7px); }
     .mc-chat-label { margin-bottom:8px; color:rgba(255,255,255,.4); font-size:9px; font-weight:800; letter-spacing:.1em; text-transform:uppercase; }
     .mc-chat-line { min-height:24px; color:#f5f7f8; font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:clamp(12px,1.5vw,15px); line-height:1.55; text-shadow:1px 1px 0 #000; overflow-wrap:anywhere; }
-    .mc-chat-line .player-name { color:#72e6a1; }.mc-chat-line .message-text { color:#fff; }
-    .mc-hud { position:absolute; right:16px; bottom:15px; left:16px; display:flex; align-items:center; justify-content:space-between; gap:10px; color:rgba(255,255,255,.74); font-size:9px; }
-    .mc-hearts { color:#f76d7c; letter-spacing:2px; }.mc-slots { display:flex; gap:3px; }.mc-slot { width:18px; height:18px; border:1px solid rgba(255,255,255,.4); background:rgba(0,0,0,.35); }.mc-slot.active { border-color:#fff; box-shadow:0 0 0 1px rgba(255,255,255,.5); }
-    .preview-background { margin-top:12px; }
-    .preview-background label { display:block; margin-bottom:6px; color:var(--text-secondary); font-size:11px; font-weight:700; }
-    .preview-background input { padding:9px 11px; font-size:12px; }
-    .preview-background small { display:block; margin-top:5px; color:var(--text-muted); font-size:10px; }
+    .mc-chat-line .player-name { color:#72e6a1; text-decoration:underline; text-underline-offset:3px; }.mc-chat-line .message-text { color:#fff; }
     .preview-status { display:flex; align-items:center; gap:6px; margin-top:13px; color:var(--text-muted); font-size:11px; }
     @media (max-width:900px) { .welcome-layout { grid-template-columns:1fr; } .preview-card { order:-1; } }
     @media (max-width:520px) { .welcome-card, .preview-card { padding:15px; border-radius:16px; } .welcome-header { display:block; } .welcome-header .button-secondary { margin-top:14px; width:100%; } .minecraft-preview { min-height:350px; } }
@@ -74,8 +61,7 @@
       </section>
       <section class="preview-card">
         <div class="preview-toolbar"><div><h2>Live preview</h2><span>How the new player will see it</span></div><i class="bx bx-show" style="color:var(--primary);font-size:22px"></i></div>
-        <div class="minecraft-preview" id="minecraftPreview"><div class="mc-skyline"></div><div class="mc-topbar"><span class="mc-server-pill"><i class="bx bx-radio-circle-marked"></i><span id="previewServer">Minecraft server</span></span><span>Survival · 12 players</span></div><div class="mc-crosshair"></div><div class="mc-chat"><div class="mc-chat-label">Chat</div><div class="mc-chat-line"><span class="player-name" id="previewPlayer">NewPlayer</span><span> » </span><span class="message-text" id="previewMessage">Welcome NewPlayer to Minecraft server!</span></div></div><div class="mc-hud"><span class="mc-hearts">♥ ♥ ♥ ♥ ♥ ♥ ♥ ♥ ♥ ♥</span><span class="mc-slots"><i class="mc-slot active"></i><i class="mc-slot"></i><i class="mc-slot"></i><i class="mc-slot"></i><i class="mc-slot"></i></span><span>Level 12</span></div></div>
-        <div class="preview-background"><label for="previewBackground">Preview background URL <span style="color:var(--text-muted);font-weight:400">(optional)</span></label><input id="previewBackground" class="form-control" type="url" placeholder="https://your-image-url.example/minecraft.jpg"><small>Only changes this browser preview. The image is not sent to the server.</small></div>
+        <div class="minecraft-preview" id="minecraftPreview"><div class="mc-chat"><div class="mc-chat-line"><span class="player-name" id="previewPlayer">Aydamar</span><span> » </span><span class="message-text" id="previewMessage">Welcome Aydamar to Minecraft server!</span></div></div></div>
       </section>
     </div>
   </section></main>
@@ -84,11 +70,10 @@
   <script>
     (() => {
       const match = window.location.pathname.match(/\/myservers\/([^/]+)/); const guildId = match?.[1]; const $ = id => document.getElementById(id);
-      let loadedSettings = {}; let original = { enabled:false, message:'' }; const samplePlayer = 'NewPlayer';
-      const storageKey = `pmcbot_welcome_preview_${guildId}`;
+      let loadedSettings = {}; let original = { enabled:false, message:'' }; const samplePlayer = 'Aydamar';
       function renderPreview() {
         const template = $('welcomeMessage').value || 'Welcome {player} to {server}!'; const server = loadedSettings.serverName || localStorage.getItem(`guild_name_${guildId}`) || 'Minecraft server';
-        $('previewServer').textContent = server; $('previewMessage').textContent = template.replaceAll('{player}', samplePlayer).replaceAll('{server}', server);
+        $('previewMessage').textContent = template.replaceAll('{player}', samplePlayer).replaceAll('{server}', server);
         $('previewDot').className = `status-dot ${$('welcomeEnabled').checked ? 'good' : 'warn'}`; $('previewState').textContent = $('welcomeEnabled').checked ? 'Welcome is enabled and ready to preview.' : 'Preview only — enable the message before saving.';
       }
       function showSaveBar() { $('saveBar').classList.add('show'); renderPreview(); }
@@ -97,10 +82,9 @@
         try {
           const response = await fetch(`/api/guilds/${encodeURIComponent(guildId)}/settings`, { credentials:'same-origin' }); const data = await response.json(); if (!response.ok || !data.settings) throw new Error(data.error || 'Settings unavailable');
           loadedSettings = data.settings; const welcome = data.settings.minecraftWelcome || {}; original = { enabled:welcome.enabled === true, message:welcome.message || '' }; $('welcomeEnabled').checked = original.enabled; $('welcomeMessage').value = original.message;
-          const storedPreview = localStorage.getItem(storageKey); if (storedPreview) $('previewBackground').value = storedPreview; applyBackground(); renderPreview();
+          renderPreview();
         } catch (error) { window.showToast(error.message, 'error'); }
       }
-      function applyBackground() { const value = $('previewBackground').value.trim(); $('minecraftPreview').style.backgroundImage = value ? `linear-gradient(180deg,rgba(0,0,0,.08),rgba(0,0,0,.56)),url(${JSON.stringify(value)})` : ''; if (value) localStorage.setItem(storageKey, value); else localStorage.removeItem(storageKey); }
       async function save() {
         const button = $('saveButton'); button.disabled = true;
         try {
@@ -109,7 +93,7 @@
           const data = await response.json(); if (!response.ok) throw new Error(data.error || 'Save failed'); original = current; loadedSettings.minecraftWelcome = current; hideSaveBar(); window.showToast('Minecraft welcome settings saved.'); renderPreview();
         } catch (error) { window.showToast(error.message, 'error'); } finally { button.disabled = false; }
       }
-      $('welcomeEnabled').addEventListener('change', showSaveBar); $('welcomeMessage').addEventListener('input', showSaveBar); $('previewBackground').addEventListener('input', applyBackground); $('saveButton').addEventListener('click', save); load();
+      $('welcomeEnabled').addEventListener('change', showSaveBar); $('welcomeMessage').addEventListener('input', showSaveBar); $('saveButton').addEventListener('click', save); load();
     })();
   </script>
 </body>
