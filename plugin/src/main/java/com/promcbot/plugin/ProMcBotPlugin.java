@@ -5,6 +5,8 @@ import com.promcbot.plugin.telemetry.TelemetryEvent;
 import com.promcbot.plugin.telemetry.TelemetryQueue;
 import com.promcbot.plugin.telemetry.TelemetrySpool;
 import org.bukkit.Bukkit;
+import org.bukkit.ChatColor;
+import org.bukkit.Sound;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandExecutor;
 import org.bukkit.command.CommandSender;
@@ -48,6 +50,10 @@ public final class ProMcBotPlugin extends JavaPlugin implements Listener, Comman
     private volatile long welcomeLoadedAt;
     private volatile boolean minecraftWelcomeEnabled;
     private volatile String minecraftWelcomeMessage = "";
+    private volatile String minecraftWelcomeAudience = "every_join";
+    private volatile int minecraftWelcomeDelaySeconds;
+    private volatile boolean minecraftWelcomeSoundEnabled;
+    private volatile String minecraftWelcomeSound = "ORB_PICKUP";
     private volatile String minecraftServerName = "";
 
     @Override
@@ -166,6 +172,10 @@ public final class ProMcBotPlugin extends JavaPlugin implements Listener, Comman
             if (response == null || response.isEmpty()) return;
             minecraftWelcomeEnabled = jsonBoolean(response, "enabled");
             minecraftWelcomeMessage = jsonString(response, "message");
+            minecraftWelcomeAudience = jsonString(response, "audience");
+            minecraftWelcomeDelaySeconds = Math.max(0, Math.min(10, jsonInteger(response, "delaySeconds")));
+            minecraftWelcomeSoundEnabled = jsonBoolean(response, "soundEnabled");
+            minecraftWelcomeSound = jsonString(response, "sound");
             minecraftServerName = jsonString(response, "server");
             welcomeLoadedAt = System.currentTimeMillis();
             deliverWelcome(player);
@@ -174,8 +184,29 @@ public final class ProMcBotPlugin extends JavaPlugin implements Listener, Comman
 
     private void deliverWelcome(final Player player) {
         if (!minecraftWelcomeEnabled || minecraftWelcomeMessage.isEmpty() || !player.isOnline()) return;
-        final String message = minecraftWelcomeMessage.replace("{player}", player.getName()).replace("{server}", minecraftServerName.isEmpty() ? getConfig().getString("backend.server-name", "Minecraft server") : minecraftServerName);
-        Bukkit.getScheduler().runTask(this, () -> { if (player.isOnline()) player.sendMessage(message); });
+        if ("first_join".equals(minecraftWelcomeAudience) && player.hasPlayedBefore()) return;
+        final String server = minecraftServerName.isEmpty() ? getConfig().getString("backend.server-name", "Minecraft server") : minecraftServerName;
+        final String message = applyPlaceholders(minecraftWelcomeMessage, player, server);
+        final long delay = minecraftWelcomeDelaySeconds * 20L;
+        Bukkit.getScheduler().runTaskLater(this, () -> {
+            if (!player.isOnline()) return;
+            player.sendMessage(ChatColor.translateAlternateColorCodes('&', message));
+            if (minecraftWelcomeSoundEnabled) playWelcomeSound(player);
+        }, delay);
+    }
+
+    private String applyPlaceholders(String template, Player player, String server) {
+        return template.replace("{player}", player.getName()).replace("{server}", server)
+                .replace("{world}", player.getWorld().getName())
+                .replace("{online}", String.valueOf(Bukkit.getOnlinePlayers().size()));
+    }
+
+    private void playWelcomeSound(Player player) {
+        try {
+            player.playSound(player.getLocation(), Sound.valueOf(minecraftWelcomeSound), 1.0f, 1.0f);
+        } catch (IllegalArgumentException ignored) {
+            player.playSound(player.getLocation(), Sound.ORB_PICKUP, 1.0f, 1.0f);
+        }
     }
 
     private static boolean jsonBoolean(String json, String key) {
@@ -187,6 +218,12 @@ public final class ProMcBotPlugin extends JavaPlugin implements Listener, Comman
         Matcher matcher = Pattern.compile("\\\"" + Pattern.quote(key) + "\\\"\\s*:\\s*\\\"((?:\\\\.|[^\\\"])*)\\\"").matcher(json);
         if (!matcher.find()) return "";
         return matcher.group(1).replace("\\\\", "\\").replace("\\\"", "\"").replace("\\n", "\n").replace("\\r", "\r");
+    }
+
+    private static int jsonInteger(String json, String key) {
+        Matcher matcher = Pattern.compile("\\\"" + Pattern.quote(key) + "\\\"\\s*:\\s*(-?\\d+)").matcher(json);
+        if (!matcher.find()) return 0;
+        try { return Integer.parseInt(matcher.group(1)); } catch (NumberFormatException ignored) { return 0; }
     }
 
     @EventHandler

@@ -228,8 +228,9 @@ app.get('/api/v1/minecraft/welcome', rateLimit({ windowMs: 60 * 1000, max: 120 }
     const auth = await authenticatePluginRequest(req, Buffer.from(''));
     if (!auth.ok) return res.status(auth.status).json({ success: false, error: auth.error });
     const [botConfig, serverInfo] = await Promise.all([BotConfig.findOne({ guildId: auth.serverId }).lean(), ServerInfo.findOne({ serverId: auth.serverId }).lean()]);
-    const message = botConfig?.welcome?.minecraftMessage || '';
-    res.json({ success: true, enabled: botConfig?.welcome?.minecraftEnabled === true && Boolean(message), message, server: serverInfo?.serverName || botConfig?.nickname || auth.serverId });
+    const welcome = botConfig?.welcome || {};
+    const message = welcome.minecraftMessage || '';
+    res.json({ success: true, enabled: welcome.minecraftEnabled === true && Boolean(message), message, audience: welcome.minecraftAudience || 'every_join', delaySeconds: Number(welcome.minecraftDelaySeconds) || 0, soundEnabled: welcome.minecraftSoundEnabled === true, sound: welcome.minecraftSound || 'ORB_PICKUP', server: serverInfo?.serverName || botConfig?.nickname || auth.serverId });
   } catch (error) {
     console.error('[plugin welcome] error:', error.message);
     res.status(500).json({ success: false, error: 'minecraft_welcome_failed' });
@@ -1299,7 +1300,8 @@ app.get('/api/guilds/:guildId/settings', isAuthenticated, requireGuildAccess, as
       ServerInfo.findOne({ serverId: req.params.guildId }).lean(),
       BotConfig.findOne({ guildId: req.params.guildId }).lean(),
     ]);
-    const settings = { prefix: '!', language: 'en', ...(storedSettings || {}), nickname: botConfig?.nickname || '', description: botConfig?.description || '', mcIp: storedSettings?.mcIp || serverInfo?.javaIP || '', mcPort: serverInfo?.javaPort || 25565, minecraftWelcome: { enabled: botConfig?.welcome?.minecraftEnabled === true, message: botConfig?.welcome?.minecraftMessage || '' } };
+    const welcome = botConfig?.welcome || {};
+    const settings = { prefix: '!', language: 'en', ...(storedSettings || {}), nickname: botConfig?.nickname || '', description: botConfig?.description || '', mcIp: storedSettings?.mcIp || serverInfo?.javaIP || '', mcPort: serverInfo?.javaPort || 25565, minecraftWelcome: { enabled: welcome.minecraftEnabled === true, message: welcome.minecraftMessage || '', audience: welcome.minecraftAudience || 'every_join', delaySeconds: Number(welcome.minecraftDelaySeconds) || 0, soundEnabled: welcome.minecraftSoundEnabled === true, sound: welcome.minecraftSound || 'ORB_PICKUP' } };
     res.json({ success: true, settings });
   } catch (e) {
     res.status(500).json({ success: false, error: e.message });
@@ -1313,8 +1315,14 @@ app.post('/api/guilds/:guildId/settings', isAuthenticated, requireGuildEditor, a
     const { prefix, language, mcIp, mcPort: rawPort } = normalized.settings;
     const nickname = String(req.body?.nickname || '').trim().slice(0, 80);
     const description = String(req.body?.description || '').trim().slice(0, 190);
-    const welcomeMessage = String(req.body?.minecraftWelcome?.message || '').trim().slice(0, 500);
-    const minecraftWelcomeEnabled = req.body?.minecraftWelcome?.enabled === true && Boolean(welcomeMessage);
+    const welcome = req.body?.minecraftWelcome && typeof req.body.minecraftWelcome === 'object' ? req.body.minecraftWelcome : {};
+    const welcomeMessage = String(welcome.message || '').trim().slice(0, 500);
+    const minecraftWelcomeEnabled = welcome.enabled === true && Boolean(welcomeMessage);
+    const minecraftAudience = ['every_join', 'first_join'].includes(String(welcome.audience)) ? String(welcome.audience) : 'every_join';
+    const minecraftDelaySeconds = Math.max(0, Math.min(10, Number.isFinite(Number(welcome.delaySeconds)) ? Math.round(Number(welcome.delaySeconds)) : 0));
+    const minecraftSoundEnabled = welcome.soundEnabled === true;
+    const allowedSounds = new Set(['ORB_PICKUP', 'LEVEL_UP', 'NOTE_PLING', 'VILLAGER_YES', 'ANVIL_LAND']);
+    const minecraftSound = allowedSounds.has(String(welcome.sound)) ? String(welcome.sound) : 'ORB_PICKUP';
     const serverUpdate = buildServerInfoUpdate({ mcIp, mcPort: rawPort });
     await Promise.all([
       GuildSettings.findOneAndUpdate(
@@ -1329,11 +1337,11 @@ app.post('/api/guilds/:guildId/settings', isAuthenticated, requireGuildEditor, a
       ),
       BotConfig.findOneAndUpdate(
         { guildId: req.params.guildId },
-        { $set: { nickname, description, 'welcome.minecraftEnabled': minecraftWelcomeEnabled, 'welcome.minecraftMessage': welcomeMessage } },
+        { $set: { nickname, description, 'welcome.minecraftEnabled': minecraftWelcomeEnabled, 'welcome.minecraftMessage': welcomeMessage, 'welcome.minecraftAudience': minecraftAudience, 'welcome.minecraftDelaySeconds': minecraftDelaySeconds, 'welcome.minecraftSoundEnabled': minecraftSoundEnabled, 'welcome.minecraftSound': minecraftSound } },
         { upsert: true, new: true, setDefaultsOnInsert: true }
       ),
     ]);
-    res.json({ success: true, settings: { prefix, language, nickname, description, mcIp, mcPort: rawPort, minecraftWelcome: { enabled: minecraftWelcomeEnabled, message: welcomeMessage } } });
+    res.json({ success: true, settings: { prefix, language, nickname, description, mcIp, mcPort: rawPort, minecraftWelcome: { enabled: minecraftWelcomeEnabled, message: welcomeMessage, audience: minecraftAudience, delaySeconds: minecraftDelaySeconds, soundEnabled: minecraftSoundEnabled, sound: minecraftSound } } });
   } catch (e) {
     res.status(500).json({ success: false, error: 'settings_save_failed' });
   }

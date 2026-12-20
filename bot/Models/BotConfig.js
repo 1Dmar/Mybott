@@ -25,6 +25,10 @@ module.exports = model(
     welcome: {
       minecraftEnabled: { type: Boolean, default: false },
       minecraftMessage: { type: String, default: "Welcome {player} to {server}!" },
+      minecraftAudience: { type: String, enum: ["every_join", "first_join"], default: "every_join" },
+      minecraftDelaySeconds: { type: Number, min: 0, max: 10, default: 0 },
+      minecraftSoundEnabled: { type: Boolean, default: false },
+      minecraftSound: { type: String, default: "ORB_PICKUP" },
       embedColor: { type: String, default: "#4070f4" },
       enabled:    { type: Boolean, default: false },
     },

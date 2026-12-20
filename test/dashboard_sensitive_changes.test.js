@@ -12,6 +12,8 @@ const css = fs.readFileSync(path.join(root, 'dash/dashboard/shared.css'), 'utf8'
 const notFound = fs.readFileSync(path.join(root, 'dash/dashboard/404/404.html'), 'utf8');
 const admin = fs.readFileSync(path.join(root, 'dash/dashboard/pages/admin-overview.html'), 'utf8');
 const adminChangelog = fs.readFileSync(path.join(root, 'dash/dashboard/pages/admin-changelog.html'), 'utf8');
+const botConfig = fs.readFileSync(path.join(root, 'bot/Models/BotConfig.js'), 'utf8');
+const plugin = fs.readFileSync(path.join(root, 'plugin/src/main/java/com/promcbot/plugin/ProMcBotPlugin.java'), 'utf8');
 
 test('Bug Report is not exposed by the dashboard', () => {
   assert.doesNotMatch(index, /'bugs'/);
@@ -48,4 +50,13 @@ test('new sidebar badge belongs to Minecraft Welcome only', () => {
   assert.doesNotMatch(selectedServerSidebar, /tr\('Smart Actions'\).*navTag\('NEW'\)/);
   const publicSidebar = shared.slice(shared.indexOf("href=\"/smart-actions\""));
   assert.doesNotMatch(publicSidebar, /Smart Actions[^\n]*navTag\('NEW'\)/);
+});
+
+test('Minecraft Welcome exposes executable server-owner controls', () => {
+  assert.match(botConfig, /minecraftAudience/);
+  assert.match(botConfig, /minecraftDelaySeconds/);
+  assert.match(botConfig, /minecraftSoundEnabled/);
+  assert.match(plugin, /hasPlayedBefore\(\)/);
+  assert.match(plugin, /minecraftWelcomeDelaySeconds/);
+  assert.match(plugin, /minecraftWelcomeSound/);
 });
