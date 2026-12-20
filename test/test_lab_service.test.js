@@ -51,6 +51,8 @@ test('Test Lab keeps one live chat panel and preserves the selected player durin
 
 test('Minecraft Welcome maps legacy sound names without linking removed enum constants', () => {
   assert.doesNotMatch(plugin, /Sound\.ORB_PICKUP/);
-  assert.match(plugin, /case "ORB_PICKUP": return "ENTITY_EXPERIENCE_ORB_PICKUP"/);
+  assert.match(plugin, /case "orb_pickup": return "entity\.experience_orb\.pickup"/);
+  assert.match(plugin, /"entity\.experience_orb\.pickup"/);
+  assert.doesNotMatch(plugin, /ENTITY_EXPERIENCE_ORB_PICKUP/);
   assert.match(plugin, /player\.playSound\(player\.getLocation\(\), sound,/);
 });

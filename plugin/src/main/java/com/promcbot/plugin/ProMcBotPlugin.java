@@ -205,19 +205,23 @@ public final class ProMcBotPlugin extends JavaPlugin implements Listener, Comman
         try {
             player.playSound(player.getLocation(), sound, 1.0f, 1.0f);
         } catch (RuntimeException ignored) {
-            player.playSound(player.getLocation(), "ENTITY_EXPERIENCE_ORB_PICKUP", 1.0f, 1.0f);
+            try {
+                player.playSound(player.getLocation(), "entity.experience_orb.pickup", 1.0f, 1.0f);
+            } catch (RuntimeException ignoredFallback) {
+                // Never let an invalid optional welcome sound break the player join task.
+            }
         }
     }
 
     private static String normalizeWelcomeSound(String value) {
-        if (value == null || value.trim().isEmpty()) return "ENTITY_EXPERIENCE_ORB_PICKUP";
-        String sound = value.trim().toUpperCase();
+        if (value == null || value.trim().isEmpty()) return "entity.experience_orb.pickup";
+        String sound = value.trim().toLowerCase();
         switch (sound) {
-            case "ORB_PICKUP": return "ENTITY_EXPERIENCE_ORB_PICKUP";
-            case "LEVEL_UP": return "ENTITY_PLAYER_LEVELUP";
-            case "NOTE_PLING": return "BLOCK_NOTE_BLOCK_PLING";
-            case "VILLAGER_YES": return "ENTITY_VILLAGER_YES";
-            case "ANVIL_LAND": return "BLOCK_ANVIL_LAND";
+            case "orb_pickup": return "entity.experience_orb.pickup";
+            case "level_up": return "entity.player.levelup";
+            case "note_pling": return "block.note_block.pling";
+            case "villager_yes": return "entity.villager.yes";
+            case "anvil_land": return "block.anvil.land";
             default: return sound;
         }
     }
