@@ -248,9 +248,12 @@ module.exports.updateServerStatus = async (client, server, settings) => {
         const attachment = new AttachmentBuilder(imageBuffer, { name: 'status.png' });
 
         const channel = await client.channels.fetch(settings.statusChannelId);
-        if (!channel) return;
+        if (!channel || typeof channel.send !== 'function') {
+            console.warn(`Status image update skipped for ${server.serverName || server.serverId}: configured status channel is not sendable.`);
+            return;
+        }
 
-        if (settings.statusMessageId) {
+        if (settings.statusMessageId && channel.messages && typeof channel.messages.fetch === 'function') {
             try {
                 const message = await channel.messages.fetch(settings.statusMessageId);
                 await message.edit({ files: [attachment] });

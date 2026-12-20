@@ -329,7 +329,7 @@ async function processPlayerLinkEvents(documents) {
     );
     const minecraftIdentity = await MinecraftIdentity.findOneAndUpdate(
       { accountId: account._id, uuid },
-      { $set: { username, lastSeenAt: document.occurredAt || new Date(), active: true }, $setOnInsert: { accountId: account._id, uuid, username, accountType: 'unknown', verificationLevel: 'plugin_proof', verifiedAt: document.occurredAt || new Date() } },
+      { $set: { username, lastSeenAt: document.occurredAt || new Date(), active: true }, $setOnInsert: { accountId: account._id, uuid, accountType: 'unknown', verificationLevel: 'plugin_proof', verifiedAt: document.occurredAt || new Date() } },
       { upsert: true, new: true, setDefaultsOnInsert: true },
     );
     await PlayerServerLink.findOneAndUpdate(
@@ -858,6 +858,26 @@ function testLabPublicSession(session) {
   return { ...value, bots: (value.bots || []).map(bot => ({ username: bot.username, status: bot.status, joinedAt: bot.joinedAt, leftAt: bot.leftAt, lastError: bot.lastError })), chatLog: (value.chatLog || []).slice(-200) };
 }
 const TEST_SIGNAL_TYPES = new Set(['heartbeat', 'player_count', 'player_join', 'player_leave']);
+async function emitTestLabLinkEvent(session, username, message) {
+  const match = String(message || '').trim().match(/^\/promcbot\s+link\s+([A-Z0-9]{6,12})$/i);
+  if (!match) return false;
+  const now = new Date();
+  const code = match[1].toUpperCase();
+  const uuid = crypto.createHash('sha256').update(`testlab:${session._id}:${username}`).digest('hex').slice(0, 32);
+  const document = {
+    serverId: session.serverId,
+    instanceId: session.instanceId,
+    type: 'player_link',
+    occurredAt: now,
+    requestId: crypto.randomUUID(),
+    data: { username, uuid, linkCode: code, source: 'admin_test_lab' },
+    expiresAt: new Date(Date.now() + 90 * 24 * 60 * 60 * 1000),
+  };
+  await TelemetryEvent.create(document);
+  await processPlayerLinkEvents([document]);
+  await touchTestPlugin(session, session.botsConnected || session.requestedBots, 'online');
+  return true;
+}
 app.get('/api/admin/test-lab/sessions', isAuthenticated, requireAdminRole, requireDatabaseReady, async (req, res) => {
   const sessions = await TestLabSession.find().sort({ createdAt: -1 }).limit(50).lean();
   res.json({ success: true, sessions });
@@ -910,7 +930,8 @@ app.post('/api/admin/test-lab/sessions/:id/chat', isAuthenticated, requireAdminR
     const bot = (session.bots || []).find(item => item.username === username);
     if (!bot) return res.status(400).json({ success: false, error: 'selected_test_player_not_in_session' });
     await sendChat(session._id, username, message);
-    res.json({ success: true, username, message });
+    const linkEvent = await emitTestLabLinkEvent(session, username, message);
+    res.json({ success: true, username, message, linkEvent });
   } catch (error) { res.status(400).json({ success: false, error: error.message || 'test_lab_chat_failed' }); }
 });
 app.post('/api/email/send', isAuthenticated, requireAdminRole, emailSendLimiter, async (req, res) => {
@@ -1764,7 +1785,7 @@ async function ensureGlobalPlayerAccount(discordUserId) {
   for (const item of legacy) {
     const identity = await MinecraftIdentity.findOneAndUpdate(
       { accountId: account._id, uuid: item.uuid },
-      { $set: { username: item.username, lastSeenAt: item.lastSeenAt || new Date(), active: true }, $setOnInsert: { accountId: account._id, uuid: item.uuid, username: item.username, accountType: 'unknown', verificationLevel: 'server_scoped', verifiedAt: item.linkedAt || new Date() } },
+      { $set: { username: item.username, lastSeenAt: item.lastSeenAt || new Date(), active: true }, $setOnInsert: { accountId: account._id, uuid: item.uuid, accountType: 'unknown', verificationLevel: 'server_scoped', verifiedAt: item.linkedAt || new Date() } },
       { upsert: true, new: true, setDefaultsOnInsert: true },
     );
     await PlayerServerLink.findOneAndUpdate(
@@ -1842,8 +1863,20 @@ app.post('/api/player/links/claim', isAuthenticated, requireDatabaseReady, rateL
   const code = crypto.randomBytes(6).toString('hex').toUpperCase();
   const now = new Date();
   await PlayerLinkClaim.updateMany({ discordUserId: String(req.user.id), serverId, status: 'pending' }, { $set: { status: 'expired' } });
-  await PlayerLinkClaim.create({ discordUserId: String(req.user.id), serverId, codeHash: hashToken(code), expiresAt: new Date(now.getTime() + 10 * 60 * 1000) });
-  res.status(201).json({ success: true, serverId, serverName: guild.name || serverId, code, expiresAt: new Date(now.getTime() + 10 * 60 * 1000).toISOString(), command: `/promcbot link ${code}` });
+  const claim = await PlayerLinkClaim.create({ discordUserId: String(req.user.id), serverId, codeHash: hashToken(code), expiresAt: new Date(now.getTime() + 10 * 60 * 1000) });
+  res.status(201).json({ success: true, claimId: String(claim._id), status: claim.status, serverId, serverName: guild.name || serverId, code, expiresAt: claim.expiresAt.toISOString(), command: `/promcbot link ${code}` });
+});
+
+app.get('/api/player/links/claim/:id', isAuthenticated, requireDatabaseReady, async (req, res) => {
+  if (!mongoose.isValidObjectId(req.params.id)) return res.status(400).json({ success: false, error: 'invalid_player_claim' });
+  const claim = await PlayerLinkClaim.findOne({ _id: req.params.id, discordUserId: String(req.user.id) }).lean();
+  if (!claim) return res.status(404).json({ success: false, error: 'player_claim_not_found' });
+  const expired = claim.status === 'pending' && new Date(claim.expiresAt).getTime() <= Date.now();
+  if (expired) {
+    await PlayerLinkClaim.updateOne({ _id: claim._id, status: 'pending' }, { $set: { status: 'expired' } });
+    claim.status = 'expired';
+  }
+  res.json({ success: true, claimId: String(claim._id), status: claim.status, serverId: claim.serverId, expiresAt: claim.expiresAt, consumedAt: claim.consumedAt || null });
 });
 
 app.patch('/api/player/links/:id/privacy', isAuthenticated, requireDatabaseReady, async (req, res) => {
