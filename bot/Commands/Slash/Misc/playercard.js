@@ -140,13 +140,24 @@ module.exports = {
         if (!identities.length) return interaction.editReply({ content: '❌ لا توجد هوية Minecraft موثقة لهذا الحساب بعد.' });
         if (!isOwnCard && (account.publicEnabled === false || card?.publicEnabled === false)) return interaction.editReply({ content: '❌ هذا المستخدم عطّل مشاركة بطاقة اللاعب.' });
 
-        const identity = identities.find(item => String(item._id) === String(account.primaryIdentityId)) || identities[0];
+        // A global identity is not enough to reveal a card in this guild. The
+        // identity must have an explicit link to this exact Discord server.
+        const identityIds = identities.map(item => item._id);
+        const serverLinks = await PlayerServerLink.find({
+          accountId: account._id,
+          serverId: interaction.guild.id,
+          identityId: { $in: identityIds },
+        }).sort({ lastSeenAt: -1 }).lean();
+        if (!serverLinks.length) return interaction.editReply({ content: '❌ هذا اللاعب غير مربوط بهذا السيرفر. يجب تنفيذ كود الربط داخل Minecraft في هذا السيرفر أولًا.' });
+        const linkByIdentityId = new Map(serverLinks.map(item => [String(item.identityId), item]));
+        const identity = identities.find(item => String(item._id) === String(account.primaryIdentityId) && linkByIdentityId.has(String(item._id)))
+          || identities.find(item => linkByIdentityId.has(String(item._id)));
+        const link = linkByIdentityId.get(String(identity._id));
         ign = identity.username;
         template = requestedTemplate === 'saved' ? (card?.template || 'minecraft') : requestedTemplate;
         const targetMember = isOwnCard
           ? interaction.member
           : await interaction.guild.members.fetch(targetUser.id).catch(() => null);
-        const link = await PlayerServerLink.findOne({ accountId: account._id, identityId: identity._id, serverId: interaction.guild.id }).sort({ lastSeenAt: -1 }).lean();
         const uuidMatches = uuidVariants(identity.uuid);
         const username = String(identity.username || '').trim();
         const events = await TelemetryEvent.find({
@@ -181,6 +192,11 @@ module.exports = {
         };
         profileContext = {
           accountType: identity.accountType,
+          // The check mark means the in-game claim verified this exact
+          // Discord↔Minecraft link; it is independent of Mojang account type.
+          isVerified: Boolean(link.firstSeenAt && ['plugin_claim', 'legacy_migration'].includes(link.linkSource)),
+          bio: card?.bio || '',
+          hideStats: !isOwnCard && (link.privacy?.showStats === false || account.globalPrivacy?.showStats === false),
           firstSeenAt: hasMeasuredActivity ? fallbackFirstSeenAt : null,
           lastSeenAt: hasMeasuredActivity ? fallbackLastSeenAt : null,
           stats: hasMeasuredActivity ? measuredStats : null,

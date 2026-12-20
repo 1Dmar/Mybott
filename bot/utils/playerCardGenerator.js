@@ -481,7 +481,7 @@ function drawPlayerApiCards(ctx, playerData) {
     const translate = typeof profile.translate === 'function'
         ? profile.translate
         : (_key, fallback) => fallback;
-    const stats = endpoint.stats || profile.stats || {};
+    const stats = profile.hideStats ? {} : (endpoint.stats || profile.stats || {});
     const joins = Number.isFinite(Number(stats.joins)) ? Number(stats.joins) : null;
     const sessionSeconds = Number.isFinite(Number(stats.sessionSeconds)) ? Number(stats.sessionSeconds) : null;
     const activeDays = Number.isFinite(Number(stats.activeDays)) ? Number(stats.activeDays) : null;
@@ -532,6 +532,11 @@ async function generatePlayerCard(ign, template = 'glass', serverConfig = null, 
         if (profileContext.cardState !== 'server_not_configured' && playerData.endpointOffline) profileContext.cardState = 'server_offline';
         if (profileContext.accountType === 'online') playerData.isCracked = false;
         if (profileContext.accountType === 'offline') playerData.isCracked = true;
+        // A plugin claim verifies the Discord↔Minecraft link for this server;
+        // it is deliberately separate from the Mojang online/offline label.
+        playerData.isVerified = typeof profileContext.isVerified === 'boolean'
+            ? profileContext.isVerified
+            : profileContext.accountType === 'online';
         if (typeof profileContext.isOnline === 'boolean') playerData.isOnline = profileContext.isOnline;
         if (profileContext.firstSeenAt) playerData.firstPlayed = new Date(profileContext.firstSeenAt).getTime();
         if (profileContext.lastSeenAt) playerData.lastPlayed = new Date(profileContext.lastSeenAt).getTime();
@@ -627,8 +632,9 @@ async function generatePlayerCard(ign, template = 'glass', serverConfig = null, 
     ctx.fillText(bioText, 735, 525);
     ctx.restore();
 
-    // Verification check: visible only for an original account, in the template's badge position.
-    if (playerData.isCracked) {
+    // Verification check: visible only for a verified Discord↔Minecraft link
+    // in the current server. It must not depend on Mojang account type.
+    if (!playerData.isVerified) {
         ctx.fillStyle = 'rgba(8, 14, 32, 0.9)';
         ctx.beginPath();
         ctx.arc(1245, 305, 34, 0, Math.PI * 2);

@@ -21,10 +21,13 @@ test('playercard is a short server-scoped command with optional template only', 
 test('playercard selects only the current server link and measured events', () => {
   assert.match(source, /PluginInstance\.findOne/);
   assert.match(source, /PLUGIN_FRESHNESS_MS/);
-  assert.match(source, /PlayerServerLink\.findOne\(/);
+  assert.match(source, /PlayerServerLink\.find\(/);
   assert.match(source, /serverId: interaction\.guild\.id/);
   assert.match(source, /TelemetryEvent\.find/);
   assert.match(source, /type: \{ \$in: \['player_join', 'player_leave'\] \}/);
+  assert.match(source, /identityId: \{ \$in: identityIds \}/);
+  assert.match(source, /if \(!serverLinks\.length\)/);
+  assert.match(source, /هذا اللاعب غير مربوط بهذا السيرفر/);
 });
 
 test('playercard keeps public lookup isolated to the current server', () => {
@@ -55,7 +58,7 @@ test('player card uses the supplied layout for avatar, account identity, status,
   assert.match(rendererSource, /const contentOffsets = \[25, 45, 70\]/);
   assert.match(rendererSource, /const rawBio = playerData\.endpointData\?\.bio/);
   assert.match(rendererSource, /Original Account/);
-  assert.match(rendererSource, /Verification check: visible only for an original account/);
+  assert.match(rendererSource, /Verification check: visible only for a verified Discord↔Minecraft link/);
   assert.match(rendererSource, /Online\/offline: replace only the status text\/dot/);
   assert.match(rendererSource, /Fill only the three existing lower placeholders with measured Player API data/);
   assert.match(rendererSource, /sessionSeconds/);
@@ -83,6 +86,17 @@ test('playercard preserves verified presence when raw telemetry is empty or the 
   assert.match(source, /const fallbackFirstSeenAt = link\?\.firstSeenAt/);
   assert.match(source, /joins: 1/);
   assert.match(source, /Historical presence wins over current server availability/);
+});
+
+test('playercard verification is server-link based, not Mojang account-type based', () => {
+  assert.match(source, /isVerified: Boolean\(link\.firstSeenAt/);
+  assert.match(rendererSource, /playerData\.isVerified/);
+  assert.match(rendererSource, /must not depend on Mojang account type/);
+});
+
+test('playercard honors server-scoped statistics privacy', () => {
+  assert.match(source, /hideStats: !isOwnCard/);
+  assert.match(rendererSource, /profile\.hideStats \? \{\}/);
 });
 
 test('playercard creates explicit state for setup, offline, and never-joined cases', () => {
