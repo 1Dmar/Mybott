@@ -39,10 +39,12 @@
     .minecraft-preview { position:relative; aspect-ratio:16/9; overflow:hidden; border:1px solid rgba(255,255,255,.18); border-radius:16px; background:url('/dashboard/assets/minecraft-welcome-preview.jpg') center/100% 100% no-repeat; }
     .mc-chat { position:absolute; right:auto; bottom:17%; left:3.2%; max-width:88%; padding:0; background:transparent; }
     .mc-chat-line { min-height:0; color:#fff; font-family:'Press Start 2P',monospace; font-size:clamp(8px,1.05vw,13px); line-height:1.7; text-shadow:2px 2px 0 #000,-1px -1px 0 rgba(0,0,0,.5); overflow-wrap:anywhere; }
+    .mc-join-line { margin-bottom:2px; color:#ffff55; }
+    .mc-welcome-line { font-size:clamp(6px,.82vw,10px); }
     .mc-chat-line .message-text { color:#fff; }
     .preview-status { display:flex; align-items:center; gap:6px; margin-top:13px; color:var(--text-muted); font-size:11px; }
     @media (max-width:900px) { .welcome-layout { grid-template-columns:1fr; } .preview-card { order:-1; } }
-    @media (max-width:520px) { .welcome-card, .preview-card { padding:15px; border-radius:16px; } .welcome-header { display:block; } .welcome-header .button-secondary { margin-top:14px; width:100%; } .mc-chat { bottom:17%; left:3%; max-width:92%; } .mc-chat-line { font-size:clamp(6px,1.7vw,9px); } }
+    @media (max-width:520px) { .welcome-card, .preview-card { padding:15px; border-radius:16px; } .welcome-header { display:block; } .welcome-header .button-secondary { margin-top:14px; width:100%; } .mc-chat { bottom:17%; left:3%; max-width:92%; } .mc-chat-line { font-size:clamp(6px,1.7vw,9px); } .mc-welcome-line { font-size:clamp(5px,1.35vw,7px); } }
   </style>
 </head>
 <body class="dark">
@@ -60,7 +62,7 @@
       </section>
       <section class="preview-card">
         <div class="preview-toolbar"><div><h2>Live preview</h2><span>How the new player will see it</span></div><i class="bx bx-show" style="color:var(--primary);font-size:22px"></i></div>
-        <div class="minecraft-preview" id="minecraftPreview"><div class="mc-chat"><div class="mc-chat-line"><span class="message-text" id="previewMessage">Welcome to Minecraft server!</span></div></div></div>
+        <div class="minecraft-preview" id="minecraftPreview"><div class="mc-chat"><div class="mc-chat-line mc-join-line">Aydamar joined the game</div><div class="mc-chat-line mc-welcome-line"><span class="message-text" id="previewMessage">Welcome to Minecraft server!</span></div></div></div>
       </section>
     </div>
   </section></main>
