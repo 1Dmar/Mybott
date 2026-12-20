@@ -36,15 +36,17 @@
     .preview-toolbar { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:14px; }
     .preview-toolbar h2 { margin:0; font-size:18px; }
     .preview-toolbar span { color:var(--text-muted); font-size:11px; }
-    .minecraft-preview { position:relative; aspect-ratio:16/9; overflow:hidden; border:1px solid rgba(255,255,255,.18); border-radius:16px; background:url('/dashboard/assets/minecraft-welcome-preview.jpg') center/100% 100% no-repeat; }
-    .mc-chat { position:absolute; right:auto; bottom:17%; left:3.2%; max-width:88%; padding:0; background:transparent; }
-    .mc-chat-line { min-height:0; color:#fff; font-family:'Press Start 2P',monospace; font-size:clamp(8px,1.05vw,13px); line-height:1.7; text-shadow:2px 2px 0 #000,-1px -1px 0 rgba(0,0,0,.5); overflow-wrap:anywhere; }
-    .mc-join-line { margin-bottom:2px; color:#ffff55; }
-    .mc-welcome-line { font-size:clamp(6px,.82vw,10px); }
-    .mc-chat-line .message-text { color:#fff; }
+    .minecraft-preview { position:relative; aspect-ratio:16/9; overflow:hidden; border:1px solid rgba(255,255,255,.18); border-radius:16px; background:#10141c; }
+    .minecraft-preview canvas { display:block; width:100%; height:100%; image-rendering:auto; }
     .preview-status { display:flex; align-items:center; gap:6px; margin-top:13px; color:var(--text-muted); font-size:11px; }
+    .save-bar { position:fixed; right:18px; bottom:18px; z-index:1200; display:flex; align-items:center; gap:12px; max-width:calc(100vw - 36px); padding:10px 11px 10px 14px; border:1px solid var(--border); border-radius:14px; background:var(--surface); box-shadow:var(--shadow-lg); opacity:0; pointer-events:none; transform:translateY(12px); transition:opacity .18s ease,transform .18s ease; }
+    .save-bar.show { opacity:1; pointer-events:auto; transform:translateY(0); }
+    .save-bar-text { color:var(--text-secondary); font-size:11px; line-height:1.35; }
+    .save-bar button { min-height:36px; padding:8px 12px; border:0; border-radius:9px; background:var(--primary); color:#fff; font:inherit; font-size:11px; font-weight:800; cursor:pointer; white-space:nowrap; }
+    .save-bar button:hover { background:var(--primary-strong); }
+    .save-bar button:disabled { cursor:wait; opacity:.65; }
     @media (max-width:900px) { .welcome-layout { grid-template-columns:1fr; } .preview-card { order:-1; } }
-    @media (max-width:520px) { .welcome-card, .preview-card { padding:15px; border-radius:16px; } .welcome-header { display:block; } .welcome-header .button-secondary { margin-top:14px; width:100%; } .mc-chat { bottom:17%; left:3%; max-width:92%; } .mc-chat-line { font-size:clamp(6px,1.7vw,9px); } .mc-welcome-line { font-size:clamp(5px,1.35vw,7px); } }
+    @media (max-width:520px) { .welcome-card, .preview-card { padding:15px; border-radius:16px; } .welcome-header { display:block; } .welcome-header .button-secondary { margin-top:14px; width:100%; } .save-bar { right:10px; bottom:10px; left:10px; max-width:none; justify-content:space-between; } .save-bar-text { max-width:48%; } }
   </style>
 </head>
 <body class="dark">
@@ -62,7 +64,7 @@
       </section>
       <section class="preview-card">
         <div class="preview-toolbar"><div><h2>Live preview</h2><span>How the new player will see it</span></div><i class="bx bx-show" style="color:var(--primary);font-size:22px"></i></div>
-        <div class="minecraft-preview" id="minecraftPreview"><div class="mc-chat"><div class="mc-chat-line mc-join-line">Aydamar joined the game</div><div class="mc-chat-line mc-welcome-line"><span class="message-text" id="previewMessage">Welcome to Minecraft server!</span></div></div></div>
+        <div class="minecraft-preview" id="minecraftPreview"><canvas id="minecraftCanvas" role="img" aria-label="Minecraft welcome message preview"></canvas></div>
       </section>
     </div>
   </section></main>
@@ -72,11 +74,22 @@
     (() => {
       const match = window.location.pathname.match(/\/myservers\/([^/]+)/); const guildId = match?.[1]; const $ = id => document.getElementById(id);
       let loadedSettings = {}; let original = { enabled:false, message:'' };
-      function renderPreview() {
-        const template = $('welcomeMessage').value || 'Welcome to {server}!'; const server = loadedSettings.serverName || localStorage.getItem(`guild_name_${guildId}`) || 'Minecraft server';
-        $('previewMessage').textContent = template.replaceAll('{server}', server);
-        $('previewDot').className = `status-dot ${$('welcomeEnabled').checked ? 'good' : 'warn'}`; $('previewState').textContent = $('welcomeEnabled').checked ? 'Welcome is enabled and ready to preview.' : 'Preview only — enable the message before saving.';
+      const previewImage = new Image(); previewImage.src = '/dashboard/assets/minecraft-welcome-preview.jpg';
+      function drawPreview() {
+        const canvas = $('minecraftCanvas'); const box = $('minecraftPreview'); if (!canvas || !box) return;
+        const width = Math.max(1, Math.round(box.clientWidth * window.devicePixelRatio)); const height = Math.max(1, Math.round(width * 9 / 16));
+        if (canvas.width !== width || canvas.height !== height) { canvas.width = width; canvas.height = height; }
+        const ctx = canvas.getContext('2d'); if (!ctx) return; ctx.clearRect(0, 0, width, height);
+        if (previewImage.complete && previewImage.naturalWidth) ctx.drawImage(previewImage, 0, 0, width, height);
+        const scale = width / 1280; const x = width * .032; const maxWidth = width * .88; const lineHeight = Math.max(12, width * .018); const y = height * .83;
+        ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left'; ctx.font = `${Math.max(8, width * .0105)}px "Press Start 2P", monospace`; ctx.fillStyle = '#ffff55'; ctx.shadowColor = '#000'; ctx.shadowBlur = 0; ctx.shadowOffsetX = 2 * scale; ctx.shadowOffsetY = 2 * scale; ctx.fillText('Aydamar joined the game', x, y);
+        const server = loadedSettings.serverName || localStorage.getItem(`guild_name_${guildId}`) || 'Minecraft server'; const message = ($('welcomeMessage').value || 'Welcome to {server}!').replaceAll('{server}', server); ctx.font = `${Math.max(6, width * .0082)}px "Press Start 2P", monospace`; ctx.fillStyle = '#fff';
+        const words = message.split(/\s+/); let line = ''; let lineY = y + lineHeight; for (const word of words) { const candidate = line ? `${line} ${word}` : word; if (line && ctx.measureText(candidate).width > maxWidth) { ctx.fillText(line, x, lineY); line = word; lineY += lineHeight; } else line = candidate; } if (line) ctx.fillText(line, x, lineY);
+        ctx.shadowColor = 'transparent';
+        canvas.setAttribute('aria-label', `Minecraft welcome preview: ${message}`);
       }
+      previewImage.addEventListener('load', drawPreview); window.addEventListener('resize', drawPreview); if (window.ResizeObserver) new ResizeObserver(drawPreview).observe($('minecraftPreview'));
+      function renderPreview() { drawPreview(); $('previewDot').className = `status-dot ${$('welcomeEnabled').checked ? 'good' : 'warn'}`; $('previewState').textContent = $('welcomeEnabled').checked ? 'Welcome is enabled and ready to preview.' : 'Preview only — enable the message before saving.'; }
       function showSaveBar() { $('saveBar').classList.add('show'); renderPreview(); }
       function hideSaveBar() { $('saveBar').classList.remove('show'); }
       async function load() {
