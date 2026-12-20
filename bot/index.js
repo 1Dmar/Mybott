@@ -47,8 +47,6 @@ async function initBot() {
   const Server = require('./Models/Server');
   const StatusBar = require('./Models/StatusBar');
   const PlayerHistory = require('./Models/PlayerHistory');
-  const Message = require('./Models/Message');
-
   client.db = { Server, StatusBar, PlayerHistory };
 
   // Globals and helpers

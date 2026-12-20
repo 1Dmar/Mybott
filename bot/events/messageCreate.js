@@ -20,7 +20,6 @@ const PluginInstance = require("../Models/PluginInstance");
 const { getForGuild } = require('../utils/entitlementService');
 const { legacyPrefixEnabled } = require('../utils/legacyCommandPolicy');
 const { generateServerStatusImage, WALLPAPERS } = require("./interactionCreate");
-const WelcomeChannel = require("../Models/WelcomeChannel");
 const ApiKey = require('../Models/apiKey');
 const BumpedServer = require('../Models/bumpedServer');
 const BlackList = require("../Models/BlackList");

@@ -1,190 +1,69 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Welcome Messages - ProMcBot</title>
-    <link rel="stylesheet" href="/shared.css">
-    <link href='https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css' rel='stylesheet'>
-    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
-  <!-- ProMcBot SEO and social metadata -->
-  <meta data-promcbot-metadata="1" name="description" content="Welcome for the ProMcBot Discord and Minecraft management dashboard.">
-  <meta name="robots" content="noindex, nofollow">
-  <link rel="canonical" href="https://promcbot.dev/dashboard">
-  <meta property="og:type" content="website">
-  <meta property="og:site_name" content="ProMcBot">
-  <meta property="og:title" content="Welcome — ProMcBot Dashboard">
-  <meta property="og:description" content="Welcome for the ProMcBot Discord and Minecraft management dashboard.">
-  <meta property="og:url" content="https://promcbot.dev/dashboard">
-  <meta property="og:image" content="https://promcbot.dev/dashboard/share-preview.png">
-  <meta property="og:image:secure_url" content="https://promcbot.dev/dashboard/share-preview.png">
-  <meta property="og:image:type" content="image/png">
-  <meta property="og:image:width" content="1983">
-  <meta property="og:image:height" content="793">
-  <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="Welcome — ProMcBot Dashboard">
-  <meta name="twitter:description" content="Welcome for the ProMcBot Discord and Minecraft management dashboard.">
-  <meta name="twitter:image" content="https://promcbot.dev/dashboard/share-preview.png">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Minecraft Welcome — ProMcBot</title>
+  <link rel="stylesheet" href="/shared.css">
+  <link href="https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
   <script src="/dashboard/public-i18n.js"></script>
+  <style>
+    .form-group { margin-bottom: 22px; }
+    .form-label { display:block; margin-bottom:8px; color:var(--text); font-size:14px; font-weight:600; }
+    .form-control { width:100%; box-sizing:border-box; padding:11px 14px; border:1px solid var(--border); border-radius:var(--radius-md); background:var(--surface-2); color:var(--text); font:inherit; }
+    .form-control:focus { outline:none; border-color:var(--primary); box-shadow:0 0 0 3px var(--primary-light); }
+    textarea.form-control { min-height:125px; resize:vertical; }
+    .help { display:block; margin-top:7px; color:var(--text-muted); font-size:12px; line-height:1.5; }
+    .notice { margin-bottom:20px; padding:13px 15px; border:1px solid color-mix(in srgb, var(--primary) 35%, var(--border)); border-radius:12px; background:var(--primary-soft); color:var(--text-secondary); font-size:13px; line-height:1.5; }
+  </style>
 </head>
 <body>
-    <!-- Navbar -->
-    <nav class="navbar">
-        <div class="logo_item">
-            <i class="bx bx-menu" id="sidebarToggle"></i>
-            <span class="logo_name">ProMcBot</span>
-        </div>
-        <div class="navbar_content">
-            <i class='bx bx-sun' id="darkLight"></i>
-            <div class="nav_btn" id="notificationBtn">
-                <i class='bx bx-bell'></i>
-            </div>
-            <div class="user_profile" id="userBtn">
-                <img src="" alt="Profile" class="profile_img" data-user-avatar>
-                <span class="user_name" data-user-name>User</span>
-            </div>
-        </div>
-    </nav>
-
-    <!-- Sidebar -->
-    <nav class="sidebar" id="sidebar">
-        <!-- Sidebar content injected by shared.js -->
-        <div class="sidebar-footer">
-            <button class="collapse-btn"><i class='bx bx-chevron-left'></i> Collapse</button>
-        </div>
-    </nav>
-
-    <!-- Main Content -->
-    <main class="main-content">
-        <!-- Page Header -->
-        <div class="page-breadcrumb">
-            <a href="/myservers">Servers</a> <span class="sep">/</span> <span id="breadServerName">Loading...</span> <span class="sep">/</span> <span>Welcome Messages</span>
-        </div>
-        <div class="page-title-row">
-            <div class="page-title-icon"><i class='bx bx-user-plus'></i></div>
-            <div>
-                <h1 class="page-title">Welcome Messages</h1>
-                <p class="page-subtitle">Greet new members when they join your server.</p>
-            </div>
-        </div>
-
-        <div class="card">
-            <div class="card-header">
-                <div class="card-icon"><i class='bx bx-cog'></i></div>
-                <div>
-                    <div class="card-title">Welcome Settings</div>
-                    <div class="card-subtitle">Configure where and how to greet users.</div>
-                </div>
-            </div>
-            
-            <div class="form-group" style="margin-bottom: 24px;">
-                <label>Enable Welcome Messages</label>
-                <div style="margin-top: 8px;">
-                    <label class="module-switch">
-                        <input type="checkbox" id="welcomeEnabled" onchange="showSaveBar()">
-                        <span class="module-switch-slider"></span>
-                    </label>
-                </div>
-            </div>
-
-            <div class="form-group" style="margin-bottom: 24px;">
-                <label for="welcomeChannel" style="display: block; margin-bottom: 8px; font-weight: 500; font-size: 14px; color: var(--text);">Welcome Channel</label>
-                <select id="welcomeChannel" class="form-select-styled" onchange="showSaveBar()" style="width: 100%; padding: 10px 14px; border-radius: var(--radius-md); border: 1px solid var(--border); background-color: var(--surface-2); color: var(--text); font-family: inherit; font-size: 14px; appearance: none; background-image: url('data:image/svg+xml;utf8,<svg xmlns=\'http://www.w3.org/2000/svg\' width=\'16\' height=\'16\' viewBox=\'0 0 24 24\' fill=\'none\' stroke=\'%236b7280\' stroke-width=\'2\' stroke-linecap=\'round\' stroke-linejoin=\'round\'><path d=\'m6 9 6 6 6-6\'/></svg>'); background-repeat: no-repeat; background-position: right 14px center;">
-                    <option value="">Select a channel...</option>
-                </select>
-            </div>
-
-            <div class="form-group">
-                <label for="welcomeMessage" style="display: block; margin-bottom: 8px; font-weight: 500; font-size: 14px; color: var(--text);">Welcome Message</label>
-                <textarea id="welcomeMessage" rows="4" class="form-select-styled" oninput="showSaveBar()" style="resize: vertical; padding: 12px 14px; border-radius: var(--radius-md); border: 1px solid var(--border); background-color: var(--surface-2); color: var(--text); width: 100%; font-family: inherit; font-size: 14px;" placeholder="Welcome {user} to the server!"></textarea>
-                <small style="color: var(--text-muted); display: block; margin-top: 6px; font-size: 12px;">Variables available: {user}, {server}, {memberCount}</small>
-            </div>
-        </div>
-
-    </main>
-
-    <!-- Save Bar -->
-    <div class="save-bar" id="saveBar">
-        <span class="save-bar-text">You have unsaved changes.</span>
-        <button class="btn btn-primary" onclick="saveSettings()">Save Changes</button>
+  <nav class="navbar flex" aria-label="Top navigation"><button id="sidebarToggle" class="bx bx-menu" type="button" aria-label="Open navigation"></button><div class="navbar_content flex"><button id="darkLight" class="bx bx-sun" type="button" aria-label="Toggle theme"></button><div class="user_profile_nav" id="userBtn" tabindex="0" role="button" aria-expanded="false"><img src="/dashboard/logo.png" alt="Account avatar" data-user-avatar><span data-user-name>User</span><i class="bx bx-chevron-down" aria-hidden="true"></i><div class="dropdown-menu" id="userDropdown"><a href="/dashboard"><i class="bx bx-user"></i> Profile</a><a href="/api/logout" class="logout-link"><i class="bx bx-log-out"></i> Logout</a></div></div></div></nav>
+  <nav class="sidebar" id="sidebar"><div class="sidebar-footer"><button class="collapse-btn"><i class="bx bx-chevron-left"></i> Collapse</button></div></nav>
+  <main class="main-content">
+    <div class="page-breadcrumb"><a href="/myservers">Servers</a><span class="sep">/</span><span id="breadServerName">Loading...</span><span class="sep">/</span><span>Minecraft Welcome</span></div>
+    <div class="page-title-row"><div class="page-title-icon"><i class="bx bx-game"></i></div><div><h1 class="page-title">Minecraft Welcome</h1><p class="page-subtitle">Send a custom message when a player joins your Minecraft server.</p></div></div>
+    <div class="card" style="max-width:760px">
+      <div class="card-header"><div class="card-icon"><i class="bx bx-message-rounded-dots"></i></div><div><h2 class="card-title">Join message</h2><p class="card-subtitle">This message is sent in Minecraft, not in a Discord channel.</p></div></div>
+      <div class="notice"><i class="bx bx-info-circle"></i> The Minecraft plugin must be connected for players to receive this message. A backend problem never blocks a player from joining.</div>
+      <div class="form-group"><label class="form-label" for="welcomeEnabled">Enable Minecraft welcome</label><label class="module-switch"><input type="checkbox" id="welcomeEnabled"><span class="module-switch-slider"></span></label></div>
+      <div class="form-group"><label class="form-label" for="welcomeMessage">Message</label><textarea id="welcomeMessage" class="form-control" placeholder="Welcome {player} to {server}!" maxlength="500"></textarea><small class="help">Available placeholders: <code>{player}</code> for the player name and <code>{server}</code> for your Minecraft server name.</small></div>
     </div>
-
-    <script src="/shared.js"></script>
-    <script>
-        const guildId = window.location.pathname.split('/')[2];
-        let originalSettings = {};
-
-        document.addEventListener('DOMContentLoaded', async () => {
-            document.getElementById('breadServerName').textContent = localStorage.getItem(`guild_name_${guildId}`) || guildId;
-            await loadChannels();
-            await loadData();
-        });
-
-        async function loadChannels() {
-            try {
-                const res = await fetch(`/api/server/${guildId}/channels`);
-                const data = await res.json();
-                const select = document.getElementById('welcomeChannel');
-                
-                if (data.channels) {
-                    data.channels.forEach(ch => {
-                        const opt = document.createElement('option');
-                        opt.value = ch.id;
-                        opt.textContent = '#' + ch.name;
-                        select.appendChild(opt);
-                    });
-                }
-            } catch (err) {
-                console.error('Error loading channels:', err);
-            }
-        }
-
-        async function loadData() {
-            try {
-                const res = await fetch(`/api/server/${guildId}/welcome`);
-                const data = await res.json();
-                if (data.welcome) {
-                    originalSettings = data.welcome;
-                    document.getElementById('welcomeEnabled').checked = !!data.welcome.enabled;
-                    document.getElementById('welcomeChannel').value = data.welcome.channelId || '';
-                    document.getElementById('welcomeMessage').value = data.welcome.message || '';
-                }
-            } catch (err) {
-                console.error(err);
-            }
-        }
-
-        function showSaveBar() {
-            document.getElementById('saveBar').classList.add('show');
-        }
-
-        function hideSaveBar() {
-            document.getElementById('saveBar').classList.remove('show');
-        }
-
-        async function saveSettings() {
-            const enabled = document.getElementById('welcomeEnabled').checked;
-            const channelId = document.getElementById('welcomeChannel').value;
-            const message = document.getElementById('welcomeMessage').value;
-
-            try {
-                const res = await fetch(`/api/server/${guildId}/welcome`, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ enabled, channelId, message })
-                });
-
-                if (res.ok) {
-                    Swal.fire('Saved!', 'Welcome settings have been updated.', 'success');
-                    hideSaveBar();
-                } else {
-                    throw new Error('Save failed');
-                }
-            } catch (err) {
-                console.error(err);
-                Swal.fire('Error', 'Failed to save welcome settings.', 'error');
-            }
-        }
-    </script>
+  </main>
+  <div class="save-bar" id="saveBar"><span class="save-bar-text">You have unsaved changes.</span><button class="btn btn-primary" id="saveButton" type="button">Save Changes</button></div>
+  <script src="/shared.js"></script>
+  <script>
+    const guildId = window.location.pathname.split('/')[2];
+    let original = { enabled:false, message:'' };
+    const $ = id => document.getElementById(id);
+    document.addEventListener('DOMContentLoaded', () => { $('breadServerName').textContent = localStorage.getItem(`guild_name_${guildId}`) || guildId; $('welcomeEnabled').addEventListener('change', showSaveBar); $('welcomeMessage').addEventListener('input', showSaveBar); loadData(); });
+    async function loadData() {
+      try {
+        const response = await fetch(`/api/guilds/${encodeURIComponent(guildId)}/settings`, { credentials:'same-origin' });
+        const data = await response.json();
+        if (!response.ok || !data.settings) throw new Error(data.error || 'settings_unavailable');
+        const welcome = data.settings.minecraftWelcome || {};
+        original = { enabled: welcome.enabled === true, message: welcome.message || '' };
+        $('welcomeEnabled').checked = original.enabled; $('welcomeMessage').value = original.message;
+      } catch (error) { Swal.fire('Unable to load', error.message, 'error'); }
+    }
+    function showSaveBar() { $('saveBar').classList.add('show'); }
+    function hideSaveBar() { $('saveBar').classList.remove('show'); }
+    async function saveSettings() {
+      const button = $('saveButton'); button.disabled = true;
+      try {
+        const current = { enabled:$('welcomeEnabled').checked, message:$('welcomeMessage').value.trim() };
+        const currentResponse = await fetch(`/api/guilds/${encodeURIComponent(guildId)}/settings`, { credentials:'same-origin' });
+        const currentData = await currentResponse.json();
+        if (!currentResponse.ok || !currentData.settings) throw new Error(currentData.error || 'settings_unavailable');
+        const settings = currentData.settings;
+        const response = await fetch(`/api/guilds/${encodeURIComponent(guildId)}/settings`, { method:'POST', credentials:'same-origin', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ prefix:settings.prefix || '!', language:settings.language || 'en', mcIp:settings.mcIp || '', mcPort:settings.mcPort || 25565, nickname:settings.nickname || '', description:settings.description || '', minecraftWelcome:current }) });
+        const data = await response.json(); if (!response.ok) throw new Error(data.error || 'save_failed');
+        original = current; hideSaveBar(); Swal.fire({ icon:'success', title:'Saved', text:'Minecraft welcome settings were updated.', timer:1500, showConfirmButton:false });
+      } catch (error) { Swal.fire('Unable to save', error.message, 'error'); } finally { button.disabled = false; }
+    }
+    $('saveButton').addEventListener('click', saveSettings);
+  </script>
 </body>
 </html>

@@ -223,6 +223,19 @@ app.get('/api/v1/plugin/capabilities', rateLimit({ windowMs: 60 * 1000, max: 120
   } catch (error) { console.error('[plugin capabilities] error:', error.message); res.status(500).json({ success: false, error: 'capabilities_failed' }); }
 });
 
+app.get('/api/v1/minecraft/welcome', rateLimit({ windowMs: 60 * 1000, max: 120 }), requireDatabaseReady, async (req, res) => {
+  try {
+    const auth = await authenticatePluginRequest(req, Buffer.from(''));
+    if (!auth.ok) return res.status(auth.status).json({ success: false, error: auth.error });
+    const [botConfig, serverInfo] = await Promise.all([BotConfig.findOne({ guildId: auth.serverId }).lean(), ServerInfo.findOne({ serverId: auth.serverId }).lean()]);
+    const message = botConfig?.welcome?.minecraftMessage || '';
+    res.json({ success: true, enabled: botConfig?.welcome?.minecraftEnabled === true && Boolean(message), message, server: serverInfo?.serverName || botConfig?.nickname || auth.serverId });
+  } catch (error) {
+    console.error('[plugin welcome] error:', error.message);
+    res.status(500).json({ success: false, error: 'minecraft_welcome_failed' });
+  }
+});
+
 app.post('/api/v1/telemetry/events', rateLimit({ windowMs: 60 * 1000, max: 120 }), requireDatabaseReady, async (req, res) => {
   try {
     const auth = await authenticatePluginRequest(req, req.rawBody || Buffer.from(''));
@@ -412,15 +425,14 @@ function isAuthenticated(req, res, next) {
 }
 
 const DEFAULT_PROFILE_OWNER_ID = '804999528129363998';
-// Admin access is decided only from the authenticated Discord session on the server.
-// The environment override allows ownership rotation without a code change; the supplied owner ID remains the safe default.
-const ADMIN_DISCORD_IDS = new Set([DEFAULT_PROFILE_OWNER_ID, ...String(process.env.ADMIN_DISCORD_IDS || '').split(',').map(value => value.trim()).filter(Boolean)]);
+// This historical ID is used only for public profile seeding. Admin access is
+// granted exclusively by explicit environment configuration or AdminMember.
+const configuredOwnerIds = new Set([String(process.env.OWNER_ID || '').trim(), ...String(process.env.ADMIN_OWNER_IDS || '').split(',').map(value => value.trim()), ...String(process.env.ADMIN_DISCORD_IDS || '').split(',').map(value => value.trim())].filter(Boolean));
 const ADMIN_ROLE_RANK = { editor: 1, admin: 2, owner: 3 };
 async function getAdminRole(req) {
   const id = String(req.user?.id || '');
   if (!id) return null;
-  if (id === DEFAULT_PROFILE_OWNER_ID) return 'owner';
-  if (ADMIN_DISCORD_IDS.has(id)) return 'admin';
+  if (configuredOwnerIds.has(id)) return 'owner';
   if (mongoose.connection.readyState !== 1) return null;
   const member = await AdminMember.findOne({ discordId: id }).lean();
   return member?.role || null;
@@ -981,14 +993,15 @@ app.delete('/api/admin/changelog/:id', isAuthenticated, requireAdminRole, requir
 });
 app.get('/api/admin/members', isAuthenticated, requireAdminRole, requireDatabaseReady, async (req, res) => {
   const members = await AdminMember.find().sort({ createdAt: -1 }).lean();
-  res.json({ success: true, actorRole: req.adminRole, members: [{ discordId: DEFAULT_PROFILE_OWNER_ID, role: 'owner', protected: true }, ...members.map(member => ({ discordId: member.discordId, role: member.role, createdAt: member.createdAt, protected: false }))] });
+  const configuredOwners = [...configuredOwnerIds].map(discordId => ({ discordId, role: 'owner', protected: true }));
+  res.json({ success: true, actorRole: req.adminRole, members: [...configuredOwners, ...members.filter(member => !configuredOwnerIds.has(String(member.discordId))).map(member => ({ discordId: member.discordId, role: member.role, createdAt: member.createdAt, protected: false }))] });
 });
 app.post('/api/admin/members', isAuthenticated, requireAdminRole, requireDatabaseReady, async (req, res) => {
   if (req.adminRole !== 'owner') return res.status(403).json({ success: false, error: 'owner_required', message: 'Only the primary owner can manage team roles.' });
   const discordId = String(req.body?.discordId || '').trim();
   const role = String(req.body?.role || '').toLowerCase();
   if (!/^\d{5,25}$/.test(discordId) || !['admin', 'editor'].includes(role)) return res.status(400).json({ success: false, error: 'invalid_admin_member' });
-  if (discordId === DEFAULT_PROFILE_OWNER_ID) return res.status(409).json({ success: false, error: 'owner_already_exists' });
+  if (configuredOwnerIds.has(discordId)) return res.status(409).json({ success: false, error: 'owner_already_exists' });
   if (ADMIN_ROLE_RANK[req.adminRole] <= ADMIN_ROLE_RANK[role]) return res.status(403).json({ success: false, error: 'role_management_forbidden', message: 'You may only grant a role lower than your own.' });
   try { const member = await AdminMember.create({ discordId, role, createdBy: req.user.id }); res.status(201).json({ success: true, member: { discordId: member.discordId, role: member.role } }); }
   catch (error) { res.status(error?.code === 11000 ? 409 : 400).json({ success: false, error: error?.code === 11000 ? 'admin_member_exists' : 'invalid_admin_member' }); }
@@ -996,7 +1009,7 @@ app.post('/api/admin/members', isAuthenticated, requireAdminRole, requireDatabas
 app.delete('/api/admin/members/:discordId', isAuthenticated, requireAdminRole, requireDatabaseReady, async (req, res) => {
   if (req.adminRole !== 'owner') return res.status(403).json({ success: false, error: 'owner_required', message: 'Only the primary owner can manage team roles.' });
   const discordId = String(req.params.discordId || '');
-  if (discordId === DEFAULT_PROFILE_OWNER_ID) return res.status(403).json({ success: false, error: 'owner_protected' });
+  if (configuredOwnerIds.has(discordId)) return res.status(403).json({ success: false, error: 'owner_protected' });
   const target = await AdminMember.findOne({ discordId }).lean();
   if (!target) return res.status(404).json({ success: false, error: 'admin_member_not_found' });
   if (ADMIN_ROLE_RANK[req.adminRole] <= ADMIN_ROLE_RANK[target.role]) return res.status(403).json({ success: false, error: 'role_management_forbidden', message: 'A role can only be removed by someone higher in the hierarchy.' });
@@ -1281,11 +1294,12 @@ app.get('/api/guilds/:guildId/visual', isAuthenticated, requireGuildAccess, asyn
 
 app.get('/api/guilds/:guildId/settings', isAuthenticated, requireGuildAccess, async (req, res) => {
   try {
-    const [storedSettings, serverInfo] = await Promise.all([
+    const [storedSettings, serverInfo, botConfig] = await Promise.all([
       GuildSettings.findOne({ guildId: req.params.guildId }).lean(),
       ServerInfo.findOne({ serverId: req.params.guildId }).lean(),
+      BotConfig.findOne({ guildId: req.params.guildId }).lean(),
     ]);
-    const settings = { prefix: '!', language: 'en', ...(storedSettings || {}), mcIp: storedSettings?.mcIp || serverInfo?.javaIP || '', mcPort: serverInfo?.javaPort || 25565 };
+    const settings = { prefix: '!', language: 'en', ...(storedSettings || {}), nickname: botConfig?.nickname || '', description: botConfig?.description || '', mcIp: storedSettings?.mcIp || serverInfo?.javaIP || '', mcPort: serverInfo?.javaPort || 25565, minecraftWelcome: { enabled: botConfig?.welcome?.minecraftEnabled === true, message: botConfig?.welcome?.minecraftMessage || '' } };
     res.json({ success: true, settings });
   } catch (e) {
     res.status(500).json({ success: false, error: e.message });
@@ -1297,6 +1311,10 @@ app.post('/api/guilds/:guildId/settings', isAuthenticated, requireGuildEditor, a
     const normalized = normalizeMinecraftSettings(req.body);
     if (!normalized.ok) return res.status(400).json({ success: false, error: normalized.error });
     const { prefix, language, mcIp, mcPort: rawPort } = normalized.settings;
+    const nickname = String(req.body?.nickname || '').trim().slice(0, 80);
+    const description = String(req.body?.description || '').trim().slice(0, 190);
+    const welcomeMessage = String(req.body?.minecraftWelcome?.message || '').trim().slice(0, 500);
+    const minecraftWelcomeEnabled = req.body?.minecraftWelcome?.enabled === true && Boolean(welcomeMessage);
     const serverUpdate = buildServerInfoUpdate({ mcIp, mcPort: rawPort });
     await Promise.all([
       GuildSettings.findOneAndUpdate(
@@ -1309,20 +1327,24 @@ app.post('/api/guilds/:guildId/settings', isAuthenticated, requireGuildEditor, a
         serverUpdate,
         { upsert: true, new: true, setDefaultsOnInsert: true }
       ),
+      BotConfig.findOneAndUpdate(
+        { guildId: req.params.guildId },
+        { $set: { nickname, description, 'welcome.minecraftEnabled': minecraftWelcomeEnabled, 'welcome.minecraftMessage': welcomeMessage } },
+        { upsert: true, new: true, setDefaultsOnInsert: true }
+      ),
     ]);
-    res.json({ success: true, settings: { prefix, language, mcIp, mcPort: rawPort } });
+    res.json({ success: true, settings: { prefix, language, nickname, description, mcIp, mcPort: rawPort, minecraftWelcome: { enabled: minecraftWelcomeEnabled, message: welcomeMessage } } });
   } catch (e) {
     res.status(500).json({ success: false, error: 'settings_save_failed' });
   }
 });
 
-const moduleKeys = ['autoResponder', 'welcomeMessages', 'moderation', 'logs', 'tickets', 'serverStatus'];
+const moduleKeys = ['autoResponder', 'welcomeMessages', 'moderation', 'logs', 'serverStatus'];
 const moduleMeta = {
   autoResponder: { label: 'Auto responder', description: 'Reply to configured phrases.', href: 'configuration' },
-  welcomeMessages: { label: 'Welcome messages', description: 'Greet new members in a chosen channel.', href: 'welcome' },
+  welcomeMessages: { label: 'Minecraft welcome', description: 'Send a message when a player joins Minecraft.', href: 'welcome' },
   moderation: { label: 'Moderation', description: 'Apply the server moderation module.', href: 'moderation', requiredFeature: 'moderation.advanced' },
   logs: { label: 'Audit logging', description: 'Keep administrative activity visible.', href: 'logs' },
-  tickets: { label: 'Support tickets', description: 'Give members a support entry point.', href: 'ticket' },
   serverStatus: { label: 'Server status', description: 'Show Minecraft health and status signals.', href: 'intelligence' },
 };
 
@@ -1827,7 +1849,7 @@ app.get('/smart-actions', isAuthenticated, (req, res) => res.sendFile(path.join(
 app.get('/premium', isAuthenticated, (req, res) => res.redirect(302, '/myservers'));
 
 // Dynamic Server Pages
-const serverPages = ['overview', 'settings', 'moderation', 'roles', 'logs', 'modules', 'welcome', 'premium', 'configuration', 'ticket', 'intelligence', 'actions', 'smart-actions', 'network-roles'];
+const serverPages = ['overview', 'settings', 'moderation', 'roles', 'logs', 'modules', 'welcome', 'premium', 'configuration', 'intelligence', 'actions', 'smart-actions', 'network-roles'];
 serverPages.forEach(page => {
   const serveServerPage = (req, res) => {
     const filePath = path.join(dashDir, 'pages', `${page}.html`);

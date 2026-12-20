@@ -16,7 +16,6 @@ $pages = @(
     "premium.html",
     "roles.html",
     "settings.html",
-    "ticket.html",
     "users.html"
 )
 

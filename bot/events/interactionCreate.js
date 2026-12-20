@@ -674,7 +674,6 @@ const interactionCreateEvent = {
                 }
             } else if (interaction.isModalSubmit() && interaction.customId === 'apiModal') {
                 await interaction.deferReply({ ephemeral: true });
-                const apiToken = interaction.fields.getTextInputValue('apiToken') || null;
                 const apiPortStr = interaction.fields.getTextInputValue('apiPort');
                 const apiPort = apiPortStr ? parseInt(apiPortStr) : null;
 
@@ -688,8 +687,6 @@ const interactionCreateEvent = {
                     });
                 }
 
-                // Add API info to serverData
-                serverData.apiToken = apiToken;
                 serverData.apiPort = apiPort;
 
                 const imageBuffer = await generateServerStatusImage(serverData, wallpaper, interaction, false);
@@ -718,7 +715,7 @@ const interactionCreateEvent = {
                 const statusText = isOnlineActual ? "Online" : "Offline";
 
                 await interaction.editReply({
-                    content: `${EMOJIS.INFORMATION} Server status image ready!\n${statusEmoji} **Status:** ${statusText}\n${EMOJIS.LINK} **IP:** \`${serverIP}\`${apiToken ? '\n🔑 **API Token:** Saved' : ''}`,
+                    content: `${EMOJIS.INFORMATION} Server status image ready!\n${statusEmoji} **Status:** ${statusText}\n${EMOJIS.LINK} **IP:** \`${serverIP}\``,
                     files: [attachment],
                     components: [buttonRow],
                     ephemeral: true
@@ -814,20 +811,12 @@ const interactionCreateEvent = {
                         });
                     }
 
-                    // Ask for API Token and Port
+                    // Keep only the legacy port field for image compatibility; authentication is handled by the modern plugin credential.
                     const apiModal = new ModalBuilder()
                         .setCustomId('apiModal')
                         .setTitle("API Configuration");
 
                     apiModal.addComponents(
-                        new ActionRowBuilder().addComponents(
-                            new TextInputBuilder()
-                                .setCustomId('apiToken')
-                                .setLabel('API token (optional)')
-                                .setPlaceholder('Enter your API token if available')
-                                .setStyle(TextInputStyle.Short)
-                                .setRequired(false)
-                        ),
                         new ActionRowBuilder().addComponents(
                             new TextInputBuilder()
                                 .setCustomId('apiPort')
@@ -910,7 +899,6 @@ const interactionCreateEvent = {
                         const finalData = {
                             ...serverData,
                             wallpaper: wallpaper || WALLPAPERS[0],
-                            apiToken: serverData.apiToken,
                             apiPort: serverData.apiPort
                         };
 

@@ -26,9 +26,10 @@
   }
 
   async function checkAuth() {
-    const publicPaths = ['/', '/loading-auth', '/privacy', '/privacy-policy', '/terms-of-service', '/auth/discord', '/partners', '/partner-apply', '/changelog', '/plugin', '/demo', '/stats', '/docs'];
+    const publicPaths = ['/', '/loading-auth', '/privacy', '/privacy-policy', '/terms-of-service', '/auth/discord', '/partners', '/partner-apply', '/changelog', '/plugin', '/demo', '/stats'];
     const isPublicProfile = /^\/(?:u|profile|user)\/[^/]+$/.test(window.location.pathname);
-    const isPublicPage = publicPaths.includes(window.location.pathname) || isPublicProfile;
+    const isDocsPage = window.location.pathname === '/docs' || window.location.pathname.startsWith('/docs/');
+    const isPublicPage = publicPaths.includes(window.location.pathname) || isDocsPage || isPublicProfile;
     try {
       const res = await fetch('/callback/check/userData');
       const data = await res.json();

@@ -8,7 +8,6 @@ const Mentions = require('../Models/Mentions');
 const Log = require('../Models/Log');
 const StatusBar = require('../Models/StatusBar');
 const UpdateStatus = require('../Models/UpdateStatus');
-const WelcomeChannel = require('../Models/WelcomeChannel');
 const apiKey = require('../Models/apiKey');
 const bumpedServer = require('../Models/bumpedServer');
 
@@ -44,7 +43,6 @@ module.exports = {
                     { model: Log, query: { serverId: guild.id } },
                     { model: StatusBar, query: { serverId: guild.id } },
                     { model: UpdateStatus, query: { guildId: guild.id } },
-                    { model: WelcomeChannel, query: { guildId: guild.id } },
                     { model: apiKey, query: { guildId: guild.id } },
                     { model: bumpedServer, query: { guildId: guild.id } }
                 ];

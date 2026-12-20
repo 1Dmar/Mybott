@@ -72,7 +72,6 @@ def get_sidebar_html(page_name):
         ('/logs', 'bx bx-notepad', 'Logs'),
         ('/auto-responder', 'bx bx-bot', 'Auto Responder'),
         ('/configuration', 'bx bx-slider-alt', 'Configuration'),
-        ('/ticket', 'bx bx-support', 'Tickets')
     ]
     for href, icon, text in server_links:
         active_cls = ' active' if page_name == href.strip('/') else ''

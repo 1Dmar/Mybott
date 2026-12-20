@@ -187,13 +187,18 @@
 
         async function loadData() {
             try {
-                const response = await fetch(`/api/server/${guildId}/config`);
+                const response = await fetch(`/api/guilds/${encodeURIComponent(guildId)}/settings`, { credentials: 'same-origin' });
                 const data = await response.json();
 
-                if (data.success && data.config) {
+                if (data.success && data.settings) {
                     originalConfig = {
-                        nickname: data.config.nickname || '',
-                        description: data.config.description || ''
+                        prefix: data.settings.prefix || '!',
+                        language: data.settings.language || 'en',
+                        mcIp: data.settings.mcIp || '',
+                        mcPort: data.settings.mcPort || 25565,
+                        nickname: data.settings.nickname || '',
+                        description: data.settings.description || '',
+                        minecraftWelcome: data.settings.minecraftWelcome || { enabled: false, message: '' }
                     };
 
                     document.getElementById('botNickname').value = originalConfig.nickname;
@@ -225,12 +230,20 @@
             const description = document.getElementById('serverDescription').value;
 
             try {
-                const response = await fetch(`/api/server/${guildId}/config`, {
+            const response = await fetch(`/api/guilds/${encodeURIComponent(guildId)}/settings`, {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json'
                     },
-                    body: JSON.stringify({ nickname, description })
+                    body: JSON.stringify({
+                        prefix: originalConfig.prefix || '!',
+                        language: originalConfig.language || 'en',
+                        mcIp: originalConfig.mcIp || '',
+                        mcPort: originalConfig.mcPort || 25565,
+                        nickname,
+                        description,
+                        minecraftWelcome: originalConfig.minecraftWelcome || { enabled: false, message: '' }
+                    })
                 });
 
                 const data = await response.json();

@@ -12,22 +12,7 @@ router.get('/', (req, res) => {
   res.json({ success: true, message: 'ProMcBot API is active.', endpoints: { status: 'GET /bot/status', player: 'GET /bot/player/:ign', intelligence: 'GET /bot/intelligence', command: 'POST /bot/command' } });
 });
 
-router.use(async (req, res, next) => {
-  const authHeader = String(req.headers.authorization || '');
-  if (!authHeader.startsWith('Bearer ')) return res.status(401).json({ success: false, error: 'bearer_token_required' });
-  const bearerToken = authHeader.slice(7);
-  try {
-    const serverConfig = await ServerInfo.findOne({ apiToken: { $in: [bearerToken, `Bearer ${bearerToken}`] } }).lean();
-    if (!serverConfig) return res.status(403).json({ success: false, error: 'server_token_not_registered' });
-    const entitlement = await getForGuild(serverConfig.serverId);
-    req.serverConfig = serverConfig;
-    req.entitlement = entitlement;
-    next();
-  } catch (error) {
-    console.error('[bot api auth] error:', error.message);
-    res.status(500).json({ success: false, error: 'authorization_failed' });
-  }
-});
+router.use((req, res) => res.status(410).json({ success: false, error: 'legacy_api_retired', message: 'The legacy bearer-token API has been retired. Provision the modern Minecraft plugin credential and use /api/v1 endpoints.' }));
 
 router.get('/status', async (req, res) => {
   const [instance, latest] = await Promise.all([

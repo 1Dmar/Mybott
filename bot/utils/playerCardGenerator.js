@@ -90,63 +90,7 @@ async function getPlayerData(ign, serverConfig = null) {
             // تجاهل الخطأ، إذا فشل يعني الحساب غالباً مكركة
         }
 
-        // إذا كان السيرفر يحتوي على إعدادات الـ API (Token + Port)
-        if (serverConfig && serverConfig.apiToken) {
-            const serverIP = serverConfig.javaIP || serverConfig.bedrockIP;
-            const apiPort = Number(serverConfig.apiPort || 8080);
-            const protocol = "http";
-
-            if (!Number.isInteger(apiPort) || apiPort < 1 || apiPort > 65535 || !(await isPublicCustomApiHost(serverIP))) {
-                data.endpointOffline = true;
-                return data;
-            }
-            
-            try {
-                // التأكد من وجود كلمة Bearer قبل التوكن لأن Postman يضيفها تلقائياً
-                const authHeader = serverConfig.apiToken.startsWith('Bearer ') 
-                    ? serverConfig.apiToken 
-                    : `Bearer ${serverConfig.apiToken}`;
-
-                // جلب معلومات اللاعب من Lobby السيرفر
-                const normalizedServerIP = normalizeMinecraftAddress(serverIP);
-                const response = await axios.get(`${protocol}://${normalizedServerIP}:${apiPort}/player/${encodeURIComponent(ign)}`, {
-                    headers: {
-                        'Authorization': authHeader,
-                        'X-Premium-Key': serverConfig.premiumKey || ''
-                    },
-                    timeout: 5000,
-                    maxRedirects: 0,
-                    validateStatus: status => status >= 200 && status < 300
-                });
-
-                if (response.data && response.data.success) {
-                    const serverData = response.data;
-                    data.customApi = true;
-                    data.isOnline = serverData.isOnline;
-                    data.isBanned = serverData.isBanned;
-                    data.firstPlayed = serverData.firstPlayed || 0;
-                    data.lastPlayed = serverData.lastPlayed || 0;
-                    data.endpointData = serverData;
-                    
-                    // فحص ما إذا كان اللاعب لم يدخل السيرفر من قبل
-                    if (data.firstPlayed === 0 && data.lastPlayed === 0) {
-                        data.neverJoinedServer = true;
-                    }
-                    
-                    if (!data.uuid && serverData.uuid) {
-                        data.uuid = serverData.uuid;
-                    }
-                } else if (response.data && !response.data.success) {
-                    // اللاعب غير موجود في قاعدة البيانات
-                    data.customApi = true;
-                    data.notFound = true;
-                }
-            } catch (apiError) {
-                console.warn(`Custom API failed for ${ign}:`, apiError.message);
-                data.endpointOffline = true;
-            }
-        }
-
+        // The former custom bearer-token endpoint is retired; player cards use telemetry/profile evidence.
         return data;
     } catch (error) {
         console.error('Error fetching player data:', error.message);

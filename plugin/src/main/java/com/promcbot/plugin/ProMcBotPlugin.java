@@ -28,6 +28,8 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 public final class ProMcBotPlugin extends JavaPlugin implements Listener, CommandExecutor {
     private final Map<UUID, Instant> sessions = new ConcurrentHashMap<UUID, Instant>();
@@ -43,6 +45,10 @@ public final class ProMcBotPlugin extends JavaPlugin implements Listener, Comman
     private volatile boolean entitlementAvailable;
     private volatile long lastSpoolWarningAt;
     private volatile int lastKnownSpoolCount;
+    private volatile long welcomeLoadedAt;
+    private volatile boolean minecraftWelcomeEnabled;
+    private volatile String minecraftWelcomeMessage = "";
+    private volatile String minecraftServerName = "";
 
     @Override
     public void onEnable() {
@@ -146,6 +152,41 @@ public final class ProMcBotPlugin extends JavaPlugin implements Listener, Comman
         sessions.put(player.getUniqueId(), Instant.now());
         enqueue("player_join", data("uuid", player.getUniqueId().toString(), "username", player.getName()));
         publishOnlineCount(Bukkit.getOnlinePlayers().size());
+        sendMinecraftWelcome(player);
+    }
+
+    private void sendMinecraftWelcome(final Player player) {
+        if (backend == null) return;
+        long now = System.currentTimeMillis();
+        if (now - welcomeLoadedAt < 60_000L) {
+            deliverWelcome(player);
+            return;
+        }
+        backend.fetchWelcome().thenAccept(response -> {
+            if (response == null || response.isEmpty()) return;
+            minecraftWelcomeEnabled = jsonBoolean(response, "enabled");
+            minecraftWelcomeMessage = jsonString(response, "message");
+            minecraftServerName = jsonString(response, "server");
+            welcomeLoadedAt = System.currentTimeMillis();
+            deliverWelcome(player);
+        });
+    }
+
+    private void deliverWelcome(final Player player) {
+        if (!minecraftWelcomeEnabled || minecraftWelcomeMessage.isEmpty() || !player.isOnline()) return;
+        final String message = minecraftWelcomeMessage.replace("{player}", player.getName()).replace("{server}", minecraftServerName.isEmpty() ? getConfig().getString("backend.server-name", "Minecraft server") : minecraftServerName);
+        Bukkit.getScheduler().runTask(this, () -> { if (player.isOnline()) player.sendMessage(message); });
+    }
+
+    private static boolean jsonBoolean(String json, String key) {
+        Matcher matcher = Pattern.compile("\\\"" + Pattern.quote(key) + "\\\"\\s*:\\s*(true|false)").matcher(json);
+        return matcher.find() && "true".equals(matcher.group(1));
+    }
+
+    private static String jsonString(String json, String key) {
+        Matcher matcher = Pattern.compile("\\\"" + Pattern.quote(key) + "\\\"\\s*:\\s*\\\"((?:\\\\.|[^\\\"])*)\\\"").matcher(json);
+        if (!matcher.find()) return "";
+        return matcher.group(1).replace("\\\\", "\\").replace("\\\"", "\"").replace("\\n", "\n").replace("\\r", "\r");
     }
 
     @EventHandler

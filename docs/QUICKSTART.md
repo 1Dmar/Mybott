@@ -29,7 +29,7 @@ mvn clean test package
 
 `Server overview` يجمع الحالة من Discord runtime وPluginInstance وTelemetryEvent وentitlement وGuildSettings في عقد Overview واحد. لذلك لا يعرض رقمًا غير موجود؛ إذا لم يصل heartbeat أو telemetry فستظهر `Not connected` أو `Not measured` بدل رقم وهمي.
 
-`Modules` يقرأ إعدادات البوت من `BotConfig`. يمكنك تشغيل أو إيقاف Auto responder وWelcome messages وModeration وAudit logging وTickets وServer status من هناك. أما `Minecraft plugin` فليس toggle؛ هو اتصال حقيقي ويظل `Not connected` حتى يسجل plugin heartbeat.
+`Modules` يقرأ إعدادات البوت من `BotConfig`. يمكنك تشغيل أو إيقاف Auto responder وWelcome messages وModeration وAudit logging وServer status من هناك. أما `Minecraft plugin` فليس toggle؛ هو اتصال حقيقي ويظل `Not connected` حتى يسجل plugin heartbeat.
 
 `Audit` يقرأ من `/api/guilds/:guildId/audit` ويعرض سجلات `AuditLog` الفعلية. إذا كانت القائمة فارغة فهذا يعني أنه لم يسجل نشاط بعد، وليس أن الصفحة فشلت.
 

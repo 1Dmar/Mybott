@@ -34,6 +34,7 @@ public final class BackendClient {
     private volatile boolean online;
     private volatile int lastStatusCode;
     private volatile String lastError = "never contacted";
+    private volatile String lastResponse = "";
 
     public BackendClient(String baseUrl, String serverId, String instanceId, String accessToken,
                          String signingSecret, String protocolVersion, TelemetryQueue queue) {
@@ -84,6 +85,10 @@ public final class BackendClient {
         return sendAsync("/api/v1/plugin/capabilities", "GET", "");
     }
 
+    public CompletableFuture<String> fetchWelcome() {
+        return sendAsync("/api/v1/minecraft/welcome", "GET", "").thenApply(ok -> ok ? lastResponse : "");
+    }
+
     public CompletableFuture<Boolean> sendHeartbeat(int onlinePlayers) {
         Map<String, Object> data = new HashMap<String, Object>();
         data.put("onlinePlayers", onlinePlayers);
@@ -132,6 +137,7 @@ public final class BackendClient {
                 int status = connection.getResponseCode();
                 InputStream stream = status >= 400 ? connection.getErrorStream() : connection.getInputStream();
                 String response = stream == null ? "" : readResponse(stream);
+                lastResponse = response;
                 lastStatusCode = status;
                 boolean ok = status >= 200 && status < 300;
                 online = ok;
