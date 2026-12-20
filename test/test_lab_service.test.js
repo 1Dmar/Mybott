@@ -62,4 +62,6 @@ test('Minecraft Welcome is private to the joining player and Live Chat filters t
   assert.doesNotMatch(plugin, /Bukkit\.broadcastMessage\(.*message/);
   assert.match(page, /const visible=player\?liveLog\.filter\(x=>x\.username===player\):liveLog/);
   assert.match(page, /SERVER · '\+x\.username/);
+  assert.match(page, /const wasNearBottom=box\.scrollHeight-box\.scrollTop-box\.clientHeight<24/);
+  assert.match(page, /if\(wasNearBottom\)box\.scrollTop=box\.scrollHeight/);
 });
