@@ -1,69 +1,116 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Minecraft Welcome — ProMcBot</title>
-  <link rel="stylesheet" href="/shared.css">
   <link href="https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="/shared.css">
   <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
   <script src="/dashboard/public-i18n.js"></script>
   <style>
-    .form-group { margin-bottom: 22px; }
-    .form-label { display:block; margin-bottom:8px; color:var(--text); font-size:14px; font-weight:600; }
-    .form-control { width:100%; box-sizing:border-box; padding:11px 14px; border:1px solid var(--border); border-radius:var(--radius-md); background:var(--surface-2); color:var(--text); font:inherit; }
-    .form-control:focus { outline:none; border-color:var(--primary); box-shadow:0 0 0 3px var(--primary-light); }
-    textarea.form-control { min-height:125px; resize:vertical; }
-    .help { display:block; margin-top:7px; color:var(--text-muted); font-size:12px; line-height:1.5; }
-    .notice { margin-bottom:20px; padding:13px 15px; border:1px solid color-mix(in srgb, var(--primary) 35%, var(--border)); border-radius:12px; background:var(--primary-soft); color:var(--text-secondary); font-size:13px; line-height:1.5; }
+    .welcome-page { max-width: 1180px; }
+    .welcome-header { display:flex; align-items:flex-end; justify-content:space-between; gap:18px; margin-bottom:18px; }
+    .welcome-header h1 { margin:0 0 6px; font-size:clamp(26px, 4vw, 38px); letter-spacing:-.04em; }
+    .welcome-header p { max-width:640px; margin:0; color:var(--text-muted); }
+    .welcome-layout { display:grid; grid-template-columns:minmax(0, .86fr) minmax(0, 1.14fr); gap:16px; align-items:start; }
+    .welcome-card, .preview-card { min-width:0; padding:20px; background:var(--surface); border:1px solid var(--border); border-radius:20px; box-shadow:var(--shadow-sm); }
+    .card-heading { display:flex; align-items:flex-start; gap:12px; margin-bottom:18px; }
+    .card-heading-icon { display:grid; flex:0 0 40px; place-items:center; width:40px; height:40px; border-radius:12px; background:var(--primary-soft); color:var(--primary); font-size:21px; }
+    .card-heading h2 { margin:0 0 4px; font-size:18px; }
+    .card-heading p { margin:0; color:var(--text-muted); font-size:12px; line-height:1.45; }
+    .notice { display:flex; gap:9px; margin:0 0 20px; padding:12px 13px; border:1px solid color-mix(in srgb,var(--primary) 32%,var(--border)); border-radius:12px; background:var(--primary-soft); color:var(--text-secondary); font-size:12px; line-height:1.5; }
+    .notice i { flex:0 0 auto; color:var(--primary); font-size:18px; }
+    .form-group { margin-bottom:20px; }
+    .form-label { display:block; margin-bottom:7px; color:var(--text-secondary); font-size:12px; font-weight:750; }
+    .form-control { width:100%; box-sizing:border-box; padding:11px 13px; border:1px solid var(--border); border-radius:11px; background:var(--surface-2); color:var(--text); font:inherit; }
+    textarea.form-control { min-height:126px; resize:vertical; line-height:1.55; }
+    .form-control:focus { outline:none; border-color:var(--primary); box-shadow:0 0 0 3px var(--primary-soft); }
+    .help { display:block; margin-top:7px; color:var(--text-muted); font-size:11px; line-height:1.5; }
+    .help code { padding:2px 5px; border-radius:5px; background:var(--surface-2); color:var(--primary); font-size:10px; }
+    .toggle-row { display:flex; align-items:center; justify-content:space-between; gap:14px; padding:12px; border:1px solid var(--border); border-radius:12px; background:var(--surface-2); }
+    .toggle-row strong, .toggle-row small { display:block; }
+    .toggle-row strong { font-size:12px; }
+    .toggle-row small { margin-top:3px; color:var(--text-muted); font-size:10px; }
+    .preview-toolbar { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:14px; }
+    .preview-toolbar h2 { margin:0; font-size:18px; }
+    .preview-toolbar span { color:var(--text-muted); font-size:11px; }
+    .minecraft-preview { position:relative; min-height:410px; overflow:hidden; border:1px solid rgba(255,255,255,.12); border-radius:16px; background:radial-gradient(circle at 20% 20%,rgba(62,103,72,.42),transparent 31%),linear-gradient(135deg,#18252b,#273d30 48%,#111820); background-position:center; background-size:cover; isolation:isolate; }
+    .minecraft-preview::before { position:absolute; inset:0; z-index:-1; background:linear-gradient(180deg,rgba(0,0,0,.06),rgba(0,0,0,.56)); content:''; }
+    .mc-skyline { position:absolute; right:0; bottom:0; left:0; height:35%; opacity:.34; background:linear-gradient(135deg,transparent 0 15%,#11191c 15% 22%,transparent 22% 34%,#101719 34% 42%,transparent 42% 57%,#0b1215 57% 69%,transparent 69%); }
+    .mc-topbar { display:flex; align-items:center; justify-content:space-between; padding:14px 15px; color:rgba(255,255,255,.78); font-size:10px; letter-spacing:.04em; text-transform:uppercase; }
+    .mc-server-pill { display:inline-flex; align-items:center; gap:6px; padding:5px 8px; border:1px solid rgba(255,255,255,.17); border-radius:7px; background:rgba(0,0,0,.24); }
+    .mc-server-pill i { color:#70e19a; font-size:13px; }
+    .mc-crosshair { position:absolute; top:48%; left:50%; width:18px; height:18px; transform:translate(-50%,-50%); opacity:.38; }
+    .mc-crosshair::before, .mc-crosshair::after { position:absolute; background:#fff; content:''; }
+    .mc-crosshair::before { top:8px; right:0; left:0; height:1px; }.mc-crosshair::after { top:0; bottom:0; left:8px; width:1px; }
+    .mc-chat { position:absolute; right:16px; bottom:56px; left:16px; padding:13px 14px; border:1px solid rgba(255,255,255,.13); border-radius:10px; background:rgba(8,12,16,.68); box-shadow:0 14px 35px rgba(0,0,0,.28); backdrop-filter:blur(8px); }
+    .mc-chat-label { margin-bottom:8px; color:rgba(255,255,255,.4); font-size:9px; font-weight:800; letter-spacing:.1em; text-transform:uppercase; }
+    .mc-chat-line { min-height:24px; color:#f5f7f8; font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:clamp(12px,1.5vw,15px); line-height:1.55; text-shadow:1px 1px 0 #000; overflow-wrap:anywhere; }
+    .mc-chat-line .player-name { color:#72e6a1; }.mc-chat-line .message-text { color:#fff; }
+    .mc-hud { position:absolute; right:16px; bottom:15px; left:16px; display:flex; align-items:center; justify-content:space-between; gap:10px; color:rgba(255,255,255,.74); font-size:9px; }
+    .mc-hearts { color:#f76d7c; letter-spacing:2px; }.mc-slots { display:flex; gap:3px; }.mc-slot { width:18px; height:18px; border:1px solid rgba(255,255,255,.4); background:rgba(0,0,0,.35); }.mc-slot.active { border-color:#fff; box-shadow:0 0 0 1px rgba(255,255,255,.5); }
+    .preview-background { margin-top:12px; }
+    .preview-background label { display:block; margin-bottom:6px; color:var(--text-secondary); font-size:11px; font-weight:700; }
+    .preview-background input { padding:9px 11px; font-size:12px; }
+    .preview-background small { display:block; margin-top:5px; color:var(--text-muted); font-size:10px; }
+    .preview-status { display:flex; align-items:center; gap:6px; margin-top:13px; color:var(--text-muted); font-size:11px; }
+    @media (max-width:900px) { .welcome-layout { grid-template-columns:1fr; } .preview-card { order:-1; } }
+    @media (max-width:520px) { .welcome-card, .preview-card { padding:15px; border-radius:16px; } .welcome-header { display:block; } .welcome-header .button-secondary { margin-top:14px; width:100%; } .minecraft-preview { min-height:350px; } }
   </style>
 </head>
-<body>
-  <nav class="navbar flex" aria-label="Top navigation"><button id="sidebarToggle" class="bx bx-menu" type="button" aria-label="Open navigation"></button><div class="navbar_content flex"><button id="darkLight" class="bx bx-sun" type="button" aria-label="Toggle theme"></button><div class="user_profile_nav" id="userBtn" tabindex="0" role="button" aria-expanded="false"><img src="/dashboard/logo.png" alt="Account avatar" data-user-avatar><span data-user-name>User</span><i class="bx bx-chevron-down" aria-hidden="true"></i><div class="dropdown-menu" id="userDropdown"><a href="/dashboard"><i class="bx bx-user"></i> Profile</a><a href="/api/logout" class="logout-link"><i class="bx bx-log-out"></i> Logout</a></div></div></div></nav>
-  <nav class="sidebar" id="sidebar"><div class="sidebar-footer"><button class="collapse-btn"><i class="bx bx-chevron-left"></i> Collapse</button></div></nav>
-  <main class="main-content">
-    <div class="page-breadcrumb"><a href="/myservers">Servers</a><span class="sep">/</span><span id="breadServerName">Loading...</span><span class="sep">/</span><span>Minecraft Welcome</span></div>
-    <div class="page-title-row"><div class="page-title-icon"><i class="bx bx-game"></i></div><div><h1 class="page-title">Minecraft Welcome</h1><p class="page-subtitle">Send a custom message when a player joins your Minecraft server.</p></div></div>
-    <div class="card" style="max-width:760px">
-      <div class="card-header"><div class="card-icon"><i class="bx bx-message-rounded-dots"></i></div><div><h2 class="card-title">Join message</h2><p class="card-subtitle">This message is sent in Minecraft, not in a Discord channel.</p></div></div>
-      <div class="notice"><i class="bx bx-info-circle"></i> The Minecraft plugin must be connected for players to receive this message. A backend problem never blocks a player from joining.</div>
-      <div class="form-group"><label class="form-label" for="welcomeEnabled">Enable Minecraft welcome</label><label class="module-switch"><input type="checkbox" id="welcomeEnabled"><span class="module-switch-slider"></span></label></div>
-      <div class="form-group"><label class="form-label" for="welcomeMessage">Message</label><textarea id="welcomeMessage" class="form-control" placeholder="Welcome {player} to {server}!" maxlength="500"></textarea><small class="help">Available placeholders: <code>{player}</code> for the player name and <code>{server}</code> for your Minecraft server name.</small></div>
+<body class="dark">
+  <nav class="navbar"><div class="logo_item"><i class="bx bx-menu" id="sidebarToggle" aria-label="Open navigation"></i><img src="/dashboard/logo.png" alt="ProMcBot"><span class="brand-name">ProMcBot</span></div><div class="navbar_content"><div id="darkLight" role="button" tabindex="0" aria-label="Toggle theme"><i class="bx bx-sun"></i></div><div class="user_profile_nav" id="userBtn"><img src="" alt="Account" data-user-avatar><span data-user-name>User</span><i class="bx bx-chevron-down"></i><div class="dropdown-menu" id="userDropdown"><a href="/dashboard">Account home</a><a href="/myservers">My servers</a><a href="/api/logout">Logout</a></div></div></div></nav>
+  <nav class="sidebar close" id="sidebar"><div class="logo_items flex"><span class="nav_image"><img src="/dashboard/logo.png" alt="ProMcBot"></span><span class="logo_name">ProMcBot</span><i class="bx bx-x" id="sidebar-close" aria-label="Close navigation"></i></div><div class="menu_container"><div class="menu_content"></div><div class="sidebar-footer"><div class="sidebar_profile flex"><span class="nav_image"><img src="" alt="Account" data-user-avatar></span><div class="data_text"><span class="name" data-user-name>User</span><span class="email" data-user-id>ID</span></div></div></div></div></nav>
+  <main class="main-content"><section class="welcome-page">
+    <header class="welcome-header"><div><div class="eyebrow">Server experience</div><h1>Minecraft Welcome</h1><p>Design the first message a player sees when joining your Minecraft server.</p></div><a href="/myservers" class="button-secondary"><i class="bx bx-left-arrow-alt"></i> My servers</a></header>
+    <div class="welcome-layout">
+      <section class="welcome-card">
+        <div class="card-heading"><span class="card-heading-icon"><i class="bx bx-message-rounded-dots"></i></span><div><h2>Join message</h2><p>This message is delivered in Minecraft chat, not in a Discord channel.</p></div></div>
+        <div class="notice"><i class="bx bx-info-circle"></i><span>The plugin must be connected for players to receive the message. A backend problem never blocks a player from joining.</span></div>
+        <div class="form-group"><div class="toggle-row"><div><strong>Enable Minecraft welcome</strong><small>Show this message on every player join.</small></div><label class="module-switch"><input type="checkbox" id="welcomeEnabled"><span class="module-switch-slider"></span></label></div></div>
+        <div class="form-group"><label class="form-label" for="welcomeMessage">Message</label><textarea id="welcomeMessage" class="form-control" placeholder="Welcome {player} to {server}!" maxlength="500"></textarea><small class="help">Available placeholders: <code>{player}</code> for the player name and <code>{server}</code> for the Minecraft server name.</small></div>
+        <div class="preview-status"><span id="previewDot" class="status-dot good"></span><span id="previewState">Preview updates as you type.</span></div>
+      </section>
+      <section class="preview-card">
+        <div class="preview-toolbar"><div><h2>Live preview</h2><span>How the new player will see it</span></div><i class="bx bx-show" style="color:var(--primary);font-size:22px"></i></div>
+        <div class="minecraft-preview" id="minecraftPreview"><div class="mc-skyline"></div><div class="mc-topbar"><span class="mc-server-pill"><i class="bx bx-radio-circle-marked"></i><span id="previewServer">Minecraft server</span></span><span>Survival · 12 players</span></div><div class="mc-crosshair"></div><div class="mc-chat"><div class="mc-chat-label">Chat</div><div class="mc-chat-line"><span class="player-name" id="previewPlayer">NewPlayer</span><span> » </span><span class="message-text" id="previewMessage">Welcome NewPlayer to Minecraft server!</span></div></div><div class="mc-hud"><span class="mc-hearts">♥ ♥ ♥ ♥ ♥ ♥ ♥ ♥ ♥ ♥</span><span class="mc-slots"><i class="mc-slot active"></i><i class="mc-slot"></i><i class="mc-slot"></i><i class="mc-slot"></i><i class="mc-slot"></i></span><span>Level 12</span></div></div>
+        <div class="preview-background"><label for="previewBackground">Preview background URL <span style="color:var(--text-muted);font-weight:400">(optional)</span></label><input id="previewBackground" class="form-control" type="url" placeholder="https://your-image-url.example/minecraft.jpg"><small>Only changes this browser preview. The image is not sent to the server.</small></div>
+      </section>
     </div>
-  </main>
-  <div class="save-bar" id="saveBar"><span class="save-bar-text">You have unsaved changes.</span><button class="btn btn-primary" id="saveButton" type="button">Save Changes</button></div>
+  </section></main>
+  <div class="save-bar" id="saveBar"><span class="save-bar-text">You have unsaved changes.</span><button class="button-primary" id="saveButton" type="button"><i class="bx bx-save"></i> Save welcome</button></div>
   <script src="/shared.js"></script>
   <script>
-    const guildId = window.location.pathname.split('/')[2];
-    let original = { enabled:false, message:'' };
-    const $ = id => document.getElementById(id);
-    document.addEventListener('DOMContentLoaded', () => { $('breadServerName').textContent = localStorage.getItem(`guild_name_${guildId}`) || guildId; $('welcomeEnabled').addEventListener('change', showSaveBar); $('welcomeMessage').addEventListener('input', showSaveBar); loadData(); });
-    async function loadData() {
-      try {
-        const response = await fetch(`/api/guilds/${encodeURIComponent(guildId)}/settings`, { credentials:'same-origin' });
-        const data = await response.json();
-        if (!response.ok || !data.settings) throw new Error(data.error || 'settings_unavailable');
-        const welcome = data.settings.minecraftWelcome || {};
-        original = { enabled: welcome.enabled === true, message: welcome.message || '' };
-        $('welcomeEnabled').checked = original.enabled; $('welcomeMessage').value = original.message;
-      } catch (error) { Swal.fire('Unable to load', error.message, 'error'); }
-    }
-    function showSaveBar() { $('saveBar').classList.add('show'); }
-    function hideSaveBar() { $('saveBar').classList.remove('show'); }
-    async function saveSettings() {
-      const button = $('saveButton'); button.disabled = true;
-      try {
-        const current = { enabled:$('welcomeEnabled').checked, message:$('welcomeMessage').value.trim() };
-        const currentResponse = await fetch(`/api/guilds/${encodeURIComponent(guildId)}/settings`, { credentials:'same-origin' });
-        const currentData = await currentResponse.json();
-        if (!currentResponse.ok || !currentData.settings) throw new Error(currentData.error || 'settings_unavailable');
-        const settings = currentData.settings;
-        const response = await fetch(`/api/guilds/${encodeURIComponent(guildId)}/settings`, { method:'POST', credentials:'same-origin', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ prefix:settings.prefix || '!', language:settings.language || 'en', mcIp:settings.mcIp || '', mcPort:settings.mcPort || 25565, nickname:settings.nickname || '', description:settings.description || '', minecraftWelcome:current }) });
-        const data = await response.json(); if (!response.ok) throw new Error(data.error || 'save_failed');
-        original = current; hideSaveBar(); Swal.fire({ icon:'success', title:'Saved', text:'Minecraft welcome settings were updated.', timer:1500, showConfirmButton:false });
-      } catch (error) { Swal.fire('Unable to save', error.message, 'error'); } finally { button.disabled = false; }
-    }
-    $('saveButton').addEventListener('click', saveSettings);
+    (() => {
+      const match = window.location.pathname.match(/\/myservers\/([^/]+)/); const guildId = match?.[1]; const $ = id => document.getElementById(id);
+      let loadedSettings = {}; let original = { enabled:false, message:'' }; const samplePlayer = 'NewPlayer';
+      const storageKey = `pmcbot_welcome_preview_${guildId}`;
+      function renderPreview() {
+        const template = $('welcomeMessage').value || 'Welcome {player} to {server}!'; const server = loadedSettings.serverName || localStorage.getItem(`guild_name_${guildId}`) || 'Minecraft server';
+        $('previewServer').textContent = server; $('previewMessage').textContent = template.replaceAll('{player}', samplePlayer).replaceAll('{server}', server);
+        $('previewDot').className = `status-dot ${$('welcomeEnabled').checked ? 'good' : 'warn'}`; $('previewState').textContent = $('welcomeEnabled').checked ? 'Welcome is enabled and ready to preview.' : 'Preview only — enable the message before saving.';
+      }
+      function showSaveBar() { $('saveBar').classList.add('show'); renderPreview(); }
+      function hideSaveBar() { $('saveBar').classList.remove('show'); }
+      async function load() {
+        try {
+          const response = await fetch(`/api/guilds/${encodeURIComponent(guildId)}/settings`, { credentials:'same-origin' }); const data = await response.json(); if (!response.ok || !data.settings) throw new Error(data.error || 'Settings unavailable');
+          loadedSettings = data.settings; const welcome = data.settings.minecraftWelcome || {}; original = { enabled:welcome.enabled === true, message:welcome.message || '' }; $('welcomeEnabled').checked = original.enabled; $('welcomeMessage').value = original.message;
+          const storedPreview = localStorage.getItem(storageKey); if (storedPreview) $('previewBackground').value = storedPreview; applyBackground(); renderPreview();
+        } catch (error) { window.showToast(error.message, 'error'); }
+      }
+      function applyBackground() { const value = $('previewBackground').value.trim(); $('minecraftPreview').style.backgroundImage = value ? `linear-gradient(180deg,rgba(0,0,0,.08),rgba(0,0,0,.56)),url(${JSON.stringify(value)})` : ''; if (value) localStorage.setItem(storageKey, value); else localStorage.removeItem(storageKey); }
+      async function save() {
+        const button = $('saveButton'); button.disabled = true;
+        try {
+          const current = { enabled:$('welcomeEnabled').checked, message:$('welcomeMessage').value.trim() }; if (current.enabled && !current.message) throw new Error('Add a message before enabling Minecraft welcome.');
+          const response = await fetch(`/api/guilds/${encodeURIComponent(guildId)}/settings`, { method:'POST', credentials:'same-origin', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ prefix:loadedSettings.prefix || '!', language:loadedSettings.language || 'en', mcIp:loadedSettings.mcIp || '', mcPort:loadedSettings.mcPort || 25565, nickname:loadedSettings.nickname || '', description:loadedSettings.description || '', minecraftWelcome:current }) });
+          const data = await response.json(); if (!response.ok) throw new Error(data.error || 'Save failed'); original = current; loadedSettings.minecraftWelcome = current; hideSaveBar(); window.showToast('Minecraft welcome settings saved.'); renderPreview();
+        } catch (error) { window.showToast(error.message, 'error'); } finally { button.disabled = false; }
+      }
+      $('welcomeEnabled').addEventListener('change', showSaveBar); $('welcomeMessage').addEventListener('input', showSaveBar); $('previewBackground').addEventListener('input', applyBackground); $('saveButton').addEventListener('click', save); load();
+    })();
   </script>
 </body>
 </html>
