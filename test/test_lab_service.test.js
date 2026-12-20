@@ -56,3 +56,10 @@ test('Minecraft Welcome maps legacy sound names without linking removed enum con
   assert.doesNotMatch(plugin, /ENTITY_EXPERIENCE_ORB_PICKUP/);
   assert.match(plugin, /player\.playSound\(player\.getLocation\(\), sound,/);
 });
+
+test('Minecraft Welcome is private to the joining player and Live Chat filters that perspective', () => {
+  assert.match(plugin, /player\.sendMessage\(ChatColor\.translateAlternateColorCodes\('&', message\)\)/);
+  assert.doesNotMatch(plugin, /Bukkit\.broadcastMessage\(.*message/);
+  assert.match(page, /const visible=player\?liveLog\.filter\(x=>x\.username===player\):liveLog/);
+  assert.match(page, /SERVER · '\+x\.username/);
+});
