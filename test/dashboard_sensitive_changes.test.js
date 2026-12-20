@@ -40,3 +40,12 @@ test('shared shell provides avatar dropdown and scrollable visual sidebar', () =
   assert.match(css, /\.menu_content \{ flex: 1 1 auto; min-height: 0; overflow-y: auto/);
   assert.match(css, /\.sidebar-footer \{ flex: 0 0 auto/);
 });
+
+test('new sidebar badge belongs to Minecraft Welcome only', () => {
+  const selectedServerSidebar = shared.slice(shared.indexOf('if (gId) {'), shared.indexOf('} else {', shared.indexOf('if (gId) {')));
+  assert.match(selectedServerSidebar, /tr\('Minecraft Welcome'\).*navTag\('NEW'\)/);
+  assert.doesNotMatch(selectedServerSidebar, /tr\('Action Center'\).*navTag\('NEW'\)/);
+  assert.doesNotMatch(selectedServerSidebar, /tr\('Smart Actions'\).*navTag\('NEW'\)/);
+  const publicSidebar = shared.slice(shared.indexOf("href=\"/smart-actions\""));
+  assert.doesNotMatch(publicSidebar, /Smart Actions[^\n]*navTag\('NEW'\)/);
+});
