@@ -6,6 +6,7 @@ const path = require('node:path');
 
 const service = fs.readFileSync(path.join(__dirname, '..', 'bot', 'utils', 'testLabService.js'), 'utf8');
 const page = fs.readFileSync(path.join(__dirname, '..', 'dash', 'dashboard', 'pages', 'admin-test-lab.html'), 'utf8');
+const plugin = fs.readFileSync(path.join(__dirname, '..', 'plugin', 'src', 'main', 'java', 'com', 'promcbot', 'plugin', 'ProMcBotPlugin.java'), 'utf8');
 
 test('Test Lab staggers bot handshakes to protect the Minecraft server tick loop', () => {
   assert.match(service, /BOT_CONNECT_STAGGER_MS\s*=\s*2000/);
@@ -39,4 +40,17 @@ test('Test Lab chat API validates the selected player and exposes the live log',
   assert.match(dashboard, /selected_test_player_not_in_session/);
   assert.match(dashboard, /requireAdminRole/);
   assert.match(dashboard, /chatLog: \(session\.chatLog \|\| \[\]\)\.slice\(-200\)/);
+});
+
+test('Test Lab keeps one live chat panel and preserves the selected player during polling', () => {
+  assert.equal((page.match(/<section class="card live-card">/g) || []).length, 1);
+  assert.equal((page.match(/id="livePlayer"/g) || []).length, 1);
+  assert.match(page, /const previous=player\.value/);
+  assert.match(page, /player\.value=online\.some\(x=>x\.username===previous\)\?previous:''/);
+});
+
+test('Minecraft Welcome maps legacy sound names without linking removed enum constants', () => {
+  assert.doesNotMatch(plugin, /Sound\.ORB_PICKUP/);
+  assert.match(plugin, /case "ORB_PICKUP": return "ENTITY_EXPERIENCE_ORB_PICKUP"/);
+  assert.match(plugin, /player\.playSound\(player\.getLocation\(\), sound,/);
 });

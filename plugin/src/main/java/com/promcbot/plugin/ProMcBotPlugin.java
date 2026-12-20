@@ -6,7 +6,6 @@ import com.promcbot.plugin.telemetry.TelemetryQueue;
 import com.promcbot.plugin.telemetry.TelemetrySpool;
 import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
-import org.bukkit.Sound;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandExecutor;
 import org.bukkit.command.CommandSender;
@@ -202,10 +201,24 @@ public final class ProMcBotPlugin extends JavaPlugin implements Listener, Comman
     }
 
     private void playWelcomeSound(Player player) {
+        String sound = normalizeWelcomeSound(minecraftWelcomeSound);
         try {
-            player.playSound(player.getLocation(), Sound.valueOf(minecraftWelcomeSound), 1.0f, 1.0f);
-        } catch (IllegalArgumentException ignored) {
-            player.playSound(player.getLocation(), Sound.ORB_PICKUP, 1.0f, 1.0f);
+            player.playSound(player.getLocation(), sound, 1.0f, 1.0f);
+        } catch (RuntimeException ignored) {
+            player.playSound(player.getLocation(), "ENTITY_EXPERIENCE_ORB_PICKUP", 1.0f, 1.0f);
+        }
+    }
+
+    private static String normalizeWelcomeSound(String value) {
+        if (value == null || value.trim().isEmpty()) return "ENTITY_EXPERIENCE_ORB_PICKUP";
+        String sound = value.trim().toUpperCase();
+        switch (sound) {
+            case "ORB_PICKUP": return "ENTITY_EXPERIENCE_ORB_PICKUP";
+            case "LEVEL_UP": return "ENTITY_PLAYER_LEVELUP";
+            case "NOTE_PLING": return "BLOCK_NOTE_BLOCK_PLING";
+            case "VILLAGER_YES": return "ENTITY_VILLAGER_YES";
+            case "ANVIL_LAND": return "BLOCK_ANVIL_LAND";
+            default: return sound;
         }
     }
 
