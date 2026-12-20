@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Minecraft Welcome — ProMcBot</title>
   <link href="https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/shared.css">
   <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
   <script src="/dashboard/public-i18n.js"></script>
@@ -35,15 +36,13 @@
     .preview-toolbar { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:14px; }
     .preview-toolbar h2 { margin:0; font-size:18px; }
     .preview-toolbar span { color:var(--text-muted); font-size:11px; }
-    .minecraft-preview { position:relative; min-height:410px; overflow:hidden; border:1px solid rgba(255,255,255,.18); border-radius:16px; background-image:linear-gradient(180deg,rgba(0,0,0,.08),rgba(0,0,0,.46)),url('/dashboard/assets/minecraft-welcome-preview.jpg'); background-position:center; background-size:cover; isolation:isolate; }
-    .minecraft-preview::before { position:absolute; inset:0; z-index:-1; background:rgba(4,8,12,.12); content:''; }
-    .mc-chat { position:absolute; right:22px; bottom:24px; left:22px; padding:15px 16px; border:1px solid rgba(255,255,255,.18); border-radius:10px; background:rgba(8,12,16,.69); box-shadow:0 14px 35px rgba(0,0,0,.32); backdrop-filter:blur(7px); }
-    .mc-chat-label { margin-bottom:8px; color:rgba(255,255,255,.4); font-size:9px; font-weight:800; letter-spacing:.1em; text-transform:uppercase; }
-    .mc-chat-line { min-height:24px; color:#f5f7f8; font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:clamp(12px,1.5vw,15px); line-height:1.55; text-shadow:1px 1px 0 #000; overflow-wrap:anywhere; }
-    .mc-chat-line .player-name { color:#72e6a1; text-decoration:underline; text-underline-offset:3px; }.mc-chat-line .message-text { color:#fff; }
+    .minecraft-preview { position:relative; aspect-ratio:16/9; overflow:hidden; border:1px solid rgba(255,255,255,.18); border-radius:16px; background:url('/dashboard/assets/minecraft-welcome-preview.jpg') center/100% 100% no-repeat; }
+    .mc-chat { position:absolute; right:auto; bottom:17%; left:3.2%; max-width:88%; padding:0; background:transparent; }
+    .mc-chat-line { min-height:0; color:#fff; font-family:'Press Start 2P',monospace; font-size:clamp(8px,1.05vw,13px); line-height:1.7; text-shadow:2px 2px 0 #000,-1px -1px 0 rgba(0,0,0,.5); overflow-wrap:anywhere; }
+    .mc-chat-line .player-name { color:#55ff55; text-decoration:underline; text-underline-offset:2px; }.mc-chat-line .message-text { color:#fff; }
     .preview-status { display:flex; align-items:center; gap:6px; margin-top:13px; color:var(--text-muted); font-size:11px; }
     @media (max-width:900px) { .welcome-layout { grid-template-columns:1fr; } .preview-card { order:-1; } }
-    @media (max-width:520px) { .welcome-card, .preview-card { padding:15px; border-radius:16px; } .welcome-header { display:block; } .welcome-header .button-secondary { margin-top:14px; width:100%; } .minecraft-preview { min-height:350px; } }
+    @media (max-width:520px) { .welcome-card, .preview-card { padding:15px; border-radius:16px; } .welcome-header { display:block; } .welcome-header .button-secondary { margin-top:14px; width:100%; } .mc-chat { bottom:17%; left:3%; max-width:92%; } .mc-chat-line { font-size:clamp(6px,1.7vw,9px); } }
   </style>
 </head>
 <body class="dark">
