@@ -52,6 +52,15 @@ function describeBotError(error, username) {
   return technical || 'minecraft_bot_connection_failed';
 }
 
+async function appendChat(sessionId, username, direction, message) {
+  const cleanMessage = cleanText(message, 500);
+  if (!cleanMessage) return;
+  await TestLabSession.updateOne(
+    { _id: sessionId },
+    { $push: { chatLog: { $each: [{ username, direction, message: cleanMessage, createdAt: new Date() }], $slice: -200 } } },
+  );
+}
+
 async function touchTestPlugin(session, onlinePlayers = 0, status = 'online') {
   await PluginInstance.findOneAndUpdate(
     { serverId: session.serverId, instanceId: session.instanceId },
@@ -101,6 +110,7 @@ function createBotRunner(session) {
       const bot = mineflayer.createBot({ host: session.host, port: session.port, username, auth: 'offline', version: false, hideErrors: true });
       bots.set(username, bot);
       bot.once('spawn', async () => { await updateBot(session._id, username, { status: 'online', joinedAt: new Date(), lastError: null }); await emitCount(); });
+      bot.on('messagestr', message => { void appendChat(session._id, username, 'server', message); });
       bot.on('end', async () => { await updateBot(session._id, username, { status: 'offline', leftAt: new Date() }); await emitCount(); });
       bot.on('error', async error => {
         const message = describeBotError(error, username);
@@ -120,7 +130,18 @@ function createBotRunner(session) {
   scheduleInterval(sendScriptLine, session.chatIntervalSeconds * 1000);
   schedule(sendScriptLine, 3000);
   schedule(() => stop('completed'), session.durationMinutes * 60 * 1000);
-  return { stop };
+  return {
+    stop,
+    sendChat: async (username, message) => {
+      if (stopped) throw new Error('test_lab_session_not_running');
+      const bot = bots.get(username);
+      if (!bot?.player) throw new Error('selected_test_player_not_online');
+      const cleanMessage = cleanText(message, 240);
+      if (!cleanMessage) throw new Error('chat_message_required');
+      bot.chat(cleanMessage);
+      await appendChat(session._id, username, 'outgoing', cleanMessage);
+    },
+  };
 }
 
 async function startSession(session) {
@@ -141,4 +162,10 @@ async function stopSession(id) {
 
 function activeSession(id) { return activeRunners.get(String(id)) || null; }
 
-module.exports = { normalizeConfig, startSession, stopSession, activeSession, touchTestPlugin };
+async function sendChat(id, username, message) {
+  const runner = activeSession(id);
+  if (!runner?.sendChat) throw new Error('test_lab_session_not_running');
+  return runner.sendChat(username, message);
+}
+
+module.exports = { normalizeConfig, startSession, stopSession, activeSession, sendChat, touchTestPlugin };

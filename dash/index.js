@@ -47,7 +47,7 @@ const Notification = require('../bot/Models/Notification');
 const SecurityEvent = require('../bot/Models/SecurityEvent');
 const AuditLog = require('../bot/Models/AuditLog');
 const TestLabSession = require('../bot/Models/TestLabSession');
-const { normalizeConfig, startSession, stopSession, touchTestPlugin } = require('../bot/utils/testLabService');
+const { normalizeConfig, startSession, stopSession, sendChat, touchTestPlugin } = require('../bot/utils/testLabService');
 const PlayerIdentity = require('../bot/Models/PlayerIdentity');
 const PlayerLinkClaim = require('../bot/Models/PlayerLinkClaim');
 const PlayerAccount = require('../bot/Models/PlayerAccount');
@@ -855,7 +855,7 @@ app.get('/api/changelog', async (req, res) => {
 });
 function testLabPublicSession(session) {
   const value = session.toObject ? session.toObject() : session;
-  return { ...value, bots: (value.bots || []).map(bot => ({ username: bot.username, status: bot.status, joinedAt: bot.joinedAt, leftAt: bot.leftAt, lastError: bot.lastError })) };
+  return { ...value, bots: (value.bots || []).map(bot => ({ username: bot.username, status: bot.status, joinedAt: bot.joinedAt, leftAt: bot.leftAt, lastError: bot.lastError })), chatLog: (value.chatLog || []).slice(-200) };
 }
 const TEST_SIGNAL_TYPES = new Set(['heartbeat', 'player_count', 'player_join', 'player_leave']);
 app.get('/api/admin/test-lab/sessions', isAuthenticated, requireAdminRole, requireDatabaseReady, async (req, res) => {
@@ -893,6 +893,25 @@ app.post('/api/admin/test-lab/sessions/:id/signal', isAuthenticated, requireAdmi
   await touchTestPlugin(session, onlinePlayers, 'online');
   const automation = await runEnabledRules(global.__botClient).catch(error => [{ status: 'failed', reason: error.message }]);
   res.json({ success: true, type, emittedAt: now.toISOString(), automation: automation.filter(item => String(item.ruleId || '').length) });
+});
+app.get('/api/admin/test-lab/sessions/:id/chat', isAuthenticated, requireAdminRole, requireDatabaseReady, async (req, res) => {
+  const session = await TestLabSession.findById(req.params.id).select('status bots chatLog').lean();
+  if (!session) return res.status(404).json({ success: false, error: 'test_lab_session_not_found' });
+  res.json({ success: true, status: session.status, bots: (session.bots || []).map(bot => ({ username: bot.username, status: bot.status })), chatLog: (session.chatLog || []).slice(-200) });
+});
+app.post('/api/admin/test-lab/sessions/:id/chat', isAuthenticated, requireAdminRole, requireDatabaseReady, async (req, res) => {
+  try {
+    const session = await TestLabSession.findById(req.params.id).select('status bots').lean();
+    if (!session) return res.status(404).json({ success: false, error: 'test_lab_session_not_found' });
+    if (!['starting', 'running'].includes(session.status)) return res.status(409).json({ success: false, error: 'test_lab_session_not_running' });
+    const username = String(req.body?.username || '').replace(/[^A-Za-z0-9_]/g, '').slice(0, 16);
+    const message = String(req.body?.message || '').replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, 240);
+    if (!username || !message) return res.status(400).json({ success: false, error: 'chat_player_and_message_required' });
+    const bot = (session.bots || []).find(item => item.username === username);
+    if (!bot) return res.status(400).json({ success: false, error: 'selected_test_player_not_in_session' });
+    await sendChat(session._id, username, message);
+    res.json({ success: true, username, message });
+  } catch (error) { res.status(400).json({ success: false, error: error.message || 'test_lab_chat_failed' }); }
 });
 app.post('/api/email/send', isAuthenticated, requireAdminRole, emailSendLimiter, async (req, res) => {
   try {

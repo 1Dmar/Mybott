@@ -8,6 +8,13 @@ const botSchema = new mongoose.Schema({
   lastError: { type: String, default: null, maxlength: 500 },
 }, { _id: false });
 
+const chatEntrySchema = new mongoose.Schema({
+  username: { type: String, required: true, maxlength: 16 },
+  direction: { type: String, enum: ['outgoing', 'server'], required: true },
+  message: { type: String, required: true, maxlength: 500 },
+  createdAt: { type: Date, default: Date.now },
+}, { _id: false });
+
 const testLabSessionSchema = new mongoose.Schema({
   serverId: { type: String, required: true, index: true, maxlength: 64 },
   host: { type: String, required: true, maxlength: 255 },
@@ -23,6 +30,7 @@ const testLabSessionSchema = new mongoose.Schema({
   botsConnected: { type: Number, default: 0 },
   instanceId: { type: String, required: true, unique: true },
   bots: { type: [botSchema], default: [] },
+  chatLog: { type: [chatEntrySchema], default: [] },
   lastError: { type: String, default: null, maxlength: 1000 },
   createdBy: { type: String, required: true, index: true },
 }, { timestamps: true });

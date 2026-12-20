@@ -19,3 +19,24 @@ test('Test Lab explains that invalid sessions require offline mode', () => {
   assert.match(page, /offline-mode test clients/);
   assert.match(page, /production online-mode servers are not supported/);
 });
+
+test('Test Lab captures server chat and sends commands as one selected player', () => {
+  assert.match(service, /chatLog/);
+  assert.match(service, /bot\.on\('messagestr'/);
+  assert.match(service, /sendChat: async \(username, message\)/);
+  assert.match(service, /'server'/);
+  assert.match(service, /'outgoing'/);
+  assert.match(page, /id="livePlayer"/);
+  assert.match(page, /id="sendChat"/);
+  assert.match(page, /\/verify password/);
+  assert.match(page, /setInterval\(refreshChat,\s*1000\)/);
+});
+
+test('Test Lab chat API validates the selected player and exposes the live log', () => {
+  const dashboard = fs.readFileSync(path.join(__dirname, '..', 'dash', 'index.js'), 'utf8');
+  assert.match(dashboard, /app\.get\('\/api\/admin\/test-lab\/sessions\/:id\/chat'/);
+  assert.match(dashboard, /app\.post\('\/api\/admin\/test-lab\/sessions\/:id\/chat'/);
+  assert.match(dashboard, /selected_test_player_not_in_session/);
+  assert.match(dashboard, /requireAdminRole/);
+  assert.match(dashboard, /chatLog: \(session\.chatLog \|\| \[\]\)\.slice\(-200\)/);
+});
