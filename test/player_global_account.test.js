@@ -69,10 +69,15 @@ test('achievements use measured telemetry rather than hard-coded fake progress',
   assert.match(script, /stats\.joins/);
   assert.match(script, /stats\.sessionSeconds/);
   assert.match(achievementModule, /observedEvents/);
-  assert.match(achievementScript, /window\.PlayerAchievements\.calculate\(stats, linkedServers\)/);
+  assert.match(achievementScript, /api\('\/api\/player\/servers'\)/);
+  assert.match(achievementScript, /window\.PlayerAchievements\.calculate\(stats, linkedServerCount, \{ scope:/);
   assert.match(page, /id="achievementPreview"/);
   assert.match(page, /href="\/player\/achievements"/);
   assert.match(achievementPage, /id="achievementPageGrid"/);
+  assert.match(achievementPage, /id="achievementServerSelect"/);
+  assert.match(achievementPage, /id="achievementPercent"/);
+  assert.match(achievementPage, /bx bxs-trophy achievement-hero-trophy/);
+  assert.match(achievementPage, /Total Achievements/);
   assert.match(achievementPage, /data-achievement-filter="unlocked"/);
   assert.match(achievementPage, /\/dashboard\/pages\/player-achievements\.js/);
   assert.match(shared, /currentPath === '\/player\/achievements' \? 'active'/);

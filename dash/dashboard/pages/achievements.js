@@ -9,15 +9,36 @@
     return data;
   };
 
+  let allStats = {};
+  let servers = [];
   let achievements = [];
   let currentFilter = 'all';
+
+  function populateServerSelector() {
+    const select = $('achievementServerSelect');
+    const previous = select.value || 'all';
+    select.replaceChildren();
+    const allOption = document.createElement('option');
+    allOption.value = 'all';
+    allOption.textContent = 'All linked servers';
+    select.appendChild(allOption);
+    servers.forEach(server => {
+      const option = document.createElement('option');
+      option.value = String(server.id);
+      option.textContent = String(server.name || 'Minecraft server');
+      select.appendChild(option);
+    });
+    select.value = servers.some(server => String(server.id) === previous) ? previous : 'all';
+  }
 
   function render() {
     const query = $('achievementSearch').value.trim().toLocaleLowerCase();
     const visible = achievements.filter(item => {
       if (currentFilter === 'unlocked' && !item.unlocked) return false;
-      if (currentFilter === 'progress' && item.unlocked) return false;
-      const haystack = `${item.title} ${item.description} ${item.category}`.toLocaleLowerCase();
+      if (currentFilter === 'progress' && (item.unlocked || item.current <= 0)) return false;
+      if (currentFilter === 'locked' && (item.unlocked || item.current > 0)) return false;
+      const state = item.unlocked ? 'unlocked' : item.current > 0 ? 'in progress' : 'locked';
+      const haystack = `${item.title} ${item.description} ${item.category} ${item.rarity} ${state}`.toLocaleLowerCase();
       return !query || haystack.includes(query);
     });
     if (!visible.length) {
@@ -27,12 +48,42 @@
     $('achievementPageGrid').innerHTML = visible.map(item => window.PlayerAchievements.renderCard(item)).join('');
   }
 
+  function renderSelection() {
+    const selectedId = $('achievementServerSelect').value || 'all';
+    const selectedServer = selectedId === 'all' ? null : servers.find(server => String(server.id) === selectedId);
+    const stats = selectedServer?.stats || allStats;
+    const linkedServerCount = selectedServer ? 1 : Number(allStats.servers ?? servers.length) || 0;
+    achievements = window.PlayerAchievements.calculate(stats, linkedServerCount, { scope: selectedServer ? 'server' : 'all' });
+
+    const unlocked = achievements.filter(item => item.unlocked).length;
+    const total = achievements.length;
+    const percent = total ? Math.round(unlocked / total * 100) : 0;
+    $('achievementPercent').textContent = `${percent}%`;
+    $('achievementUnlocked').textContent = String(unlocked);
+    $('achievementTotal').textContent = String(total);
+    $('achievementCollectionCount').textContent = `${unlocked} / ${total} unlocked`;
+    $('achievementPlayTime').textContent = window.PlayerAchievements.formatDuration(stats.sessionSeconds);
+    const progress = $('achievementTotalProgress');
+    progress.style.width = `${percent}%`;
+    progress.parentElement.setAttribute('aria-valuenow', String(percent));
+
+    if (selectedServer) {
+      $('achievementCollectionSummary').textContent = `Showing milestones earned on ${selectedServer.name || 'this server'} only.`;
+      $('achievementDataNote').textContent = `${selectedServer.name || 'Selected server'} · Using recorded server telemetry`;
+    } else {
+      $('achievementCollectionSummary').textContent = 'Showing milestones across your linked Minecraft servers.';
+      $('achievementDataNote').textContent = servers.length ? 'Updated from recorded server telemetry' : 'Link a server to start recording achievements';
+    }
+    render();
+  }
+
   function showError(message) {
     $('achievementPageGrid').innerHTML = '<div class="player-empty danger achievement-page-empty"><i class="bx bx-error-circle" aria-hidden="true"></i>Achievement data could not be loaded.</div>';
     $('achievementNotice').hidden = false;
     $('achievementNotice').classList.add('danger');
     $('achievementNotice').textContent = message || 'Try again later.';
     $('achievementDataNote').textContent = 'Player progress unavailable';
+    $('achievementPercent').textContent = '—%';
     $('achievementUnlocked').textContent = '—';
     $('achievementTotal').textContent = '—';
     $('achievementPlayTime').textContent = '—';
@@ -41,21 +92,13 @@
 
   async function load() {
     try {
-      const data = await api('/api/player/account');
-      const stats = data.globalStats || {};
-      const linkedServers = Number(stats.servers ?? (data.links || []).length) || 0;
-      achievements = window.PlayerAchievements.calculate(stats, linkedServers);
-      const unlocked = achievements.filter(item => item.unlocked).length;
-      $('achievementUnlocked').textContent = `${unlocked} / ${achievements.length}`;
-      $('achievementTotal').textContent = String(achievements.length);
-      $('achievementPlayTime').textContent = window.PlayerAchievements.formatDuration(stats.sessionSeconds);
-      $('achievementCollectionCount').textContent = `${unlocked} unlocked`;
-      $('achievementCollectionSummary').textContent = `${linkedServers.toLocaleString()} linked ${linkedServers === 1 ? 'world' : 'worlds'} · Progress is calculated from recorded activity.`;
-      $('achievementDataNote').textContent = Number(stats.observedEvents || 0) > 0 ? 'Updated from recorded server telemetry' : 'Connect a server to start recording progress';
-      $('achievementNotice').hidden = false;
+      const [accountData, serverData] = await Promise.all([api('/api/player/account'), api('/api/player/servers')]);
+      allStats = accountData.globalStats || {};
+      servers = (serverData.servers || []).filter(server => server && server.id !== undefined && server.id !== null);
+      populateServerSelector();
+      $('achievementNotice').hidden = true;
       $('achievementNotice').classList.remove('danger');
-      $('achievementNotice').textContent = 'Progress is based on confirmed player sessions, measured play time, linked servers and telemetry events.';
-      render();
+      renderSelection();
     } catch (error) {
       showError(error.message);
     }
@@ -73,5 +116,6 @@
     });
   });
   $('achievementSearch').addEventListener('input', render);
+  $('achievementServerSelect').addEventListener('change', renderSelection);
   load();
 })();

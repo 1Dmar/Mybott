@@ -48,53 +48,55 @@
   </nav>
 
   <main class="main-content player-main achievements-main">
-    <section class="profile-section player-cover" aria-labelledby="discordAchievementName">
-      <div class="profile-banner player-banner" role="img" aria-label="Fantasy Minecraft landscape banner">
-        <span class="banner-mark"><i class="bx bxs-trophy" aria-hidden="true"></i> ACHIEVEMENT HALL</span>
+    <section class="achievement-hero" aria-labelledby="achievementsPageTitle">
+      <div class="achievement-hero-copy">
+        <span class="achievement-hero-kicker"><i class="bx bx-cube-alt" aria-hidden="true"></i> YOUR MINECRAFT JOURNEY</span>
+        <h1 id="achievementsPageTitle">Achievements</h1>
+        <p>Every milestone tells a story. Keep exploring, playing, and building your legacy.</p>
+        <a class="achievement-back-link" href="/player"><i class="bx bx-arrow-back" aria-hidden="true"></i> Player Center</a>
       </div>
-      <div class="player-profile-header">
-        <img class="player-discord-avatar" src="/dashboard/logo.png" alt="Discord account avatar" data-user-avatar>
-        <div class="player-account-info">
-          <h1 id="discordAchievementName"><span data-user-name>Player</span><span class="badge-premium">ACHIEVEMENTS</span></h1>
-          <p>Personal milestones <span aria-hidden="true">·</span> Based on measured server telemetry</p>
-        </div>
-        <div class="player-header-actions">
-          <a class="primary-link" href="/player"><i class="bx bx-arrow-back" aria-hidden="true"></i> Back to Player Center</a>
-        </div>
+      <div class="achievement-hero-art" aria-hidden="true">
+        <span class="achievement-trophy-halo"></span>
+        <i class="bx bxs-trophy achievement-hero-trophy"></i>
+        <span class="achievement-pixel achievement-pixel-one"></span>
+        <span class="achievement-pixel achievement-pixel-two"></span>
+        <span class="achievement-pixel achievement-pixel-three"></span>
       </div>
+      <article class="achievement-total-card" aria-label="Total achievements completion">
+        <div class="achievement-total-heading"><span class="achievement-total-icon"><i class="bx bx-medal" aria-hidden="true"></i></span><span>Total Achievements</span></div>
+        <strong class="achievement-percent" id="achievementPercent">—%</strong>
+        <div class="achievement-total-track" role="progressbar" aria-label="Achievement completion" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="achievementTotalProgress"></i></div>
+        <p><b id="achievementUnlocked">—</b> unlocked <span>of</span> <b id="achievementTotal">—</b></p>
+      </article>
     </section>
 
-    <section class="player-intro" aria-labelledby="achievementsPageTitle">
-      <div>
-        <div class="player-eyebrow"><i class="bx bxs-trophy" aria-hidden="true"></i> Your journey</div>
-        <h2 id="achievementsPageTitle">Achievements</h2>
-        <p>Track each milestone as your connected worlds report real player activity.</p>
-      </div>
-      <span class="mini-note" id="achievementDataNote" aria-live="polite">Loading your player progress…</span>
-    </section>
-
-    <section class="achievement-overview" aria-label="Achievement progress overview">
-      <article class="achievement-overview-card"><span class="achievement-overview-icon"><i class="bx bxs-trophy" aria-hidden="true"></i></span><div><small>Unlocked</small><strong id="achievementUnlocked">—</strong></div></article>
-      <article class="achievement-overview-card"><span class="achievement-overview-icon"><i class="bx bx-list-check" aria-hidden="true"></i></span><div><small>Total milestones</small><strong id="achievementTotal">—</strong></div></article>
-      <article class="achievement-overview-card"><span class="achievement-overview-icon"><i class="bx bx-time-five" aria-hidden="true"></i></span><div><small>Measured play time</small><strong id="achievementPlayTime">—</strong></div></article>
+    <section class="achievement-context-row" aria-label="Achievement server and play time">
+      <label class="achievement-server-control" for="achievementServerSelect">
+        <span class="achievement-server-icon"><i class="bx bx-server" aria-hidden="true"></i></span>
+        <span class="achievement-server-copy"><small>SERVER</small><select id="achievementServerSelect" aria-label="Select a server"><option value="all">All linked servers</option></select></span>
+        <i class="bx bx-chevron-down achievement-select-chevron" aria-hidden="true"></i>
+      </label>
+      <div class="achievement-scope-note" aria-live="polite"><span class="achievement-live-dot"></span><span id="achievementDataNote">Loading your recorded progress…</span></div>
+      <div class="achievement-playtime-card"><span class="achievement-playtime-icon"><i class="bx bx-time-five" aria-hidden="true"></i></span><span><small>MEASURED PLAY TIME</small><strong id="achievementPlayTime">—</strong></span></div>
     </section>
 
     <section class="player-card achievement-catalog" aria-labelledby="catalogTitle">
-      <div class="player-card-heading">
-        <div><h3 id="catalogTitle"><i class="bx bx-layer" aria-hidden="true"></i> Achievement collection</h3><p id="achievementCollectionSummary">All milestones are calculated from linked Minecraft server data.</p></div>
-        <span class="player-count-chip" id="achievementCollectionCount">—</span>
+      <div class="player-card-heading achievement-catalog-heading">
+        <div><span class="achievement-section-kicker">MILESTONE COLLECTION</span><h2 id="catalogTitle"><i class="bx bx-layer" aria-hidden="true"></i> Your achievements</h2><p id="achievementCollectionSummary">Milestones are calculated from recorded Minecraft server activity.</p></div>
+        <span class="player-count-chip" id="achievementCollectionCount">— unlocked</span>
       </div>
       <div class="achievement-controls">
         <div class="achievement-filter-list" role="group" aria-label="Filter achievements">
           <button class="achievement-filter is-active" type="button" data-achievement-filter="all" aria-pressed="true">All</button>
           <button class="achievement-filter" type="button" data-achievement-filter="unlocked" aria-pressed="false">Unlocked</button>
           <button class="achievement-filter" type="button" data-achievement-filter="progress" aria-pressed="false">In progress</button>
+          <button class="achievement-filter" type="button" data-achievement-filter="locked" aria-pressed="false">Locked</button>
         </div>
         <label class="achievement-search"><i class="bx bx-search" aria-hidden="true"></i><span class="sr-only">Search achievements</span><input id="achievementSearch" type="search" placeholder="Search achievements…" autocomplete="off"></label>
       </div>
       <div id="achievementNotice" class="achievement-notice" role="status" hidden></div>
       <div class="achievement-grid achievement-grid-full" id="achievementPageGrid" aria-live="polite"><div class="player-empty">Loading achievements…</div></div>
-      <div class="player-note"><i class="bx bx-info-circle" aria-hidden="true"></i><span>Milestones use recorded player sessions, play time, linked worlds and telemetry events. The page does not invent activity or reward progress.</span></div>
+      <div class="player-note"><i class="bx bx-info-circle" aria-hidden="true"></i><span>Progress is based on confirmed sessions, measured play time, and server telemetry. Server-specific milestones exclude account-wide achievements.</span></div>
     </section>
   </main>
 
