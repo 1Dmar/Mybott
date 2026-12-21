@@ -333,12 +333,9 @@ async function processPlayerLinkEvents(documents) {
       }
       continue;
     }
-    // Candidate usernames only narrow a claim to the player's expected name in
-    // this server; only a fresh in-game plugin event can consume the code.
-    if (claim.expectedUsername && claim.expectedUsername.toLowerCase() !== username.toLowerCase()) {
-      await PlayerLinkClaim.updateOne({ _id: claim._id, status: 'pending' }, { $set: { status: 'rejected', rejectionReason: 'username_mismatch' } });
-      continue;
-    }
+    // Username observations are display hints only. A fresh, server-scoped
+    // one-time code event is the proof, and must support renamed or distinct
+    // offline-mode identities on different Minecraft servers.
     const existing = await PlayerIdentity.findOne({ serverId: document.serverId, uuid });
     if (existing && String(existing.discordUserId) !== String(claim.discordUserId)) {
       await PlayerLinkClaim.updateOne({ _id: claim._id }, { $set: { status: 'rejected', rejectionReason: 'identity_conflict' } });
@@ -2013,11 +2010,28 @@ app.post('/api/player/links/claim', isAuthenticated, requireDatabaseReady, rateL
   const code = crypto.randomBytes(6).toString('hex').toUpperCase();
   const now = new Date();
   await PlayerLinkClaim.updateMany({ discordUserId: String(req.user.id), serverId, status: 'pending' }, { $set: { status: 'expired' } });
-  const claim = await PlayerLinkClaim.create({ discordUserId: String(req.user.id), serverId, expectedUsername: selectedServer.username || null, codeHash: hashToken(code), expiresAt: new Date(now.getTime() + 10 * 60 * 1000) });
+  const claim = await PlayerLinkClaim.create({ discordUserId: String(req.user.id), serverId, codeHash: hashToken(code), expiresAt: new Date(now.getTime() + 10 * 60 * 1000) });
+  res.set('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
   res.status(201).json({ success: true, claimId: String(claim._id), status: claim.status, serverId, serverName: selectedServer.name, code, expiresAt: claim.expiresAt.toISOString(), command: `/promcbot link ${code}` });
 });
 
+app.get('/api/player/links/claim', isAuthenticated, requireDatabaseReady, async (req, res) => {
+  res.set('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
+  const serverId = String(req.query.serverId || '').trim();
+  if (!serverId) return res.status(400).json({ success: false, error: 'server_id_required' });
+  const recentSince = new Date(Date.now() - 15 * 60 * 1000);
+  const claim = await PlayerLinkClaim.findOne({ discordUserId: String(req.user.id), serverId, createdAt: { $gte: recentSince } }).sort({ createdAt: -1 }).lean();
+  if (!claim) return res.status(404).json({ success: false, error: 'player_claim_not_found' });
+  const expired = claim.status === 'pending' && new Date(claim.expiresAt).getTime() <= Date.now();
+  if (expired) {
+    await PlayerLinkClaim.updateOne({ _id: claim._id, status: 'pending' }, { $set: { status: 'expired' } });
+    claim.status = 'expired';
+  }
+  res.json({ success: true, claimId: String(claim._id), status: claim.status, rejectionReason: claim.rejectionReason || null, serverId: claim.serverId, expiresAt: claim.expiresAt, consumedAt: claim.consumedAt || null });
+});
+
 app.get('/api/player/links/claim/:id', isAuthenticated, requireDatabaseReady, async (req, res) => {
+  res.set('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
   if (!mongoose.isValidObjectId(req.params.id)) return res.status(400).json({ success: false, error: 'invalid_player_claim' });
   const claim = await PlayerLinkClaim.findOne({ _id: req.params.id, discordUserId: String(req.user.id) }).lean();
   if (!claim) return res.status(404).json({ success: false, error: 'player_claim_not_found' });

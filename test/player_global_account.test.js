@@ -39,26 +39,30 @@ test('global account API returns scoped links and measured aggregate stats', () 
   assert.match(source, /body\.bio\.trim\(\)\.slice\(0, 240\)/);
 });
 
-test('Player Center explains global account versus server-scoped activity', () => {
+test('Player Center keeps a concise server-scoped player card and global card settings', () => {
   const page = fs.readFileSync(require.resolve('../dash/dashboard/pages/player.html'), 'utf8');
-  assert.match(page, /Global player account/);
-  assert.match(page, /Server-scoped activity/);
-  assert.match(page, /cracked\/offline accounts/i);
+  assert.match(page, /معلومات حساب اللاعب لهذا السيرفر/);
+  assert.match(page, /id="playerDetail" class="panel" hidden/);
   assert.match(page, /\/api\/player\/account/);
   assert.match(page, /\/api\/player\/card/);
   assert.match(page, /id="publicEnabled"/);
   assert.match(page, /publicEnabled:\$\('publicEnabled'\)\.checked/);
+  assert.match(page, /<details class="settings">/);
 });
 
 test('experimental Player Center selects plugin servers without exposing manual server ID input', () => {
   const page = fs.readFileSync(require.resolve('../dash/dashboard/pages/player.html'), 'utf8');
   assert.match(page, /noindex,nofollow/);
-  assert.match(page, /not linked from your Discord profile or the main Dashboard/);
   assert.match(page, /repeat\(3,minmax\(0,1fr\)\)/);
+  assert.match(page, /id="serverSearch" class="search" type="search"/);
+  assert.match(page, /class="server-tile"/);
+  assert.match(page, /id="backToServers"/);
   assert.match(page, /\/api\/player\/servers/);
-  assert.match(page, /server ID entry is needed/);
   assert.doesNotMatch(page, /id="serverId"/);
-  assert.match(source, /expectedUsername: selectedServer\.username \|\| null/);
+  assert.match(page, /sessionStorage\.setItem\('playerCenterServerId',id\)/);
+  const claimRoute = source.slice(source.indexOf("app.post('/api/player/links/claim'"), source.indexOf("app.get('/api/player/links/claim/:id'"));
+  assert.doesNotMatch(claimRoute, /expectedUsername: selectedServer/);
+  assert.match(source, /Username observations are display hints only/);
 });
 
 test('server picker is populated from saved Minecraft game-server records, not Discord guilds', () => {
@@ -67,7 +71,7 @@ test('server picker is populated from saved Minecraft game-server records, not D
   assert.match(source, /gameServerById = new Map/);
   assert.match(source, /name: String\(gameServer\.serverName/);
   assert.match(source, /canClaim: Boolean\(instance\)/);
-  assert.match(page, /list comes from Minecraft Java server records saved in the game-server database, not from the user's Discord server list/);
+  assert.match(page, /اختر سيرفر Minecraft/);
   const claimRoute = source.slice(source.indexOf("app.post('/api/player/links/claim'"), source.indexOf("app.get('/api/player/links/claim/:id'"));
   assert.doesNotMatch(claimRoute, /getPlayerLinkServer/);
   assert.match(claimRoute, /plugin_not_registered/);
@@ -95,20 +99,25 @@ test('only plugin-reported authenticated online UUIDs can auto-link, scoped to t
 
 test('offline or unclassified identities retain server-by-server code proof in the player center', () => {
   const page = fs.readFileSync(require.resolve('../dash/dashboard/pages/player.html'), 'utf8');
-  assert.match(page, /Cracked\/offline accounts still require a separate in-game code on every server/);
-  assert.match(page, /server\.autoMatched\?'UUID matched'/);
-  assert.match(page, /Generate one-time code for this server/);
+  assert.match(page, /أنشئ كودًا واستخدمه داخل السيرفر لإثبات الحساب/);
+  assert.match(page, /إصدار كود الربط/);
   assert.match(source, /linkSource === 'online_uuid_match'/);
 });
 
-test('generated link code remains visible while polling updates a separate Arabic status message', () => {
+test('generated link code polls for status and resumes pending claim after page refresh', () => {
   const page = fs.readFileSync(require.resolve('../dash/dashboard/pages/player.html'), 'utf8');
   assert.match(page, /id="claimStatus" role="status"/);
-  assert.match(page, /const message=claimMessage\(claim\.status,claim\.rejectionReason\),status=\$\('claimStatus'\);if\(status\)status\.textContent=message/);
-  assert.match(page, /سيظل الكود ظاهرًا حتى اكتمال الربط/);
-  assert.match(page, /await load\(\);\$\('serverNotice'\)\.textContent=message/);
-  assert.match(page, /claimMessage\(claim\.status,claim\.rejectionReason\)/);
-  assert.match(source, /rejectionReason: 'username_mismatch'/);
+  assert.match(page, /pollClaim\(claim\.claimId\)/);
+  assert.match(page, /claimText\(claim\.status,claim\.rejectionReason\)/);
+  assert.match(page, /الـPlugin/);
+  assert.match(page, /\/api\/player\/links\/claim\?serverId=/);
+  assert.match(page, /cache:'no-store'/);
+  assert.match(page, /sessionStorage\.setItem\(claimStorageKey\(\),JSON\.stringify\(\{claimId:data\.claimId,code:data\.code/);
+  assert.match(page, /saved\?\.claimId===claim\.claimId&&saved\.expiresAt>Date\.now\(\)/);
+  assert.match(source, /app\.get\('\/api\/player\/links\/claim', isAuthenticated/);
+  assert.match(source, /createdAt: \{ \$gte: recentSince \}/);
+  assert.match(source, /Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0/);
+  assert.match(source, /Username observations are display hints only/);
   assert.match(source, /rejectionReason: 'wrong_server'/);
 });
 
