@@ -1948,6 +1948,45 @@ async function getEligiblePlayerServers(discordUserId, account = null) {
   return results.filter(Boolean).sort((a, b) => Number(b.pluginOnline) - Number(a.pluginOnline) || a.name.localeCompare(b.name));
 }
 
+async function getPlayerServersFast(discordUserId, account = null, options = {}) {
+  const available = options.available === true;
+  const search = String(options.search || '').trim().slice(0, 80);
+  const exactServerId = String(options.serverId || '').trim();
+  const limit = Math.min(50, Math.max(1, Number(options.limit) || 24));
+  const skip = Math.max(0, Number(options.skip) || 0);
+  const accountId = account?._id || account?.id;
+  const linked = accountId ? await PlayerServerLink.find({ accountId }).select('serverId identityId linkSource').lean() : [];
+  const legacy = available ? await PlayerIdentity.find({ discordUserId: String(discordUserId) }).select('serverId username uuid').limit(20).lean() : [];
+  const linkedIds = [...new Set([...linked.map(item => String(item.serverId)), ...legacy.map(item => String(item.serverId))])];
+  const serverQuery = { javaIP: { $type: 'string', $ne: '' }, serverType: { $ne: 'bedrock' } };
+  if (exactServerId) serverQuery.serverId = exactServerId;
+  else if (!available) serverQuery.serverId = { $in: linkedIds.length ? linkedIds : ['__none__'] };
+  if (search) serverQuery.serverName = { $regex: search.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), $options: 'i' };
+  const gameServers = await ServerInfo.find(serverQuery).select('serverId serverName wallpaper serverType javaIP').sort({ serverName: 1 }).skip(available ? skip : 0).limit(available ? limit : 100).lean();
+  const ids = gameServers.map(server => String(server.serverId));
+  const instances = ids.length ? await PluginInstance.find({ serverId: { $in: ids }, revokedAt: null }).select('serverId serverName lastSeenAt status').sort({ lastSeenAt: -1 }).lean() : [];
+  const pluginByServer = new Map();
+  for (const instance of instances) if (!pluginByServer.has(String(instance.serverId))) pluginByServer.set(String(instance.serverId), instance);
+  const identities = accountId ? await MinecraftIdentity.find({ accountId, active: true }).select('uuid username accountType').lean() : [];
+  const identityById = new Map(identities.map(identity => [String(identity._id), identity]));
+  const linksByServer = new Map();
+  for (const link of linked) { const key = String(link.serverId); if (!linksByServer.has(key)) linksByServer.set(key, []); linksByServer.get(key).push(link); }
+  const usernames = [...new Set([...identities, ...legacy].map(identity => String(identity.username || '').trim()).filter(Boolean))];
+  return Promise.all(gameServers.map(async gameServer => {
+    const serverId = String(gameServer.serverId);
+    const instance = pluginByServer.get(serverId);
+    const serverLinks = linksByServer.get(serverId) || [];
+    const scopedStats = await Promise.all(serverLinks.map(async link => {
+      const identity = identityById.get(String(link.identityId));
+      return identity ? measuredPlayerStats(serverId, identity.uuid) : null;
+    }));
+    const stats = scopedStats.filter(Boolean).reduce((sum, value) => ({ joins: sum.joins + value.joins, leaves: sum.leaves + value.leaves, sessionSeconds: sum.sessionSeconds + value.sessionSeconds, observedEvents: sum.observedEvents + value.observedEvents }), { joins: 0, leaves: 0, sessionSeconds: 0, observedEvents: 0 });
+    const online = Boolean(instance?.status === 'online' && instance.lastSeenAt && new Date(instance.lastSeenAt).getTime() >= Date.now() - 90 * 1000);
+    const legacyIdentity = legacy.find(identity => String(identity.serverId) === serverId);
+    return { id: serverId, name: String(gameServer.serverName || instance?.serverName || 'Minecraft server'), iconUrl: gameServer.wallpaper || null, serverType: gameServer.serverType || 'java', pluginRegistered: Boolean(instance), canClaim: Boolean(instance), canAutoLink: Boolean(instance && !account?.linkingDisabled && identities.some(identity => identity.accountType === 'online')), pluginOnline: online, pluginLastSeenAt: instance?.lastSeenAt || null, linked: serverLinks.length > 0 || Boolean(legacyIdentity), linkSource: serverLinks[0]?.linkSource || (legacyIdentity ? 'legacy_migration' : null), autoMatched: serverLinks[0]?.linkSource === 'online_uuid_match', username: legacyIdentity?.username || usernames[0] || null, stats };
+  }));
+}
+
 async function ensureGlobalPlayerAccount(discordUserId) {
   const userId = String(discordUserId);
   let account = await PlayerAccount.findOne({ discordUserId: userId });
@@ -1976,8 +2015,17 @@ async function ensureGlobalPlayerAccount(discordUserId) {
 app.get('/api/player/servers', isAuthenticated, requireDatabaseReady, async (req, res) => {
   const accountRecord = await ensureGlobalPlayerAccount(req.user.id);
   const account = accountRecord ? accountRecord.toObject ? accountRecord.toObject() : accountRecord : null;
-  const servers = await getEligiblePlayerServers(req.user.id, account);
-  res.json({ success: true, servers, discovery: account ? 'observed-player-presence' : 'first-link-setup' });
+  const servers = await getPlayerServersFast(req.user.id, account, { available: false });
+  res.set('Cache-Control', 'private, no-store');
+  res.json({ success: true, servers, discovery: 'linked-only' });
+});
+
+app.get('/api/player/servers/available', isAuthenticated, requireDatabaseReady, async (req, res) => {
+  const accountRecord = await ensureGlobalPlayerAccount(req.user.id);
+  const account = accountRecord ? accountRecord.toObject ? accountRecord.toObject() : accountRecord : null;
+  const servers = await getPlayerServersFast(req.user.id, account, { available: true, search: req.query.search, limit: req.query.limit, skip: req.query.skip });
+  res.set('Cache-Control', 'private, no-store');
+  res.json({ success: true, servers, limit: Math.min(50, Math.max(1, Number(req.query.limit) || 24)), skip: Math.max(0, Number(req.query.skip) || 0) });
 });
 
 app.get('/api/player/account', isAuthenticated, requireDatabaseReady, async (req, res) => {
@@ -2040,7 +2088,7 @@ app.post('/api/player/links/claim', isAuthenticated, requireDatabaseReady, rateL
   const serverId = String(req.body?.serverId || '').trim();
   const accountRecord = await ensureGlobalPlayerAccount(req.user.id);
   const account = accountRecord ? accountRecord.toObject ? accountRecord.toObject() : accountRecord : null;
-  const selectedServer = (await getEligiblePlayerServers(req.user.id, account)).find(server => server.id === serverId);
+  const selectedServer = (await getPlayerServersFast(req.user.id, account, { available: true, serverId: serverId, limit: 1 })).find(server => server.id === serverId);
   if (!selectedServer) return res.status(404).json({ success: false, error: 'server_not_eligible', message: 'Choose a Minecraft server shown in your Player page. It must have the ProMcBot plugin and a verified or observed player presence.' });
   if (!selectedServer.canClaim) return res.status(409).json({ success: false, error: 'plugin_not_registered', message: 'This saved Minecraft server has no active ProMcBot plugin registration yet.' });
   if (account?.linkingDisabled) {
