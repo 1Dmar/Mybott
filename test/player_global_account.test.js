@@ -61,6 +61,18 @@ test('experimental Player Center selects plugin servers without exposing manual 
   assert.match(source, /expectedUsername: selectedServer\.username \|\| null/);
 });
 
+test('server picker is populated from saved Minecraft game-server records, not Discord guilds', () => {
+  const page = fs.readFileSync(require.resolve('../dash/dashboard/pages/player.html'), 'utf8');
+  assert.match(source, /ServerInfo\.find\(\{ javaIP: \{ \$type: 'string', \$ne: '' \} \}\)/);
+  assert.match(source, /gameServerById = new Map/);
+  assert.match(source, /name: String\(gameServer\.serverName/);
+  assert.match(source, /canClaim: Boolean\(instance\)/);
+  assert.match(page, /list comes from Minecraft Java server records saved in the game-server database, not from the user's Discord server list/);
+  const claimRoute = source.slice(source.indexOf("app.post('/api/player/links/claim'"), source.indexOf("app.get('/api/player/links/claim/:id'"));
+  assert.doesNotMatch(claimRoute, /getPlayerLinkServer/);
+  assert.match(claimRoute, /plugin_not_registered/);
+});
+
 test('player link processing creates the global account and server link', () => {
   assert.match(source, /PlayerAccount\.findOneAndUpdate/);
   assert.match(source, /MinecraftIdentity\.findOneAndUpdate/);
@@ -92,8 +104,12 @@ test('offline or unclassified identities retain server-by-server code proof in t
 test('generated link code remains visible while polling updates a separate Arabic status message', () => {
   const page = fs.readFileSync(require.resolve('../dash/dashboard/pages/player.html'), 'utf8');
   assert.match(page, /id="claimStatus" role="status"/);
-  assert.match(page, /const status=\$\('claimStatus'\);if\(status\)status\.textContent=claimMessage\(claim\.status\)/);
+  assert.match(page, /const message=claimMessage\(claim\.status,claim\.rejectionReason\),status=\$\('claimStatus'\);if\(status\)status\.textContent=message/);
   assert.match(page, /سيظل الكود ظاهرًا حتى اكتمال الربط/);
+  assert.match(page, /await load\(\);\$\('serverNotice'\)\.textContent=message/);
+  assert.match(page, /claimMessage\(claim\.status,claim\.rejectionReason\)/);
+  assert.match(source, /rejectionReason: 'username_mismatch'/);
+  assert.match(source, /rejectionReason: 'wrong_server'/);
 });
 
 test('legacy identities are migrated into global account, identity, and server link layers', () => {

@@ -324,14 +324,24 @@ async function processPlayerLinkEvents(documents) {
     const username = normalizePlayerUsername(document.data?.username);
     const code = String(document.data?.linkCode || '').trim().toUpperCase();
     if (!uuid || !username || !/^[A-Z0-9]{6,12}$/.test(code)) continue;
-    const claim = await PlayerLinkClaim.findOne({ serverId: document.serverId, codeHash: hashToken(code), status: 'pending', expiresAt: { $gt: new Date() } });
-    if (!claim) continue;
+    const codeHash = hashToken(code);
+    const claim = await PlayerLinkClaim.findOne({ serverId: document.serverId, codeHash, status: 'pending', expiresAt: { $gt: new Date() } });
+    if (!claim) {
+      const otherServerClaim = await PlayerLinkClaim.findOne({ codeHash, status: 'pending', expiresAt: { $gt: new Date() } }).select('_id serverId').lean();
+      if (otherServerClaim && String(otherServerClaim.serverId) !== String(document.serverId)) {
+        await PlayerLinkClaim.updateOne({ _id: otherServerClaim._id, status: 'pending' }, { $set: { status: 'rejected', rejectionReason: 'wrong_server' } });
+      }
+      continue;
+    }
     // Candidate usernames only narrow a claim to the player's expected name in
     // this server; only a fresh in-game plugin event can consume the code.
-    if (claim.expectedUsername && claim.expectedUsername.toLowerCase() !== username.toLowerCase()) continue;
+    if (claim.expectedUsername && claim.expectedUsername.toLowerCase() !== username.toLowerCase()) {
+      await PlayerLinkClaim.updateOne({ _id: claim._id, status: 'pending' }, { $set: { status: 'rejected', rejectionReason: 'username_mismatch' } });
+      continue;
+    }
     const existing = await PlayerIdentity.findOne({ serverId: document.serverId, uuid });
     if (existing && String(existing.discordUserId) !== String(claim.discordUserId)) {
-      await PlayerLinkClaim.updateOne({ _id: claim._id }, { $set: { status: 'rejected' } });
+      await PlayerLinkClaim.updateOne({ _id: claim._id }, { $set: { status: 'rejected', rejectionReason: 'identity_conflict' } });
       continue;
     }
     const account = await PlayerAccount.findOneAndUpdate(
@@ -343,7 +353,7 @@ async function processPlayerLinkEvents(documents) {
     if (accountType === 'online') {
       const owner = await MinecraftIdentity.findOne({ uuid, accountType: 'online', accountId: { $ne: account._id }, active: true }).select('_id').lean();
       if (owner) {
-        await PlayerLinkClaim.updateOne({ _id: claim._id }, { $set: { status: 'rejected' } });
+        await PlayerLinkClaim.updateOne({ _id: claim._id }, { $set: { status: 'rejected', rejectionReason: 'identity_conflict' } });
         continue;
       }
     }
@@ -1841,45 +1851,40 @@ async function measuredPlayerStatsByUsernames(serverId, usernames) {
 
 async function getEligiblePlayerServers(discordUserId, account = null) {
   const userId = String(discordUserId);
-  const [instances, accountIdentities, legacyIdentities] = await Promise.all([
+  const [instances, gameServerRecords, accountIdentities, legacyIdentities] = await Promise.all([
     PluginInstance.find({ revokedAt: null }).sort({ lastSeenAt: -1 }).limit(500).lean(),
+    ServerInfo.find({ javaIP: { $type: 'string', $ne: '' } }).sort({ serverName: 1 }).lean(),
     account ? MinecraftIdentity.find({ accountId: account._id, active: true }).select('username accountType uuid').lean() : [],
     PlayerIdentity.find({ discordUserId: userId }).select('serverId username').limit(100).lean(),
   ]);
   const usernames = [...new Set([...accountIdentities, ...legacyIdentities].map(identity => String(identity.username || '').trim()).filter(Boolean))].slice(0, 30);
   const linked = account ? await PlayerServerLink.find({ accountId: account._id }).select('serverId identityId linkSource').lean() : [];
-  const visitedServerIds = new Set([...linked.map(link => String(link.serverId)), ...legacyIdentities.map(identity => String(identity.serverId))]);
   const pluginByServer = new Map();
   for (const instance of instances) if (!pluginByServer.has(String(instance.serverId))) pluginByServer.set(String(instance.serverId), instance);
-  const candidateIds = new Set([...visitedServerIds].filter(id => pluginByServer.has(id)));
+  const gameServerById = new Map(gameServerRecords
+    .filter(server => server.serverType !== 'bedrock' && String(server.serverId || '').trim())
+    .map(server => [String(server.serverId), server]));
+  const candidateIds = new Set(gameServerById.keys());
 
-  // Username matches are discovery hints only. The page still requires a fresh
-  // in-game claim on each server; UUID and name never prove cross-server ownership.
+  // Discover activity only for game-server records saved in MongoDB. Username
+  // matches are display hints; they never prove cross-server ownership.
   const discoveredUsernameByServer = new Map();
-  if (usernames.length) {
+  if (usernames.length && candidateIds.size) {
     const statsByServer = await TelemetryEvent.aggregate([
-      { $match: { type: { $in: ['player_join', 'player_leave'] }, serverId: { $in: [...pluginByServer.keys()] }, 'data.username': { $in: usernames.map(value => new RegExp(`^${value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'i')) } } },
+      { $match: { type: { $in: ['player_join', 'player_leave'] }, serverId: { $in: [...candidateIds] }, 'data.username': { $in: usernames.map(value => new RegExp(`^${value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'i')) } } },
       { $sort: { occurredAt: -1 } },
       { $group: { _id: '$serverId', username: { $first: '$data.username' }, joins: { $sum: { $cond: [{ $eq: ['$type', 'player_join'] }, 1, 0] } }, leaves: { $sum: { $cond: [{ $eq: ['$type', 'player_leave'] }, 1, 0] } } } },
-      { $limit: 500 },
+      { $limit: Math.max(1, candidateIds.size) },
     ]);
     for (const row of statsByServer) {
-      candidateIds.add(String(row._id));
       if (row.username) discoveredUsernameByServer.set(String(row._id), String(row.username));
     }
   }
 
-  // A first claim needs an initial server to bootstrap the account. Once any
-  // identity is linked, only servers with known prior presence are offered.
-  if (!account || (!accountIdentities.length && !legacyIdentities.length)) {
-    for (const id of pluginByServer.keys()) candidateIds.add(id);
-  }
-
-  const results = await Promise.all([...candidateIds].slice(0, 100).map(async serverId => {
+  const results = await Promise.all([...candidateIds].map(async serverId => {
+    const gameServer = gameServerById.get(serverId);
+    if (!gameServer) return null;
     const instance = pluginByServer.get(serverId);
-    if (!instance) return null;
-    const guild = await getPlayerLinkServer(serverId);
-    if (!guild) return null;
     const serverLinks = linked.filter(link => String(link.serverId) === serverId);
     const scopedStats = await Promise.all(serverLinks.map(async link => {
       const identity = await MinecraftIdentity.findOne({ _id: link.identityId, accountId: account?._id }).select('uuid username').lean();
@@ -1888,13 +1893,16 @@ async function getEligiblePlayerServers(discordUserId, account = null) {
     let stats = scopedStats.filter(Boolean).reduce((sum, value) => ({ joins: sum.joins + value.joins, leaves: sum.leaves + value.leaves, sessionSeconds: sum.sessionSeconds + value.sessionSeconds, observedEvents: sum.observedEvents + value.observedEvents }), { joins: 0, leaves: 0, sessionSeconds: 0, observedEvents: 0 });
     const verified = serverLinks.length > 0 || legacyIdentities.some(identity => String(identity.serverId) === serverId);
     if (!verified && usernames.length) stats = await measuredPlayerStatsByUsernames(serverId, usernames);
-    const lastSeenAt = instance.lastSeenAt || null;
-    const online = Boolean(instance.status === 'online' && lastSeenAt && new Date(lastSeenAt).getTime() >= Date.now() - 90 * 1000);
+    const lastSeenAt = instance?.lastSeenAt || null;
+    const online = Boolean(instance?.status === 'online' && lastSeenAt && new Date(lastSeenAt).getTime() >= Date.now() - 90 * 1000);
     const linkSource = serverLinks[0]?.linkSource || (legacyIdentities.some(identity => String(identity.serverId) === serverId) ? 'legacy_migration' : null);
     return {
       id: serverId,
-      name: guild.name || instance.serverName || 'Minecraft server',
-      iconUrl: guild.iconURL?.({ size: 128 }) || null,
+      name: String(gameServer.serverName || instance?.serverName || 'Minecraft server'),
+      iconUrl: gameServer.wallpaper || null,
+      serverType: gameServer.serverType || 'java',
+      pluginRegistered: Boolean(instance),
+      canClaim: Boolean(instance),
       pluginOnline: online,
       pluginLastSeenAt: lastSeenAt,
       linked: verified,
@@ -2001,13 +2009,12 @@ app.post('/api/player/links/claim', isAuthenticated, requireDatabaseReady, rateL
   const account = accountRecord ? accountRecord.toObject ? accountRecord.toObject() : accountRecord : null;
   const selectedServer = (await getEligiblePlayerServers(req.user.id, account)).find(server => server.id === serverId);
   if (!selectedServer) return res.status(404).json({ success: false, error: 'server_not_eligible', message: 'Choose a Minecraft server shown in your Player page. It must have the ProMcBot plugin and a verified or observed player presence.' });
-  const guild = await getPlayerLinkServer(serverId);
-  if (!guild) return res.status(404).json({ success: false, error: 'server_not_connected', message: 'This Discord server is not connected to ProMcBot.' });
+  if (!selectedServer.canClaim) return res.status(409).json({ success: false, error: 'plugin_not_registered', message: 'This saved Minecraft server has no active ProMcBot plugin registration yet.' });
   const code = crypto.randomBytes(6).toString('hex').toUpperCase();
   const now = new Date();
   await PlayerLinkClaim.updateMany({ discordUserId: String(req.user.id), serverId, status: 'pending' }, { $set: { status: 'expired' } });
   const claim = await PlayerLinkClaim.create({ discordUserId: String(req.user.id), serverId, expectedUsername: selectedServer.username || null, codeHash: hashToken(code), expiresAt: new Date(now.getTime() + 10 * 60 * 1000) });
-  res.status(201).json({ success: true, claimId: String(claim._id), status: claim.status, serverId, serverName: guild.name || serverId, code, expiresAt: claim.expiresAt.toISOString(), command: `/promcbot link ${code}` });
+  res.status(201).json({ success: true, claimId: String(claim._id), status: claim.status, serverId, serverName: selectedServer.name, code, expiresAt: claim.expiresAt.toISOString(), command: `/promcbot link ${code}` });
 });
 
 app.get('/api/player/links/claim/:id', isAuthenticated, requireDatabaseReady, async (req, res) => {
@@ -2019,7 +2026,7 @@ app.get('/api/player/links/claim/:id', isAuthenticated, requireDatabaseReady, as
     await PlayerLinkClaim.updateOne({ _id: claim._id, status: 'pending' }, { $set: { status: 'expired' } });
     claim.status = 'expired';
   }
-  res.json({ success: true, claimId: String(claim._id), status: claim.status, serverId: claim.serverId, expiresAt: claim.expiresAt, consumedAt: claim.consumedAt || null });
+  res.json({ success: true, claimId: String(claim._id), status: claim.status, rejectionReason: claim.rejectionReason || null, serverId: claim.serverId, expiresAt: claim.expiresAt, consumedAt: claim.consumedAt || null });
 });
 
 app.patch('/api/player/links/:id/privacy', isAuthenticated, requireDatabaseReady, async (req, res) => {
