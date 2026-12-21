@@ -1529,7 +1529,13 @@ app.get('/api/guilds/:guildId/overview', isAuthenticated, requireGuildAccess, re
     ]);
     const pluginOnline = isPluginFresh(plugin, now);
     const telemetry24h = pluginOnline ? telemetry24hRaw : 0;
-    res.json({ success: true, source: 'discord+plugin+telemetry+entitlement', server: { id: guildId, name: botGuild?.name || plugin?.serverName || null, icon: botGuild?.icon || null, memberCount: Number.isFinite(botGuild?.memberCount) ? botGuild.memberCount : null, discordConnected: Boolean(botGuild) }, plugin: plugin ? { instanceId: plugin.instanceId, status: pluginOnline ? 'online' : 'offline', lastSeenAt: plugin.lastSeenAt || null, onlinePlayers: pluginOnline ? (plugin.lastOnlinePlayers ?? 0) : 0 } : null, telemetry: { events24h: telemetry24h }, entitlement: { plan: entitlement.plan, name: entitlement.name, status: entitlement.status, currentPeriodEnd: entitlement.currentPeriodEnd || null }, settings: { prefix: settings?.prefix || '!', language: settings?.language || 'en', mcIp: settings?.mcIp || null, mcPort: serverInfo?.javaPort || 25565 }, modules: botConfig?.modules || {} });
+    const alerts = [];
+    if (!botGuild) alerts.push({ severity: 'critical', title: 'Discord connection required', message: 'Reconnect the bot to restore server access.', href: `/myservers/${encodeURIComponent(guildId)}/settings` });
+    if (!plugin) alerts.push({ severity: 'critical', title: 'Connect the Minecraft plugin', message: 'Generate the one-time Paper configuration before measuring the server.', href: `/myservers/${encodeURIComponent(guildId)}/intelligence` });
+    else if (!pluginOnline) alerts.push({ severity: 'warning', title: 'Minecraft plugin needs attention', message: 'No recent heartbeat was measured from the plugin.', href: `/myservers/${encodeURIComponent(guildId)}/intelligence` });
+    if (pluginOnline && telemetry24h === 0) alerts.push({ severity: 'info', title: 'Telemetry is not measured yet', message: 'Start the server and let the plugin report a few events.', href: `/myservers/${encodeURIComponent(guildId)}/intelligence` });
+    const nextAction = alerts[0] || { severity: 'info', title: 'Review server health', message: 'All current connection checks passed. Review measured signals regularly.', href: `/myservers/${encodeURIComponent(guildId)}/intelligence` };
+    res.json({ success: true, source: 'discord+plugin+telemetry+entitlement', server: { id: guildId, name: botGuild?.name || plugin?.serverName || null, icon: botGuild?.icon || null, memberCount: Number.isFinite(botGuild?.memberCount) ? botGuild.memberCount : null, discordConnected: Boolean(botGuild) }, plugin: plugin ? { instanceId: plugin.instanceId, status: pluginOnline ? 'online' : 'offline', lastSeenAt: plugin.lastSeenAt || null, onlinePlayers: pluginOnline ? (plugin.lastOnlinePlayers ?? 0) : 0 } : null, telemetry: { events24h: telemetry24h }, alerts, nextAction, entitlement: { plan: entitlement.plan, name: entitlement.name, status: entitlement.status, currentPeriodEnd: entitlement.currentPeriodEnd || null }, settings: { prefix: settings?.prefix || '!', language: settings?.language || 'en', mcIp: settings?.mcIp || null, mcPort: serverInfo?.javaPort || 25565 }, modules: botConfig?.modules || {} });
   } catch (error) {
     res.status(500).json({ success: false, error: 'overview_unavailable' });
   }
@@ -2485,8 +2491,24 @@ app.get('/api/guilds/:guildId/action-center', isAuthenticated, requireGuildAcces
 });
 
 app.get('/api/guilds/:guildId/audit', isAuthenticated, requireGuildAccess, async (req, res) => {
-  const logs = await AuditLog.find({ guildId: req.params.guildId }).sort({ timestamp: -1 }).limit(100).lean();
-  res.json({ success: true, logs });
+  const page = Math.min(10000, Math.max(1, Number.parseInt(req.query.page, 10) || 1));
+  const limit = Math.min(50, Math.max(5, Number.parseInt(req.query.limit, 10) || 20));
+  const filter = { guildId: req.params.guildId };
+  for (const field of ['result', 'severity']) {
+    const value = String(req.query[field] || '').trim();
+    const valid = field === 'result' ? ['success', 'failure', 'denied'] : ['info', 'warning', 'critical'];
+    if (valid.includes(value)) filter[field] = value;
+  }
+  const search = String(req.query.search || '').trim().slice(0, 80);
+  if (search) {
+    const escaped = search.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    filter.$or = ['action', 'feature', 'source', 'target'].map(field => ({ [field]: { $regex: escaped, $options: 'i' } }));
+  }
+  const [logs, total] = await Promise.all([
+    AuditLog.find(filter).sort({ timestamp: -1 }).skip((page - 1) * limit).limit(limit).lean(),
+    AuditLog.countDocuments(filter),
+  ]);
+  res.json({ success: true, logs: logs.map(log => ({ ...log, severity: log.severity || (log.result === 'failure' ? 'critical' : log.result === 'denied' ? 'warning' : 'info') })), pagination: { page, limit, total, pages: Math.max(1, Math.ceil(total / limit)) } });
 });
 
 app.get('/api/guilds/:guildId/notifications', isAuthenticated, requireGuildAccess, async (req, res) => {
@@ -2578,7 +2600,7 @@ app.get('/api/guilds/:guildId/text-channels', isAuthenticated, requireGuildAcces
 app.get('/api/guilds/:guildId/smart-actions', isAuthenticated, requireGuildAccess, async (req, res) => {
   try {
     const state = await getSmartActionState(req.params.guildId);
-    res.json({ success: true, actions: state.catalog, entitlement: { plan: state.entitlement.plan, features: state.entitlement.features } });
+    res.json({ success: true, actions: state.catalog, entitlement: { plan: state.entitlement.plan, features: state.entitlement.features }, access: { canEdit: Boolean(req.managedGuild?.owner || req.managedGuild?.collaboratorRole === 'editor'), role: req.managedGuild?.owner ? 'owner' : (req.managedGuild?.collaboratorRole || 'viewer') } });
   } catch (error) { res.status(500).json({ success: false, error: 'smart_actions_unavailable' }); }
 });
 

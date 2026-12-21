@@ -14,6 +14,8 @@ function startOfUtcWeek(date = new Date()) {
 async function generateWeeklyReport(guildId, plan = 'free', now = new Date()) {
   const periodStart = startOfUtcWeek(now);
   const periodEnd = new Date(periodStart.getTime() + 7 * 24 * 60 * 60 * 1000);
+  const cached = await Report.findOne({ guildId, type: 'weekly_intelligence', periodStart }).lean();
+  if (cached && cached.generatedAt && (now.getTime() - new Date(cached.generatedAt).getTime()) < 5 * 60 * 1000 && cached.planAtGeneration === plan) return cached;
   const events = await TelemetryEvent.find({ serverId: guildId, occurredAt: { $gte: new Date(now.getTime() - WINDOW_MS * 2), $lt: now } }).sort({ occurredAt: -1 }).limit(50000).lean();
   const server = summarizeTelemetry(events, now.getTime());
   const players = analyzePlayers(events, now.getTime());
