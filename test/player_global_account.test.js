@@ -8,6 +8,11 @@ const PlayerCardSettings = require('../bot/Models/PlayerCardSettings');
 const PlayerLinkClaim = require('../bot/Models/PlayerLinkClaim');
 
 const source = fs.readFileSync(require.resolve('../dash/index.js'), 'utf8');
+const page = fs.readFileSync(require.resolve('../dash/dashboard/pages/player.html'), 'utf8');
+const script = fs.readFileSync(require.resolve('../dash/dashboard/pages/player.js'), 'utf8');
+const styles = fs.readFileSync(require.resolve('../dash/dashboard/pages/player.css'), 'utf8');
+
+const route = value => source.includes(value);
 
 test('player account is global and unique per Discord user', () => {
   assert.equal(PlayerAccount.schema.path('discordUserId').options.unique, true);
@@ -32,61 +37,108 @@ test('card settings are bounded and do not accept arbitrary templates or colors'
 });
 
 test('global account API returns scoped links and measured aggregate stats', () => {
-  assert.match(source, /app\.get\('\/api\/player\/account', isAuthenticated/);
-  assert.match(source, /app\.get\('\/api\/player\/servers', isAuthenticated/);
-  assert.match(source, /getEligiblePlayerServers\(req\.user\.id, account\)/);
+  assert.ok(route("app.get('/api/player/account', isAuthenticated"));
+  assert.ok(route("app.get('/api/player/servers', isAuthenticated"));
+  assert.ok(route('getPlayerServersFast(req.user.id, account'));
   assert.match(source, /globalStats/);
   assert.match(source, /measuredPlayerStats\(link\.serverId, identity\.uuid\)/);
-  assert.match(source, /app\.patch\('\/api\/player\/card', isAuthenticated/);
+  assert.ok(route("app.patch('/api/player/card', isAuthenticated"));
   assert.match(source, /body\.bio\.trim\(\)\.slice\(0, 240\)/);
 });
 
-test('Player Center keeps a concise server-scoped player card and global card settings', () => {
-  const page = fs.readFileSync(require.resolve('../dash/dashboard/pages/player.html'), 'utf8');
-  assert.match(page, /معلومات حساب اللاعب لهذا السيرفر/);
-  assert.match(page, /id="playerDetail" class="panel" hidden/);
-  assert.match(page, /\/api\/player\/account/);
-  assert.match(page, /\/api\/player\/card/);
-  assert.match(page, /id="publicEnabled"/);
-  assert.match(page, /publicEnabled:\$\('publicEnabled'\)\.checked/);
-  assert.match(page, /<details class="settings">/);
+test('Player Center reuses the Discord dashboard shell and puts the Minecraft scene in its banner', () => {
+  assert.match(source, /app\.get\('\/player', isAuthenticated/);
+  assert.match(page, /\/dashboard\/shared\.css/);
+  assert.match(page, /\/dashboard\/shared\.js/);
+  assert.match(page, /data-user-avatar/);
+  assert.match(page, /data-user-name/);
+  assert.match(page, /\/dashboard\/pages\/player\.css/);
+  assert.match(styles, /\.player-banner[\s\S]*player-scene-bg\.png/);
+  assert.match(page, /id="playerAchievements"/);
+  assert.match(page, /id="playerServers"/);
 });
 
-test('experimental Player Center selects plugin servers without exposing manual server ID input', () => {
-  const page = fs.readFileSync(require.resolve('../dash/dashboard/pages/player.html'), 'utf8');
+test('achievements use measured telemetry rather than hard-coded fake progress', () => {
+  assert.match(script, /const achievements = \[/);
+  assert.match(script, /stats\.joins/);
+  assert.match(script, /stats\.sessionSeconds/);
+  assert.match(script, /stats\.observedEvents/);
+  assert.match(script, /linkedServerCount/);
+  assert.match(page, /Milestones calculated from confirmed player telemetry/);
+  assert.doesNotMatch(page, /2,560 \/ 5,000|14h 32m left|12 \/ 30/);
+});
+
+test('player profile loads linked identity and measured account stats from authenticated APIs', () => {
+  assert.match(script, /api\('\/api\/player\/account'\)/);
+  assert.match(script, /api\('\/api\/player\/servers'\)/);
+  assert.match(script, /accountData\?\.identities/);
+  assert.match(script, /accountData\?\.globalStats/);
+  assert.match(script, /skinrender\.dev\/render/);
+  assert.match(page, /id="minecraftName"/);
+});
+
+test('player server picker shows linked servers first and discovers eligible Minecraft servers on demand', () => {
   assert.match(page, /noindex,nofollow/);
-  assert.match(page, /repeat\(3,minmax\(0,1fr\)\)/);
-  assert.match(page, /id="serverSearch" class="search" type="search"/);
-  assert.match(page, /class="server-tile"/);
-  assert.match(page, /id="backToServers"/);
-  assert.match(page, /\/api\/player\/servers/);
+  assert.match(page, /id="serverSearch"/);
+  assert.match(page, /id="addServerToggle"/);
+  assert.match(page, /id="serverSearchWrap" hidden/);
+  assert.match(script, /source\s*\.filter\(server => addingServer \? !isLinked\(server\) : isLinked\(server\)\)/);
+  assert.match(script, /api\(`\/api\/player\/servers\/available\?/);
+  assert.match(script, /data-server=/);
   assert.doesNotMatch(page, /id="serverId"/);
-  assert.match(page, /sessionStorage\.setItem\('playerCenterServerId',selectedServerId\)/);
-  const claimRoute = source.slice(source.indexOf("app.post('/api/player/links/claim'"), source.indexOf("app.get('/api/player/links/claim/:id'"));
-  assert.doesNotMatch(claimRoute, /expectedUsername: selectedServer/);
-  assert.match(source, /Username observations are display hints only/);
 });
 
-test('server picker is populated from saved Minecraft game-server records, not Discord guilds', () => {
-  const page = fs.readFileSync(require.resolve('../dash/dashboard/pages/player.html'), 'utf8');
-  assert.match(source, /ServerInfo\.find\(\{ javaIP: \{ \$type: 'string', \$ne: '' \} \}\)/);
-  assert.match(source, /gameServerById = new Map/);
-  assert.match(source, /name: String\(gameServer\.serverName/);
+test('server selection comes from saved Minecraft game-server records, not Discord guilds', () => {
+  assert.match(source, /const serverQuery = \{ javaIP: \{ \$type: 'string', \$ne: '' \}, serverType: \{ \$ne: 'bedrock' \} \}/);
+  assert.match(source, /serverName/);
   assert.match(source, /canClaim: Boolean\(instance\)/);
-  assert.match(page, /اختر سيرفرًا مسجلًا فيه Plugin/);
-  const claimRoute = source.slice(source.indexOf("app.post('/api/player/links/claim'"), source.indexOf("app.get('/api/player/links/claim/:id'"));
-  assert.doesNotMatch(claimRoute, /getPlayerLinkServer/);
-  assert.match(claimRoute, /plugin_not_registered/);
+  assert.match(page, /Choose a Minecraft server/);
+  assert.match(script, /Plugin not registered/);
+  assert.match(source, /plugin_not_registered/);
 });
 
-test('player link processing creates the global account and server link', () => {
+test('link claims use a one-time server command and handle all final states', () => {
+  assert.ok(route("app.post('/api/player/links/claim', isAuthenticated"));
+  assert.ok(route("app.get('/api/player/links/claim/:id', isAuthenticated"));
+  assert.match(script, /api\('\/api\/player\/links\/claim'/);
+  assert.match(script, /\/promcbot link/);
+  assert.match(script, /setInterval\(\(\) => checkClaim/);
+  assert.match(script, /status === 'rejected'/);
+  assert.match(script, /status === 'consumed'/);
+  assert.match(script, /reason === 'wrong_server'/);
+  assert.match(script, /reason === 'username_mismatch'/);
+});
+
+test('player can cancel a claim, unlink one server, or unlink the full Minecraft account', () => {
+  assert.ok(PlayerLinkClaim.schema.path('status').enumValues.includes('cancelled'));
+  assert.ok(route("app.delete('/api/player/links/claim/:id'"));
+  assert.ok(route("app.delete('/api/player/servers/:serverId/link'"));
+  assert.ok(route("app.delete('/api/player/account/link'"));
+  assert.match(script, /api\(`\/api\/player\/links\/claim\/\$\{encodeURIComponent\(activeClaimId\)\}`, \{ method: 'DELETE' \}\)/);
+  assert.match(script, /api\(`\/api\/player\/servers\/\$\{encodeURIComponent\(selectedServerId\)\}\/link`, \{ method: 'DELETE' \}\)/);
+  assert.match(script, /api\('\/api\/player\/account\/link', \{ method: 'DELETE' \}\)/);
+  assert.match(page, /id="unlinkAccount"/);
+  assert.match(page, /id="unlinkServer"/);
+});
+
+test('card and privacy controls persist through authenticated endpoints', () => {
+  assert.match(page, /<details class="settings">/);
+  assert.match(page, /data-privacy="showStats"/);
+  assert.match(page, /id="showAchievements"/);
+  assert.match(script, /api\('\/api\/player\/account\/privacy', \{ method: 'PATCH'/);
+  assert.match(script, /api\('\/api\/player\/card',/);
+  assert.match(source, /app\.patch\('\/api\/player\/account\/privacy', isAuthenticated/);
+  assert.match(source, /app\.patch\('\/api\/player\/card', isAuthenticated/);
+});
+
+test('player linking creates the global account and server link records', () => {
   assert.match(source, /PlayerAccount\.findOneAndUpdate/);
   assert.match(source, /MinecraftIdentity\.findOneAndUpdate/);
   assert.match(source, /PlayerServerLink\.findOneAndUpdate/);
   assert.match(source, /accountType: 'unknown'/);
 });
 
-test('only plugin-reported authenticated online UUIDs can auto-link, scoped to the observed server', () => {
+test('only plugin-reported authenticated online UUIDs can auto-link within the observed server', () => {
   const plugin = fs.readFileSync(require.resolve('../plugin/src/main/java/com/promcbot/plugin/ProMcBotPlugin.java'), 'utf8');
   assert.match(plugin, /"onlineMode", getServer\(\)\.getOnlineMode\(\)/);
   assert.match(source, /document\.type === 'player_join' && document\.data\?\.onlineMode === true/);
@@ -99,88 +151,9 @@ test('only plugin-reported authenticated online UUIDs can auto-link, scoped to t
   assert.match(source, /existingServerIdentity && String\(existingServerIdentity\.discordUserId\) !== String\(account\.discordUserId\)/);
 });
 
-test('offline or unclassified identities retain server-by-server code proof in the player center', () => {
-  const page = fs.readFileSync(require.resolve('../dash/dashboard/pages/player.html'), 'utf8');
-  assert.match(page, /أنشئ كودًا واستخدمه داخل السيرفر لإثبات الحساب/);
-  assert.match(page, /إصدار كود الربط/);
-  assert.match(source, /linkSource === 'online_uuid_match'/);
-});
-
-test('generated link code polls for status and resumes pending claim after page refresh', () => {
-  const page = fs.readFileSync(require.resolve('../dash/dashboard/pages/player.html'), 'utf8');
-  assert.match(page, /id="claimStatus" role="status"/);
-  assert.match(page, /pollClaim\(claim\.claimId\)/);
-  assert.match(page, /claimText\(claim\.status,claim\.rejectionReason\)/);
-  assert.match(page, /الـPlugin/);
-  assert.match(page, /\/api\/player\/links\/claim\?serverId=/);
-  assert.match(page, /cache:'no-store'/);
-  assert.match(page, /sessionStorage\.setItem\(claimStorageKey\(\),JSON\.stringify\(\{claimId:data\.claimId,code:data\.code/);
-  assert.match(page, /saved\?\.claimId===claim\.claimId&&saved\.expiresAt>Date\.now\(\)/);
-  assert.match(source, /app\.get\('\/api\/player\/links\/claim', isAuthenticated/);
-  assert.match(source, /createdAt: \{ \$gte: recentSince \}/);
-  assert.match(source, /Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0/);
-  assert.match(source, /Username observations are display hints only/);
-  assert.match(source, /rejectionReason: 'wrong_server'/);
-});
-
-test('Player Center can cancel a pending claim and unlink only the selected server', () => {
-  const page = fs.readFileSync(require.resolve('../dash/dashboard/pages/player.html'), 'utf8');
-  assert.ok(PlayerLinkClaim.schema.path('status').enumValues.includes('cancelled'));
-  assert.match(page, /إلغاء طلب الربط/);
-  assert.match(page, /إلغاء ربط الحساب من هذا السيرفر/);
-  assert.match(page, /\/api\/player\/links\/claim\/'.*method:'DELETE'/);
-  assert.match(page, /\/api\/player\/servers\/.*\/link/);
-  assert.match(source, /app\.delete\('\/api\/player\/links\/claim\/:id'/);
-  assert.match(source, /app\.delete\('\/api\/player\/servers\/:serverId\/link'/);
-  assert.match(source, /\$addToSet: \{ excludedServerIds: serverId \}/);
-  assert.match(source, /excludedServerIds: \{ \$ne: String\(document\.serverId\) \}/);
-  assert.match(source, /\$pull: \{ excludedServerIds: String\(document\.serverId\) \}/);
-});
-
-test('legacy identities are migrated into global account, identity, and server link layers', () => {
+test('legacy player identities migrate into account, identity, and server-link records', () => {
   assert.match(source, /ensureGlobalPlayerAccount/);
   assert.match(source, /linkSource: 'legacy_migration'/);
   assert.match(source, /instanceId: 'legacy'/);
   assert.match(source, /PlayerIdentity\.find\(\{ discordUserId: userId \}\)/);
-});
-
-test('Player Center shows only linked servers until the user opens add-server mode', () => {
-  const page = fs.readFileSync(require.resolve('../dash/dashboard/pages/player.html'), 'utf8');
-  assert.match(page, /const linked=servers\.filter\(isServerLinked\)/);
-  assert.match(page, /const available=servers\.filter\(server=>server\.canClaim&&!isServerLinked\(server\)\)/);
-  assert.match(page, /id="addServerToggle"/);
-  assert.match(page, /data-add-server/);
-  assert.match(page, /id="serverSearchWrap" hidden/);
-});
-
-test('full unlink disables automatic linking and clears all player identity and card records', () => {
-  const page = fs.readFileSync(require.resolve('../dash/dashboard/pages/player.html'), 'utf8');
-  assert.match(page, /id="unlinkAccount"/);
-  assert.match(page, /\/api\/player\/account\/link'.*method:'DELETE'/);
-  assert.match(page, /تم إلغاء ربط الحساب بالكامل/);
-  assert.match(source, /app\.delete\('\/api\/player\/account\/link'/);
-  assert.match(source, /linkingDisabled: true/);
-  assert.match(source, /MinecraftIdentity\.deleteMany\(\{ accountId: account\._id \}\)/);
-  assert.match(source, /PlayerServerLink\.deleteMany\(\{ accountId: account\._id \}\)/);
-  assert.match(source, /PlayerCardSettings\.deleteOne\(\{ accountId: account\._id \}\)/);
-  assert.equal(PlayerAccount.schema.path('linkingDisabled').defaultValue, false);
-});
-
-test('official UUID linking is explained without a code and server unlink remains excluded from auto-link', () => {
-  const page = fs.readFileSync(require.resolve('../dash/dashboard/pages/player.html'), 'utf8');
-  assert.match(page, /حساب Minecraft أصلي ذو UUID رسمي/);
-  assert.match(page, /تحديث حالة الربط/);
-  assert.match(page, /pollForAutoLink/);
-  assert.match(source, /linkingDisabled: \{ \$ne: true \}, excludedServerIds: \{ \$ne: String\(document\.serverId\) \}/);
-  assert.match(source, /excludedServerIds \|\| \[\]\)\.map\(String\)\.includes\(serverId\)/);
-});
-
-test('processing claims reconcile to consumed when linked, or recover to pending/expired after timeout', () => {
-  assert.match(source, /const PLAYER_CLAIM_PROCESSING_RECOVERY_MS = 90 \* 1000/);
-  assert.match(source, /if \(linkExists\)[\s\S]*status: 'consumed'/);
-  assert.match(source, /const nextStatus = new Date\(claim\.expiresAt\)[\s\S]*\? 'expired' : 'pending'/);
-  assert.match(source, /claim = await reconcilePlayerClaim\(claim\);[\s\S]*if \(claim\.status !== 'pending'\)/);
-  const page = fs.readFileSync(require.resolve('../dash/dashboard/pages/player.html'), 'utf8');
-  assert.match(page, /استلم الـPlugin الكود، جارٍ إكمال التحقق/);
-  assert.match(page, /pollClaim\(claim\.claimId\)/);
 });

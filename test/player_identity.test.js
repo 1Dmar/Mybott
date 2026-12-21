@@ -6,6 +6,7 @@ const PlayerLinkClaim = require('../bot/Models/PlayerLinkClaim');
 
 const dashboard = fs.readFileSync(require.resolve('../dash/index.js'), 'utf8');
 const playerPage = fs.readFileSync(require.resolve('../dash/dashboard/pages/player.html'), 'utf8');
+const playerScript = fs.readFileSync(require.resolve('../dash/dashboard/pages/player.js'), 'utf8');
 const plugin = fs.readFileSync(require.resolve('../plugin/src/main/java/com/promcbot/plugin/ProMcBotPlugin.java'), 'utf8');
 const pluginDescriptor = fs.readFileSync(require.resolve('../plugin/src/main/resources/plugin.yml'), 'utf8');
 
@@ -36,7 +37,9 @@ test('player link requires an in-game command and signed telemetry event', () =>
 
 test('Player Center exposes claim and privacy controls', () => {
   assert.match(dashboard, /app\.get\('\/player', isAuthenticated/);
-  assert.match(playerPage, /إصدار كود الربط/);
+  assert.match(playerPage, /id="playerServers"/);
+  assert.match(playerPage, /<script src="\/dashboard\/pages\/player\.js"><\/script>/);
+  assert.match(playerScript, /Create link code/);
   assert.match(playerPage, /showStats/);
-  assert.match(playerPage, /\/api\/player\/links\/claim/);
+  assert.match(playerScript, /\/api\/player\/links\/claim/);
 });
