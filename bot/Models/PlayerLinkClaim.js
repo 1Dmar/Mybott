@@ -3,6 +3,7 @@ const { Schema, model } = require('mongoose');
 const schema = new Schema({
   discordUserId: { type: String, required: true, index: true },
   serverId: { type: String, required: true, index: true },
+  expectedUsername: { type: String, trim: true, maxlength: 32, default: null },
   codeHash: { type: String, required: true, index: true },
   status: { type: String, enum: ['pending', 'consumed', 'expired', 'rejected'], default: 'pending', index: true },
   expiresAt: { type: Date, required: true, index: true },

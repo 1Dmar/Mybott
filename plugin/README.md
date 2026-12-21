@@ -8,13 +8,13 @@ This artifact is compiled to Java 8 bytecode against the Spigot/Bukkit 1.8.8 API
 
 | Server software | Target versions | Artifact status |
 |---|---|---|
-| Spigot | 1.8.x, 1.12.x, 1.16.x, 1.20.x, 1.21.x | Java/API-compatible build; live runtime acceptance still requires each server target |
-| Paper | 1.8.x, 1.12.x, 1.16.x, 1.20.x, 1.21.x | Java/API-compatible build; live runtime acceptance still requires each server target |
+| Spigot | 1.8.x, 1.19.x, 1.20.x, 1.21.x | Successful runtime tests reported by the project owner on Spigot and Paper; exact patch/platform pairing not specified |
+| Paper | 1.8.x, 1.19.x, 1.20.x, 1.21.x | Successful runtime tests reported by the project owner on Spigot and Paper; exact patch/platform pairing not specified |
 | Bukkit API | Shared API used by the above servers | Compile target is Spigot/Bukkit 1.8.8 |
 
 “Bukkit” here refers to the API compatibility layer used by Bukkit-compatible Java servers. PocketMine-MP is a separate PHP/Bedrock platform and is not supported by this JAR.
 
-The descriptor intentionally omits the modern `api-version` field so that 1.8.x servers can load it. Modern Paper may print a legacy-plugin warning; that warning is expected for this cross-version artifact. The repository cannot honestly claim live acceptance on every listed release until the JAR is started on each actual server runtime.
+The descriptor intentionally omits the modern `api-version` field so that 1.8.x servers can load it. Modern Paper may print a legacy-plugin warning; that warning is expected for this cross-version artifact. The project owner reports that the plugin ran without issues on Minecraft 1.8, 1.19.x, 1.20.x, and 1.21.x, using Spigot and Paper. Exact patch releases and the platform used for each version were not recorded, so this does not imply that every minor/patch release or every platform/version combination has been tested.
 
 ## Build
 

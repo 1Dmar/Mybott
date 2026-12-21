@@ -12,7 +12,7 @@ const schema = new Schema({
     showStats: { type: Boolean, default: true },
     showServer: { type: Boolean, default: false },
   },
-  linkSource: { type: String, enum: ['plugin_claim', 'legacy_migration', 'manual_merge'], default: 'plugin_claim' },
+  linkSource: { type: String, enum: ['plugin_claim', 'online_uuid_match', 'legacy_migration', 'manual_merge'], default: 'plugin_claim' },
 }, { timestamps: true, versionKey: false });
 
 schema.index({ accountId: 1, identityId: 1, serverId: 1 }, { unique: true });

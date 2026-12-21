@@ -30,6 +30,15 @@ test('playercard selects only the current server link and measured events', () =
   assert.match(source, /هذا اللاعب غير مربوط بهذا السيرفر/);
 });
 
+test('playercard aggregates UUIDs from independently verified identities in the current server only', () => {
+  const linkedFlow = source.slice(source.indexOf('const linkedIdentities'), source.indexOf('      const rendererServerConfig'));
+  assert.match(source, /const linkedIdentities = serverLinks\.map/);
+  assert.match(source, /linkedIdentities\.flatMap\(item => uuidVariants\(item\.uuid\)\)/);
+  assert.match(source, /UUIDs are not compared across servers/);
+  assert.match(source, /'data\.uuid': \{ \$in: uuidMatches \}/);
+  assert.doesNotMatch(linkedFlow, /'data\.username': new RegExp/);
+});
+
 test('playercard keeps public lookup isolated to the current server', () => {
   assert.match(source, /Public Minecraft name lookup/);
   assert.match(source, /legacyIgn/);
@@ -81,9 +90,9 @@ test('playercard does not use the legacy API token to decide server status', () 
 });
 
 test('playercard preserves verified presence when raw telemetry is empty or the server is offline', () => {
-  assert.match(source, /hasVerifiedServerPresence = Boolean\(link\?\.firstSeenAt\)/);
+  assert.match(source, /hasVerifiedServerPresence = serverLinks\.some\(item => Boolean\(item\.firstSeenAt\)\)/);
   assert.match(source, /expired raw telemetry as "never joined"/);
-  assert.match(source, /const fallbackFirstSeenAt = link\?\.firstSeenAt/);
+  assert.match(source, /const fallbackFirstSeenAt = firstSeenValues\.length/);
   assert.match(source, /joins: 1/);
   assert.match(source, /Historical presence wins over current server availability/);
 });

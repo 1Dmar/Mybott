@@ -155,7 +155,7 @@ public final class ProMcBotPlugin extends JavaPlugin implements Listener, Comman
     public void onJoin(PlayerJoinEvent event) {
         Player player = event.getPlayer();
         sessions.put(player.getUniqueId(), Instant.now());
-        enqueue("player_join", data("uuid", player.getUniqueId().toString(), "username", player.getName()));
+        enqueue("player_join", data("uuid", player.getUniqueId().toString(), "username", player.getName(), "onlineMode", getServer().getOnlineMode()));
         publishOnlineCount(Bukkit.getOnlinePlayers().size());
         sendMinecraftWelcome(player);
     }
@@ -248,7 +248,7 @@ public final class ProMcBotPlugin extends JavaPlugin implements Listener, Comman
         Player player = event.getPlayer();
         Instant started = sessions.remove(player.getUniqueId());
         long duration = started == null ? 0 : Math.max(0, Duration.between(started, Instant.now()).getSeconds());
-        enqueue("player_leave", data("uuid", player.getUniqueId().toString(), "username", player.getName(), "sessionSeconds", duration));
+        enqueue("player_leave", data("uuid", player.getUniqueId().toString(), "username", player.getName(), "sessionSeconds", duration, "onlineMode", getServer().getOnlineMode()));
         // PlayerQuitEvent can fire while the player is still in Bukkit's collection.
         publishOnlineCount(Math.max(0, Bukkit.getOnlinePlayers().size() - 1));
     }
@@ -382,7 +382,7 @@ public final class ProMcBotPlugin extends JavaPlugin implements Listener, Comman
                 return true;
             }
             Player player = (Player) sender;
-            enqueue("player_link", data("uuid", player.getUniqueId().toString(), "username", player.getName(), "linkCode", code));
+            enqueue("player_link", data("uuid", player.getUniqueId().toString(), "username", player.getName(), "linkCode", code, "onlineMode", getServer().getOnlineMode()));
             sender.sendMessage("ProMcBot: link request sent. Return to the Dashboard in a few seconds.");
             return true;
         }

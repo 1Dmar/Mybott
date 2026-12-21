@@ -31,6 +31,8 @@ test('card settings are bounded and do not accept arbitrary templates or colors'
 
 test('global account API returns scoped links and measured aggregate stats', () => {
   assert.match(source, /app\.get\('\/api\/player\/account', isAuthenticated/);
+  assert.match(source, /app\.get\('\/api\/player\/servers', isAuthenticated/);
+  assert.match(source, /getEligiblePlayerServers\(req\.user\.id, account\)/);
   assert.match(source, /globalStats/);
   assert.match(source, /measuredPlayerStats\(link\.serverId, identity\.uuid\)/);
   assert.match(source, /app\.patch\('\/api\/player\/card', isAuthenticated/);
@@ -41,11 +43,22 @@ test('Player Center explains global account versus server-scoped activity', () =
   const page = fs.readFileSync(require.resolve('../dash/dashboard/pages/player.html'), 'utf8');
   assert.match(page, /Global player account/);
   assert.match(page, /Server-scoped activity/);
-  assert.match(page, /cracked\/offline accounts/);
+  assert.match(page, /cracked\/offline accounts/i);
   assert.match(page, /\/api\/player\/account/);
   assert.match(page, /\/api\/player\/card/);
   assert.match(page, /id="publicEnabled"/);
   assert.match(page, /publicEnabled:\$\('publicEnabled'\)\.checked/);
+});
+
+test('experimental Player Center selects plugin servers without exposing manual server ID input', () => {
+  const page = fs.readFileSync(require.resolve('../dash/dashboard/pages/player.html'), 'utf8');
+  assert.match(page, /noindex,nofollow/);
+  assert.match(page, /not linked from your Discord profile or the main Dashboard/);
+  assert.match(page, /repeat\(3,minmax\(0,1fr\)\)/);
+  assert.match(page, /\/api\/player\/servers/);
+  assert.match(page, /server ID entry is needed/);
+  assert.doesNotMatch(page, /id="serverId"/);
+  assert.match(source, /expectedUsername: selectedServer\.username \|\| null/);
 });
 
 test('player link processing creates the global account and server link', () => {
@@ -53,6 +66,34 @@ test('player link processing creates the global account and server link', () => 
   assert.match(source, /MinecraftIdentity\.findOneAndUpdate/);
   assert.match(source, /PlayerServerLink\.findOneAndUpdate/);
   assert.match(source, /accountType: 'unknown'/);
+});
+
+test('only plugin-reported authenticated online UUIDs can auto-link, scoped to the observed server', () => {
+  const plugin = fs.readFileSync(require.resolve('../plugin/src/main/java/com/promcbot/plugin/ProMcBotPlugin.java'), 'utf8');
+  assert.match(plugin, /"onlineMode", getServer\(\)\.getOnlineMode\(\)/);
+  assert.match(source, /document\.type === 'player_join' && document\.data\?\.onlineMode === true/);
+  assert.match(source, /MinecraftIdentity\.findOne\(\{ uuid, accountType: 'online', active: true \}\)/);
+  assert.match(source, /serverId: document\.serverId/);
+  assert.match(source, /linkSource: 'online_uuid_match'/);
+  assert.ok(MinecraftIdentity.schema.indexes().some(([fields, options]) => fields.uuid === 1 && options.unique === true && options.partialFilterExpression?.accountType === 'online'));
+  assert.ok(PlayerServerLink.schema.path('linkSource').enumValues.includes('online_uuid_match'));
+  assert.match(source, /document\.data\?\.onlineMode === true \? 'online' : document\.data\?\.onlineMode === false \? 'offline' : 'unknown'/);
+  assert.match(source, /existingServerIdentity && String\(existingServerIdentity\.discordUserId\) !== String\(account\.discordUserId\)/);
+});
+
+test('offline or unclassified identities retain server-by-server code proof in the player center', () => {
+  const page = fs.readFileSync(require.resolve('../dash/dashboard/pages/player.html'), 'utf8');
+  assert.match(page, /Cracked\/offline accounts still require a separate in-game code on every server/);
+  assert.match(page, /server\.autoMatched\?'UUID matched'/);
+  assert.match(page, /Generate one-time code for this server/);
+  assert.match(source, /linkSource === 'online_uuid_match'/);
+});
+
+test('generated link code remains visible while polling updates a separate Arabic status message', () => {
+  const page = fs.readFileSync(require.resolve('../dash/dashboard/pages/player.html'), 'utf8');
+  assert.match(page, /id="claimStatus" role="status"/);
+  assert.match(page, /const status=\$\('claimStatus'\);if\(status\)status\.textContent=claimMessage\(claim\.status\)/);
+  assert.match(page, /سيظل الكود ظاهرًا حتى اكتمال الربط/);
 });
 
 test('legacy identities are migrated into global account, identity, and server link layers', () => {

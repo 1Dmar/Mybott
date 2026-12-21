@@ -13,4 +13,5 @@ const schema = new Schema({
 
 schema.index({ accountId: 1, uuid: 1 }, { unique: true });
 schema.index({ uuid: 1, accountId: 1 });
+schema.index({ uuid: 1 }, { unique: true, partialFilterExpression: { accountType: 'online' } });
 module.exports = model('MinecraftIdentity', schema);

@@ -150,23 +150,23 @@ module.exports = {
         }).sort({ lastSeenAt: -1 }).lean();
         if (!serverLinks.length) return interaction.editReply({ content: '❌ هذا اللاعب غير مربوط بهذا السيرفر. يجب تنفيذ كود الربط داخل Minecraft في هذا السيرفر أولًا.' });
         const linkByIdentityId = new Map(serverLinks.map(item => [String(item.identityId), item]));
-        const identity = identities.find(item => String(item._id) === String(account.primaryIdentityId) && linkByIdentityId.has(String(item._id)))
-          || identities.find(item => linkByIdentityId.has(String(item._id)));
+        const linkedIdentities = serverLinks.map(item => identities.find(identityItem => String(identityItem._id) === String(item.identityId))).filter(Boolean);
+        const identity = linkedIdentities[0]; // serverLinks are sorted newest proof first
         const link = linkByIdentityId.get(String(identity._id));
         ign = identity.username;
         template = requestedTemplate === 'saved' ? (card?.template || 'minecraft') : requestedTemplate;
         const targetMember = isOwnCard
           ? interaction.member
           : await interaction.guild.members.fetch(targetUser.id).catch(() => null);
-        const uuidMatches = uuidVariants(identity.uuid);
-        const username = String(identity.username || '').trim();
+        // UUIDs are not compared across servers. Every UUID below belongs to
+        // an identity that was independently verified for this exact guild.
+        // If a cracked/offline identity changes, a second proof adds another
+        // scoped identity and its telemetry is included without trusting a name.
+        const uuidMatches = [...new Set(linkedIdentities.flatMap(item => uuidVariants(item.uuid)))];
         const events = await TelemetryEvent.find({
           serverId: interaction.guild.id,
           type: { $in: ['player_join', 'player_leave'] },
-          $or: [
-            { 'data.uuid': { $in: uuidMatches } },
-            ...(username ? [{ 'data.username': new RegExp(`^${username.replace(/[.*+?^${}()|[\\]\\]/g, '\\$&')}$`, 'i') }] : []),
-          ],
+          'data.uuid': { $in: uuidMatches },
         }).sort({ occurredAt: -1 }).limit(5000).lean();
         const joins = events.filter(event => event.type === 'player_join');
         const leaves = events.filter(event => event.type === 'player_leave');
@@ -179,10 +179,11 @@ module.exports = {
         // A verified PlayerServerLink is already proof that the player reached
         // this server (the link command can only be consumed in-game). Do not
         // treat a quiet/offline server or expired raw telemetry as "never joined".
-        const hasVerifiedServerPresence = Boolean(link?.firstSeenAt);
+        const hasVerifiedServerPresence = serverLinks.some(item => Boolean(item.firstSeenAt));
         const hasMeasuredActivity = Boolean(events.length || hasVerifiedServerPresence);
         const latestPlayerEvent = events[0] || null;
-        const fallbackFirstSeenAt = link?.firstSeenAt || identity.createdAt || null;
+        const firstSeenValues = serverLinks.map(item => item.firstSeenAt).filter(Boolean).map(value => new Date(value).getTime()).filter(Number.isFinite);
+        const fallbackFirstSeenAt = firstSeenValues.length ? new Date(Math.min(...firstSeenValues)) : identity.createdAt || null;
         const fallbackLastSeenAt = link?.lastSeenAt || identity.lastSeenAt || fallbackFirstSeenAt;
         const measuredStats = events.length ? stats : {
           joins: 1,
