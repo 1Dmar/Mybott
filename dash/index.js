@@ -2238,6 +2238,7 @@ app.get('/servers', isAuthenticated, (req, res) => res.redirect(302, '/myservers
 app.get('/intelligence', isAuthenticated, (req, res) => res.redirect(302, '/myservers'));
 app.get('/onboarding', isAuthenticated, (req, res) => res.sendFile(path.join(dashDir, 'pages', 'onboarding.html')));
 app.get('/player', isAuthenticated, (req, res) => res.sendFile(path.join(dashDir, 'pages', 'player.html')));
+app.get('/player/achievements', isAuthenticated, (req, res) => res.sendFile(path.join(dashDir, 'pages', 'achievements.html')));
 app.get('/actions', isAuthenticated, (req, res) => res.sendFile(path.join(dashDir, 'pages', 'actions.html')));
 app.get('/smart-actions', isAuthenticated, (req, res) => res.sendFile(path.join(dashDir, 'pages', 'smart-actions.html')));
 app.get('/premium', isAuthenticated, (req, res) => res.redirect(302, '/myservers'));

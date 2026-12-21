@@ -71,37 +71,8 @@
     $('sessions').textContent = fmtNumber(stats.joins);
     $('connectedServers').textContent = fmtNumber(stats.servers ?? (accountData?.links || []).length);
     renderIdentity();
-    renderAchievements(stats);
+    window.PlayerAchievements.renderPreview($('achievementPreview'), $('achievementCount'), stats, stats.servers ?? (accountData?.links || []).length, 3);
     renderActivity();
-  }
-
-  function renderAchievements(stats) {
-    const joins = number(stats.joins);
-    const seconds = number(stats.sessionSeconds);
-    const linkedServerCount = number(stats.servers ?? (accountData?.links || []).length);
-    const events = number(stats.observedEvents);
-    const achievements = [
-      { title: 'First connection', description: 'Record your first player session.', icon: 'bx-log-in-circle', value: joins, goal: 1, unit: 'session' },
-      { title: 'Familiar face', description: 'Join a linked world 10 times.', icon: 'bx-user-check', value: joins, goal: 10, unit: 'sessions' },
-      { title: 'Time well spent', description: 'Record one hour of measured play.', icon: 'bx-time-five', value: seconds, goal: 3600, unit: 'hour', format: fmtSeconds },
-      { title: 'World hopper', description: 'Connect your profile to 3 worlds.', icon: 'bx-world', value: linkedServerCount, goal: 3, unit: 'worlds' },
-      { title: 'On the record', description: 'Build a history of 50 telemetry events.', icon: 'bx-pulse', value: events, goal: 50, unit: 'events' },
-      { title: 'Seasoned adventurer', description: 'Reach 100 recorded player sessions.', icon: 'bx-shield-quarter', value: joins, goal: 100, unit: 'sessions' }
-    ];
-    const unlocked = achievements.filter(item => item.value >= item.goal).length;
-    $('achievementCount').textContent = `${unlocked} / ${achievements.length} unlocked`;
-    $('achievements').innerHTML = achievements.map(item => {
-      const earned = item.value >= item.goal;
-      const percentage = Math.max(0, Math.min(100, Math.round(item.value / item.goal * 100)));
-      const progressValue = item.format ? item.format(item.value) : fmtNumber(item.value);
-      const goalValue = item.format ? item.format(item.goal) : fmtNumber(item.goal);
-      return `<article class="achievement-card${earned ? ' is-earned' : ''}" aria-label="${escapeHtml(item.title)}${earned ? ', unlocked' : ', progress'}">
-        <span class="achievement-icon"><i class="bx ${escapeHtml(item.icon)}" aria-hidden="true"></i></span>
-        <strong>${escapeHtml(item.title)}${earned ? ' ✓' : ''}</strong>
-        <small>${escapeHtml(item.description)}</small>
-        <div class="achievement-progress"><div class="achievement-progress-track" role="progressbar" aria-label="${escapeHtml(item.title)} progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${percentage}"><i style="width:${percentage}%"></i></div><span>${escapeHtml(progressValue)} / ${escapeHtml(goalValue)}</span></div>
-      </article>`;
-    }).join('');
   }
 
   function renderActivity() {
@@ -319,7 +290,7 @@
       populateSettings();
     } catch (error) {
       $('serverGrid').innerHTML = `<div class="player-empty danger"><i class="bx bx-error-circle" aria-hidden="true"></i>${escapeHtml(error.message || 'Player data is unavailable.')}</div>`;
-      $('achievements').innerHTML = '<div class="player-empty">Achievements will appear after player telemetry is available.</div>';
+      $('achievementPreview').innerHTML = '<div class="player-empty">Achievements will appear after player telemetry is available.</div>';
       $('achievementCount').textContent = '—';
       $('activityList').innerHTML = '<div class="player-empty">Activity is temporarily unavailable.</div>';
     }

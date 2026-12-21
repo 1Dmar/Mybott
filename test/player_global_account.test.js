@@ -11,6 +11,10 @@ const source = fs.readFileSync(require.resolve('../dash/index.js'), 'utf8');
 const page = fs.readFileSync(require.resolve('../dash/dashboard/pages/player.html'), 'utf8');
 const script = fs.readFileSync(require.resolve('../dash/dashboard/pages/player.js'), 'utf8');
 const styles = fs.readFileSync(require.resolve('../dash/dashboard/pages/player.css'), 'utf8');
+const shared = fs.readFileSync(require.resolve('../dash/dashboard/shared.js'), 'utf8');
+const achievementModule = fs.readFileSync(require.resolve('../dash/dashboard/pages/player-achievements.js'), 'utf8');
+const achievementPage = fs.readFileSync(require.resolve('../dash/dashboard/pages/achievements.html'), 'utf8');
+const achievementScript = fs.readFileSync(require.resolve('../dash/dashboard/pages/achievements.js'), 'utf8');
 
 const route = value => source.includes(value);
 
@@ -59,13 +63,30 @@ test('Player Center reuses the Discord dashboard shell and puts the Minecraft sc
 });
 
 test('achievements use measured telemetry rather than hard-coded fake progress', () => {
-  assert.match(script, /const achievements = \[/);
+  assert.match(script, /PlayerAchievements\.renderPreview/);
+  assert.doesNotMatch(script, /const achievements = \[/);
+  assert.match(achievementModule, /source\[definition\.metric\]/);
   assert.match(script, /stats\.joins/);
   assert.match(script, /stats\.sessionSeconds/);
-  assert.match(script, /stats\.observedEvents/);
-  assert.match(script, /linkedServerCount/);
-  assert.match(page, /Milestones calculated from confirmed player telemetry/);
+  assert.match(achievementModule, /observedEvents/);
+  assert.match(achievementScript, /window\.PlayerAchievements\.calculate\(stats, linkedServers\)/);
+  assert.match(page, /id="achievementPreview"/);
+  assert.match(page, /href="\/player\/achievements"/);
+  assert.match(achievementPage, /id="achievementPageGrid"/);
+  assert.match(achievementPage, /data-achievement-filter="unlocked"/);
+  assert.match(achievementPage, /\/dashboard\/pages\/player-achievements\.js/);
+  assert.match(shared, /currentPath === '\/player\/achievements' \? 'active'/);
+  assert.doesNotMatch(shared, /active\('\/player'\)/);
   assert.doesNotMatch(page, /2,560 \/ 5,000|14h 32m left|12 \/ 30/);
+});
+
+test('standalone achievement page is protected and uses the shared dashboard shell', () => {
+  assert.match(source, /app\.get\('\/player\/achievements', isAuthenticated/);
+  assert.match(source, /pages', 'achievements\.html/);
+  assert.match(achievementPage, /\/dashboard\/shared\.css/);
+  assert.match(achievementPage, /\/dashboard\/pages\/achievements\.css/);
+  assert.match(achievementPage, /data-user-avatar/);
+  assert.match(achievementPage, /href="\/player"/);
 });
 
 test('player profile loads linked identity and measured account stats from authenticated APIs', () => {
