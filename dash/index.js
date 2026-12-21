@@ -345,11 +345,18 @@ async function processPlayerLinkEvents(documents) {
       await PlayerLinkClaim.updateOne({ _id: claim._id }, { $set: { status: 'rejected', rejectionReason: 'identity_conflict' } });
       continue;
     }
-    const account = await PlayerAccount.findOneAndUpdate(
-      { discordUserId: String(claim.discordUserId) },
-      { $setOnInsert: { discordUserId: String(claim.discordUserId) } },
-      { upsert: true, new: true, setDefaultsOnInsert: true },
-    );
+    let account = await PlayerAccount.findOne({ discordUserId: String(claim.discordUserId) });
+    if (account?.linkingDisabled) {
+      await PlayerLinkClaim.updateOne({ _id: claim._id, status: 'processing' }, { $set: { status: 'cancelled' } });
+      continue;
+    }
+    if (!account) {
+      account = await PlayerAccount.findOneAndUpdate(
+        { discordUserId: String(claim.discordUserId) },
+        { $setOnInsert: { discordUserId: String(claim.discordUserId) } },
+        { upsert: true, new: true, setDefaultsOnInsert: true },
+      );
+    }
     const accountType = document.data?.onlineMode === true ? 'online' : document.data?.onlineMode === false ? 'offline' : 'unknown';
     if (accountType === 'online') {
       const owner = await MinecraftIdentity.findOne({ uuid, accountType: 'online', accountId: { $ne: account._id }, active: true }).select('_id').lean();
@@ -357,6 +364,12 @@ async function processPlayerLinkEvents(documents) {
         await PlayerLinkClaim.updateOne({ _id: claim._id }, { $set: { status: 'rejected', rejectionReason: 'identity_conflict' } });
         continue;
       }
+    }
+    const linkingStillAllowed = await PlayerAccount.exists({ _id: account._id, linkingDisabled: { $ne: true } });
+    const claimStillProcessing = await PlayerLinkClaim.exists({ _id: claim._id, status: 'processing' });
+    if (!linkingStillAllowed || !claimStillProcessing) {
+      await PlayerLinkClaim.updateOne({ _id: claim._id, status: 'processing' }, { $set: { status: 'cancelled' } });
+      continue;
     }
     const identityUpdate = { $set: { username, lastSeenAt: document.occurredAt || new Date(), active: true }, $setOnInsert: { accountId: account._id, uuid, verificationLevel: 'plugin_proof', verifiedAt: document.occurredAt || new Date() } };
     if (accountType === 'online') identityUpdate.$set.accountType = 'online';
@@ -371,6 +384,15 @@ async function processPlayerLinkEvents(documents) {
       { $set: { instanceId: document.instanceId, lastSeenAt: document.occurredAt || new Date() }, $setOnInsert: { accountId: account._id, identityId: minecraftIdentity._id, serverId: document.serverId, instanceId: document.instanceId, firstSeenAt: document.occurredAt || new Date(), linkSource: 'plugin_claim' } },
       { upsert: true, new: true, setDefaultsOnInsert: true },
     );
+    const accountWasUnlinked = !await PlayerAccount.exists({ _id: account._id, linkingDisabled: { $ne: true } });
+    const claimWasCancelled = !await PlayerLinkClaim.exists({ _id: claim._id, status: 'processing' });
+    if (accountWasUnlinked || claimWasCancelled) {
+      await PlayerServerLink.deleteOne({ accountId: account._id, identityId: minecraftIdentity._id, serverId: document.serverId });
+      await PlayerIdentity.deleteOne({ serverId: document.serverId, uuid, discordUserId: String(claim.discordUserId) });
+      if (accountWasUnlinked) await MinecraftIdentity.deleteOne({ _id: minecraftIdentity._id, accountId: account._id });
+      await PlayerLinkClaim.updateOne({ _id: claim._id, status: 'processing' }, { $set: { status: 'cancelled' } });
+      continue;
+    }
     await PlayerAccount.updateOne({ _id: account._id }, { $pull: { excludedServerIds: String(document.serverId) } });
     await PlayerAccount.updateOne({ _id: account._id, primaryIdentityId: null }, { $set: { primaryIdentityId: minecraftIdentity._id } });
     await PlayerCardSettings.updateOne({ accountId: account._id }, { $setOnInsert: { accountId: account._id } }, { upsert: true });
@@ -391,7 +413,7 @@ async function processPlayerLinkEvents(documents) {
 
 async function createAuthenticatedServerLink(identity, document, uuid, username) {
   if (!identity?.accountId || !document?.serverId || !document?.instanceId || !uuid || !username) return false;
-  const account = await PlayerAccount.findOne({ _id: identity.accountId, excludedServerIds: { $ne: String(document.serverId) } }).select('discordUserId').lean();
+  const account = await PlayerAccount.findOne({ _id: identity.accountId, linkingDisabled: { $ne: true }, excludedServerIds: { $ne: String(document.serverId) } }).select('discordUserId').lean();
   if (!account?.discordUserId) return false;
   const existingServerIdentity = await PlayerIdentity.findOne({ serverId: document.serverId, uuid }).select('discordUserId').lean();
   if (existingServerIdentity && String(existingServerIdentity.discordUserId) !== String(account.discordUserId)) return false;
@@ -407,6 +429,14 @@ async function createAuthenticatedServerLink(identity, document, uuid, username)
     { $set: { discordUserId: String(account.discordUserId), username, lastSeenAt: occurredAt }, $setOnInsert: { linkedAt: occurredAt } },
     { upsert: true, new: true, setDefaultsOnInsert: true },
   );
+  const stillAllowed = await PlayerAccount.exists({ _id: identity.accountId, linkingDisabled: { $ne: true }, excludedServerIds: { $ne: String(document.serverId) } });
+  if (!stillAllowed) {
+    await PlayerServerLink.deleteOne({ accountId: identity.accountId, identityId: identity._id, serverId: document.serverId });
+    await PlayerIdentity.deleteOne({ serverId: document.serverId, uuid, discordUserId: String(account.discordUserId) });
+    const disabled = await PlayerAccount.exists({ _id: identity.accountId, linkingDisabled: true });
+    if (disabled) await MinecraftIdentity.deleteOne({ _id: identity._id, accountId: identity.accountId });
+    return false;
+  }
   return true;
 }
 
@@ -1905,6 +1935,7 @@ async function getEligiblePlayerServers(discordUserId, account = null) {
       serverType: gameServer.serverType || 'java',
       pluginRegistered: Boolean(instance),
       canClaim: Boolean(instance),
+      canAutoLink: Boolean(instance && !account?.linkingDisabled && !(account?.excludedServerIds || []).map(String).includes(serverId) && accountIdentities.some(identity => identity.accountType === 'online')),
       pluginOnline: online,
       pluginLastSeenAt: lastSeenAt,
       linked: verified,
@@ -2012,6 +2043,10 @@ app.post('/api/player/links/claim', isAuthenticated, requireDatabaseReady, rateL
   const selectedServer = (await getEligiblePlayerServers(req.user.id, account)).find(server => server.id === serverId);
   if (!selectedServer) return res.status(404).json({ success: false, error: 'server_not_eligible', message: 'Choose a Minecraft server shown in your Player page. It must have the ProMcBot plugin and a verified or observed player presence.' });
   if (!selectedServer.canClaim) return res.status(409).json({ success: false, error: 'plugin_not_registered', message: 'This saved Minecraft server has no active ProMcBot plugin registration yet.' });
+  if (account?.linkingDisabled) {
+    await PlayerAccount.updateOne({ _id: account._id }, { $set: { linkingDisabled: false } });
+    account.linkingDisabled = false;
+  }
   const code = crypto.randomBytes(6).toString('hex').toUpperCase();
   const now = new Date();
   await PlayerLinkClaim.updateMany({ discordUserId: String(req.user.id), serverId, status: 'pending' }, { $set: { status: 'expired' } });
@@ -2020,31 +2055,51 @@ app.post('/api/player/links/claim', isAuthenticated, requireDatabaseReady, rateL
   res.status(201).json({ success: true, claimId: String(claim._id), status: claim.status, serverId, serverName: selectedServer.name, code, expiresAt: claim.expiresAt.toISOString(), command: `/promcbot link ${code}` });
 });
 
+const PLAYER_CLAIM_PROCESSING_RECOVERY_MS = 90 * 1000;
+async function reconcilePlayerClaim(claim) {
+  if (claim.status === 'processing') {
+    const account = await PlayerAccount.findOne({ discordUserId: String(claim.discordUserId), linkingDisabled: { $ne: true } }).select('_id').lean();
+    const linkExists = account && await PlayerServerLink.exists({ accountId: account._id, serverId: String(claim.serverId) });
+    if (linkExists) {
+      const consumedAt = new Date();
+      const updated = await PlayerLinkClaim.findOneAndUpdate({ _id: claim._id, status: 'processing' }, { $set: { status: 'consumed', consumedAt } }, { new: true }).lean();
+      if (updated) return updated;
+      return (await PlayerLinkClaim.findById(claim._id).lean()) || claim;
+    }
+    const lastUpdate = new Date(claim.updatedAt || claim.createdAt || 0).getTime();
+    if (Date.now() - lastUpdate >= PLAYER_CLAIM_PROCESSING_RECOVERY_MS) {
+      const nextStatus = new Date(claim.expiresAt).getTime() <= Date.now() ? 'expired' : 'pending';
+      const filter = { _id: claim._id, status: 'processing' };
+      if (claim.updatedAt) filter.updatedAt = claim.updatedAt;
+      const updated = await PlayerLinkClaim.findOneAndUpdate(filter, { $set: { status: nextStatus } }, { new: true }).lean();
+      if (updated) return updated;
+      return (await PlayerLinkClaim.findById(claim._id).lean()) || claim;
+    }
+  }
+  if (claim.status === 'pending' && new Date(claim.expiresAt).getTime() <= Date.now()) {
+    const updated = await PlayerLinkClaim.findOneAndUpdate({ _id: claim._id, status: 'pending' }, { $set: { status: 'expired' } }, { new: true }).lean();
+    return updated || { ...claim, status: 'expired' };
+  }
+  return claim;
+}
+
 app.get('/api/player/links/claim', isAuthenticated, requireDatabaseReady, async (req, res) => {
   res.set('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
   const serverId = String(req.query.serverId || '').trim();
   if (!serverId) return res.status(400).json({ success: false, error: 'server_id_required' });
   const recentSince = new Date(Date.now() - 15 * 60 * 1000);
-  const claim = await PlayerLinkClaim.findOne({ discordUserId: String(req.user.id), serverId, createdAt: { $gte: recentSince } }).sort({ createdAt: -1 }).lean();
+  let claim = await PlayerLinkClaim.findOne({ discordUserId: String(req.user.id), serverId, createdAt: { $gte: recentSince } }).sort({ createdAt: -1 }).lean();
   if (!claim) return res.status(404).json({ success: false, error: 'player_claim_not_found' });
-  const expired = claim.status === 'pending' && new Date(claim.expiresAt).getTime() <= Date.now();
-  if (expired) {
-    await PlayerLinkClaim.updateOne({ _id: claim._id, status: 'pending' }, { $set: { status: 'expired' } });
-    claim.status = 'expired';
-  }
+  claim = await reconcilePlayerClaim(claim);
   res.json({ success: true, claimId: String(claim._id), status: claim.status, rejectionReason: claim.rejectionReason || null, serverId: claim.serverId, expiresAt: claim.expiresAt, consumedAt: claim.consumedAt || null });
 });
 
 app.get('/api/player/links/claim/:id', isAuthenticated, requireDatabaseReady, async (req, res) => {
   res.set('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
   if (!mongoose.isValidObjectId(req.params.id)) return res.status(400).json({ success: false, error: 'invalid_player_claim' });
-  const claim = await PlayerLinkClaim.findOne({ _id: req.params.id, discordUserId: String(req.user.id) }).lean();
+  let claim = await PlayerLinkClaim.findOne({ _id: req.params.id, discordUserId: String(req.user.id) }).lean();
   if (!claim) return res.status(404).json({ success: false, error: 'player_claim_not_found' });
-  const expired = claim.status === 'pending' && new Date(claim.expiresAt).getTime() <= Date.now();
-  if (expired) {
-    await PlayerLinkClaim.updateOne({ _id: claim._id, status: 'pending' }, { $set: { status: 'expired' } });
-    claim.status = 'expired';
-  }
+  claim = await reconcilePlayerClaim(claim);
   res.json({ success: true, claimId: String(claim._id), status: claim.status, rejectionReason: claim.rejectionReason || null, serverId: claim.serverId, expiresAt: claim.expiresAt, consumedAt: claim.consumedAt || null });
 });
 
@@ -2052,8 +2107,9 @@ app.delete('/api/player/links/claim/:id', isAuthenticated, requireDatabaseReady,
   res.set('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
   if (!mongoose.isValidObjectId(req.params.id)) return res.status(400).json({ success: false, error: 'invalid_player_claim' });
   const owner = String(req.user.id);
-  const claim = await PlayerLinkClaim.findOne({ _id: req.params.id, discordUserId: owner }).lean();
+  let claim = await PlayerLinkClaim.findOne({ _id: req.params.id, discordUserId: owner }).lean();
   if (!claim) return res.status(404).json({ success: false, error: 'player_claim_not_found' });
+  claim = await reconcilePlayerClaim(claim);
   if (claim.status === 'cancelled') return res.json({ success: true, claimId: String(claim._id), serverId: claim.serverId, status: 'cancelled' });
   if (claim.status !== 'pending') return res.status(409).json({ success: false, error: 'player_claim_not_pending', status: claim.status });
   if (new Date(claim.expiresAt).getTime() <= Date.now()) {
@@ -2102,6 +2158,23 @@ app.delete('/api/player/servers/:serverId/link', isAuthenticated, requireDatabas
   const uuids = identities.map(identity => identity.uuid);
   if (uuids.length) await PlayerIdentity.deleteMany({ discordUserId: String(req.user.id), serverId, uuid: { $in: uuids } });
   res.json({ success: true, serverId, unlinked: true });
+});
+
+app.delete('/api/player/account/link', isAuthenticated, requireDatabaseReady, async (req, res) => {
+  const discordUserId = String(req.user.id);
+  const account = await PlayerAccount.findOneAndUpdate(
+    { discordUserId },
+    { $set: { linkingDisabled: true, primaryIdentityId: null, excludedServerIds: [] }, $setOnInsert: { discordUserId } },
+    { upsert: true, new: true, setDefaultsOnInsert: true },
+  ).select('_id').lean();
+  await PlayerLinkClaim.updateMany({ discordUserId, status: { $in: ['pending', 'processing'] } }, { $set: { status: 'cancelled' } });
+  await Promise.all([
+    PlayerServerLink.deleteMany({ accountId: account._id }),
+    MinecraftIdentity.deleteMany({ accountId: account._id }),
+    PlayerIdentity.deleteMany({ discordUserId }),
+    PlayerCardSettings.deleteOne({ accountId: account._id }),
+  ]);
+  res.json({ success: true, unlinked: true });
 });
 
 // Dashboard Protected Pages

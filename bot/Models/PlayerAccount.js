@@ -4,6 +4,7 @@ const schema = new Schema({
   discordUserId: { type: String, required: true, unique: true, index: true },
   primaryIdentityId: { type: Schema.Types.ObjectId, ref: 'MinecraftIdentity', default: null },
   excludedServerIds: { type: [String], default: [] },
+  linkingDisabled: { type: Boolean, default: false, index: true },
   publicEnabled: { type: Boolean, default: true },
   globalPrivacy: {
     showUsername: { type: Boolean, default: true },

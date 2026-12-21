@@ -61,7 +61,7 @@ test('experimental Player Center selects plugin servers without exposing manual 
   assert.match(page, /id="backToServers"/);
   assert.match(page, /\/api\/player\/servers/);
   assert.doesNotMatch(page, /id="serverId"/);
-  assert.match(page, /sessionStorage\.setItem\('playerCenterServerId',id\)/);
+  assert.match(page, /sessionStorage\.setItem\('playerCenterServerId',selectedServerId\)/);
   const claimRoute = source.slice(source.indexOf("app.post('/api/player/links/claim'"), source.indexOf("app.get('/api/player/links/claim/:id'"));
   assert.doesNotMatch(claimRoute, /expectedUsername: selectedServer/);
   assert.match(source, /Username observations are display hints only/);
@@ -73,7 +73,7 @@ test('server picker is populated from saved Minecraft game-server records, not D
   assert.match(source, /gameServerById = new Map/);
   assert.match(source, /name: String\(gameServer\.serverName/);
   assert.match(source, /canClaim: Boolean\(instance\)/);
-  assert.match(page, /اختر سيرفر Minecraft/);
+  assert.match(page, /اختر سيرفرًا مسجلًا فيه Plugin/);
   const claimRoute = source.slice(source.indexOf("app.post('/api/player/links/claim'"), source.indexOf("app.get('/api/player/links/claim/:id'"));
   assert.doesNotMatch(claimRoute, /getPlayerLinkServer/);
   assert.match(claimRoute, /plugin_not_registered/);
@@ -142,4 +142,45 @@ test('legacy identities are migrated into global account, identity, and server l
   assert.match(source, /linkSource: 'legacy_migration'/);
   assert.match(source, /instanceId: 'legacy'/);
   assert.match(source, /PlayerIdentity\.find\(\{ discordUserId: userId \}\)/);
+});
+
+test('Player Center shows only linked servers until the user opens add-server mode', () => {
+  const page = fs.readFileSync(require.resolve('../dash/dashboard/pages/player.html'), 'utf8');
+  assert.match(page, /const linked=servers\.filter\(isServerLinked\)/);
+  assert.match(page, /const available=servers\.filter\(server=>server\.canClaim&&!isServerLinked\(server\)\)/);
+  assert.match(page, /id="addServerToggle"/);
+  assert.match(page, /data-add-server/);
+  assert.match(page, /id="serverSearchWrap" hidden/);
+});
+
+test('full unlink disables automatic linking and clears all player identity and card records', () => {
+  const page = fs.readFileSync(require.resolve('../dash/dashboard/pages/player.html'), 'utf8');
+  assert.match(page, /id="unlinkAccount"/);
+  assert.match(page, /\/api\/player\/account\/link'.*method:'DELETE'/);
+  assert.match(page, /تم إلغاء ربط الحساب بالكامل/);
+  assert.match(source, /app\.delete\('\/api\/player\/account\/link'/);
+  assert.match(source, /linkingDisabled: true/);
+  assert.match(source, /MinecraftIdentity\.deleteMany\(\{ accountId: account\._id \}\)/);
+  assert.match(source, /PlayerServerLink\.deleteMany\(\{ accountId: account\._id \}\)/);
+  assert.match(source, /PlayerCardSettings\.deleteOne\(\{ accountId: account\._id \}\)/);
+  assert.equal(PlayerAccount.schema.path('linkingDisabled').defaultValue, false);
+});
+
+test('official UUID linking is explained without a code and server unlink remains excluded from auto-link', () => {
+  const page = fs.readFileSync(require.resolve('../dash/dashboard/pages/player.html'), 'utf8');
+  assert.match(page, /حساب Minecraft أصلي ذو UUID رسمي/);
+  assert.match(page, /تحديث حالة الربط/);
+  assert.match(page, /pollForAutoLink/);
+  assert.match(source, /linkingDisabled: \{ \$ne: true \}, excludedServerIds: \{ \$ne: String\(document\.serverId\) \}/);
+  assert.match(source, /excludedServerIds \|\| \[\]\)\.map\(String\)\.includes\(serverId\)/);
+});
+
+test('processing claims reconcile to consumed when linked, or recover to pending/expired after timeout', () => {
+  assert.match(source, /const PLAYER_CLAIM_PROCESSING_RECOVERY_MS = 90 \* 1000/);
+  assert.match(source, /if \(linkExists\)[\s\S]*status: 'consumed'/);
+  assert.match(source, /const nextStatus = new Date\(claim\.expiresAt\)[\s\S]*\? 'expired' : 'pending'/);
+  assert.match(source, /claim = await reconcilePlayerClaim\(claim\);[\s\S]*if \(claim\.status !== 'pending'\)/);
+  const page = fs.readFileSync(require.resolve('../dash/dashboard/pages/player.html'), 'utf8');
+  assert.match(page, /استلم الـPlugin الكود، جارٍ إكمال التحقق/);
+  assert.match(page, /pollClaim\(claim\.claimId\)/);
 });
