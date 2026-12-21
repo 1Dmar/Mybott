@@ -3,6 +3,7 @@ const { Schema, model } = require('mongoose');
 const schema = new Schema({
   discordUserId: { type: String, required: true, unique: true, index: true },
   primaryIdentityId: { type: Schema.Types.ObjectId, ref: 'MinecraftIdentity', default: null },
+  excludedServerIds: { type: [String], default: [] },
   publicEnabled: { type: Boolean, default: true },
   globalPrivacy: {
     showUsername: { type: Boolean, default: true },

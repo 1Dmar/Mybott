@@ -5,11 +5,13 @@ const PlayerAccount = require('../bot/Models/PlayerAccount');
 const MinecraftIdentity = require('../bot/Models/MinecraftIdentity');
 const PlayerServerLink = require('../bot/Models/PlayerServerLink');
 const PlayerCardSettings = require('../bot/Models/PlayerCardSettings');
+const PlayerLinkClaim = require('../bot/Models/PlayerLinkClaim');
 
 const source = fs.readFileSync(require.resolve('../dash/index.js'), 'utf8');
 
 test('player account is global and unique per Discord user', () => {
   assert.equal(PlayerAccount.schema.path('discordUserId').options.unique, true);
+  assert.deepEqual(new PlayerAccount({ discordUserId: 'test-user' }).excludedServerIds, []);
   assert.equal(PlayerAccount.schema.path('globalPrivacy.showServers').defaultValue, false);
   assert.equal(PlayerAccount.schema.path('globalPrivacy.showAchievements').defaultValue, true);
 });
@@ -119,6 +121,20 @@ test('generated link code polls for status and resumes pending claim after page 
   assert.match(source, /Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0/);
   assert.match(source, /Username observations are display hints only/);
   assert.match(source, /rejectionReason: 'wrong_server'/);
+});
+
+test('Player Center can cancel a pending claim and unlink only the selected server', () => {
+  const page = fs.readFileSync(require.resolve('../dash/dashboard/pages/player.html'), 'utf8');
+  assert.ok(PlayerLinkClaim.schema.path('status').enumValues.includes('cancelled'));
+  assert.match(page, /إلغاء طلب الربط/);
+  assert.match(page, /إلغاء ربط الحساب من هذا السيرفر/);
+  assert.match(page, /\/api\/player\/links\/claim\/'.*method:'DELETE'/);
+  assert.match(page, /\/api\/player\/servers\/.*\/link/);
+  assert.match(source, /app\.delete\('\/api\/player\/links\/claim\/:id'/);
+  assert.match(source, /app\.delete\('\/api\/player\/servers\/:serverId\/link'/);
+  assert.match(source, /\$addToSet: \{ excludedServerIds: serverId \}/);
+  assert.match(source, /excludedServerIds: \{ \$ne: String\(document\.serverId\) \}/);
+  assert.match(source, /\$pull: \{ excludedServerIds: String\(document\.serverId\) \}/);
 });
 
 test('legacy identities are migrated into global account, identity, and server link layers', () => {
