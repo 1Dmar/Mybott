@@ -85,8 +85,7 @@ test('achievements use measured telemetry rather than hard-coded fake progress',
   assert.match(achievementPage, /Total Achievements/);
   assert.match(achievementPage, /data-achievement-filter="unlocked"/);
   assert.match(achievementPage, /\/dashboard\/pages\/player-achievements\.js/);
-  assert.match(shared, /currentPath === '\/player\/achievements' \? 'active'/);
-  assert.doesNotMatch(shared, /active\('\/player'\)/);
+  assert.doesNotMatch(shared, /href="\/player(?:\/achievements)?"/);
   assert.doesNotMatch(page, /2,560 \/ 5,000|14h 32m left|12 \/ 30/);
 });
 
