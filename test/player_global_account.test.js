@@ -15,6 +15,7 @@ const shared = fs.readFileSync(require.resolve('../dash/dashboard/shared.js'), '
 const achievementModule = fs.readFileSync(require.resolve('../dash/dashboard/pages/player-achievements.js'), 'utf8');
 const achievementPage = fs.readFileSync(require.resolve('../dash/dashboard/pages/achievements.html'), 'utf8');
 const achievementScript = fs.readFileSync(require.resolve('../dash/dashboard/pages/achievements.js'), 'utf8');
+const achievementStyles = fs.readFileSync(require.resolve('../dash/dashboard/pages/achievements.css'), 'utf8');
 
 const route = value => source.includes(value);
 
@@ -76,7 +77,11 @@ test('achievements use measured telemetry rather than hard-coded fake progress',
   assert.match(achievementPage, /id="achievementPageGrid"/);
   assert.match(achievementPage, /id="achievementServerSelect"/);
   assert.match(achievementPage, /id="achievementPercent"/);
-  assert.match(achievementPage, /bx bxs-trophy achievement-hero-trophy/);
+  assert.match(achievementPage, /class="achievement-hero-image" src="\/dashboard\/assets\/player-redesign\/achievement-bee-honeycomb\.webp"/);
+  assert.ok(fs.existsSync(require.resolve('../dash/dashboard/assets/player-redesign/achievement-bee-honeycomb.webp')));
+  assert.match(achievementStyles, /achievement-hero-image[^\n]*mix-blend-mode: screen/);
+  assert.match(achievementStyles, /aspect-ratio: 3 \/ 2/);
+  assert.match(achievementStyles, /@media \(max-width: 560px\)/);
   assert.match(achievementPage, /Total Achievements/);
   assert.match(achievementPage, /data-achievement-filter="unlocked"/);
   assert.match(achievementPage, /\/dashboard\/pages\/player-achievements\.js/);

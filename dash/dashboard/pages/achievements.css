@@ -2,7 +2,7 @@
 
 /* A violet Minecraft scene is limited to the masthead; the collection follows the active theme. */
 .achievements-page .achievement-hero {
-  position: relative; isolation: isolate; display: grid; grid-template-columns: minmax(0, 1fr) 148px 270px;
+  position: relative; isolation: isolate; display: grid; grid-template-columns: minmax(0, 1fr) minmax(190px, 245px) 270px;
   align-items: center; gap: 15px; min-height: 250px; margin: 0 0 16px; padding: 27px 31px;
   overflow: hidden; border: 1px solid rgba(255,255,255,.14); border-radius: 22px;
   background-color: #24154f;
@@ -21,9 +21,9 @@
 .achievements-page .achievement-hero-copy p { max-width: 430px; margin: 10px 0 17px; color: rgba(255,255,255,.77); font-size: 13px; line-height: 1.55; }
 .achievements-page .achievement-back-link { display: inline-flex; align-items: center; gap: 6px; min-height: 34px; padding: 7px 10px; border: 1px solid rgba(255,255,255,.22); border-radius: 9px; background: rgba(16,12,39,.24); color: #fff; font-size: 11px; font-weight: 800; text-decoration: none; transition: background-color 140ms ease, transform 140ms ease; }
 .achievements-page .achievement-back-link:hover { transform: translateY(-1px); background: rgba(255,255,255,.13); }
-.achievements-page .achievement-hero-art { position: relative; display: grid; min-height: 180px; place-items: center; }
+.achievements-page .achievement-hero-art { position: relative; display: grid; min-width: 0; min-height: 180px; place-items: center; }
 .achievements-page .achievement-trophy-halo { position: absolute; width: 132px; height: 132px; border-radius: 50%; background: radial-gradient(circle, rgba(248,197,88,.25), rgba(190,148,255,.12) 47%, transparent 72%); filter: blur(2px); }
-.achievements-page .achievement-hero-trophy { position: relative; z-index: 1; color: #f2c45f; font-size: 112px; line-height: 1; filter: drop-shadow(0 10px 12px rgba(20,11,38,.4)); text-shadow: 0 0 28px rgba(255,207,100,.26); }
+.achievements-page .achievement-hero-image { position: relative; z-index: 1; display: block; width: 100%; max-width: 245px; height: auto; aspect-ratio: 3 / 2; object-fit: contain; mix-blend-mode: screen; filter: saturate(1.08) brightness(1.04); }
 .achievements-page .achievement-pixel { position: absolute; display: block; width: 13px; height: 13px; border: 1px solid rgba(255,255,255,.12); background: rgba(224,207,255,.18); transform: rotate(45deg); }
 .achievements-page .achievement-pixel-one { top: 19px; left: 18px; }
 .achievements-page .achievement-pixel-two { right: 14px; bottom: 23px; width: 8px; height: 8px; }
@@ -103,16 +103,16 @@
 .achievements-page .achievement-page-empty i { display: block; margin-bottom: 7px; color: var(--player-accent); font-size: 22px; }
 
 @media (max-width: 1050px) {
-  .achievements-page .achievement-hero { grid-template-columns: minmax(0,1fr) 112px 235px; gap: 10px; padding: 24px; }
-  .achievements-page .achievement-hero-trophy { font-size: 91px; }
+  .achievements-page .achievement-hero { grid-template-columns: minmax(0,1fr) minmax(160px, 195px) 235px; gap: 10px; padding: 24px; }
+  .achievements-page .achievement-hero-image { max-width: 195px; }
   .achievements-page .achievement-grid-full { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 768px) {
-  .achievements-page .achievement-hero { grid-template-columns: minmax(0, 1fr) 100px; min-height: 0; padding: 23px 20px; }
+  .achievements-page .achievement-hero { grid-template-columns: minmax(0, 1fr) minmax(140px, 180px); min-height: 0; padding: 23px 20px; }
   .achievements-page .achievement-hero-copy { grid-column: 1; }
-  .achievements-page .achievement-hero-art { position: absolute; top: 19px; right: 15px; width: 108px; min-height: 120px; opacity: .78; }
-  .achievements-page .achievement-hero-trophy { font-size: 76px; }
-  .achievements-page .achievement-trophy-halo { width: 95px; height: 95px; }
+  .achievements-page .achievement-hero-art { grid-column: 2; grid-row: 1; width: 100%; min-height: 110px; }
+  .achievements-page .achievement-hero-image { max-width: 180px; }
+  .achievements-page .achievement-trophy-halo { width: 108px; height: 108px; }
   .achievements-page .achievement-total-card { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr auto; align-items: center; column-gap: 12px; padding: 12px 13px; }
   .achievements-page .achievement-total-heading { grid-column: 1; }
   .achievements-page .achievement-percent { grid-column: 2; grid-row: 1 / span 2; margin: 0; font-size: 31px; }
@@ -126,11 +126,12 @@
   .achievements-page .achievement-search { width: 100%; }
 }
 @media (max-width: 560px) {
-  .achievements-page .achievement-hero { grid-template-columns: minmax(0, 1fr); gap: 15px; margin-bottom: 12px; padding: 20px 16px 15px; border-radius: 17px; }
-  .achievements-page .achievement-hero h1 { max-width: 230px; font-size: 34px; }
-  .achievements-page .achievement-hero-copy p { max-width: 260px; font-size: 11px; }
-  .achievements-page .achievement-hero-art { top: 32px; right: 6px; width: 96px; min-height: 100px; opacity: .68; }
-  .achievements-page .achievement-hero-trophy { font-size: 65px; }
+  .achievements-page .achievement-hero { grid-template-columns: minmax(0, 1fr); gap: 8px; margin-bottom: 12px; padding: 20px 16px 15px; border-radius: 17px; }
+  .achievements-page .achievement-hero h1 { max-width: 100%; font-size: clamp(30px, 8vw, 34px); }
+  .achievements-page .achievement-hero-copy p { max-width: 100%; font-size: 11px; }
+  .achievements-page .achievement-hero-art { grid-column: 1; grid-row: auto; width: min(100%, 190px); min-height: 0; margin: -4px auto 0; }
+  .achievements-page .achievement-hero-image { width: 100%; max-width: 190px; }
+  .achievements-page .achievement-trophy-halo { width: 95px; height: 95px; }
   .achievements-page .achievement-total-card { grid-column: 1; }
   .achievements-page .achievement-context-row { gap: 8px; }
   .achievements-page .achievement-server-control { flex-basis: 100%; }
