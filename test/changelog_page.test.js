@@ -14,9 +14,18 @@ test('Changelog route and banner asset are wired', () => {
 
 test('Changelog page includes crawlable release content in the initial HTML', () => {
   assert.match(page, /<article class="release">/);
+  assert.match(page, /<strong>Unreleased<\/strong>/);
+  assert.match(page, /A more connected, clearer server experience/);
+  assert.match(page, /datetime="2026-12-23"/);
   assert.match(page, /<strong>v1\.6\.0<\/strong>/);
   assert.match(page, /Your Minecraft identity, ready to share/);
   assert.doesNotMatch(page, /<div id="changelogFeed"><\/div>/);
+});
+
+test('API default changelog includes the current platform update', () => {
+  const { DEFAULT_CHANGELOG_ENTRIES } = require('../bot/utils/changelogData');
+  assert.equal(DEFAULT_CHANGELOG_ENTRIES[0].version, 'Unreleased');
+  assert.match(DEFAULT_CHANGELOG_ENTRIES[0].sections.flatMap(section => section.items).join(' '), /Remote Minecraft command execution is not available/);
 });
 
 test('Changelog page uses the public homepage navbar', () => {

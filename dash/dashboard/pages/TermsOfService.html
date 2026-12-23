@@ -38,7 +38,7 @@
       <p class="legal-kicker">Service agreement</p>
       <h1>Terms of Service</h1>
       <p>These terms describe the rules for using ProMcBot, including the Discord bot, web Dashboard, public profile features, and optional Minecraft plugin.</p>
-      <div class="legal-meta"><span>Effective date: September 1, 2026</span><span>Last updated: September 1, 2026</span></div>
+      <div class="legal-meta"><span>Effective date: December 23, 2026</span><span>Last updated: December 23, 2026</span></div>
     </header>
     <div class="legal-content">
       <article class="legal-article">
@@ -47,7 +47,7 @@
         <p>You must be legally permitted to use Discord and the relevant services in your jurisdiction. If you use ProMcBot on behalf of a community, organization, or server owner, you represent that you have authority to accept these terms for that use.</p>
 
         <h2 id="service">2. What ProMcBot provides</h2>
-        <p>ProMcBot provides tools that may connect Discord server information, a web Dashboard, Minecraft plugin telemetry, public profile pages, analytics, intelligence summaries, moderation or ticket modules, automations, and optional paid plans. Features may vary by plan, configuration, platform availability, and technical limits.</p>
+        <p>ProMcBot provides tools that may connect Discord server information, a web Dashboard, Minecraft plugin telemetry, public player profiles and statistics, player identity linking, analytics, intelligence summaries, moderation or ticket modules, automations, and optional paid plans. Features may vary by plan, configuration, platform availability, and technical limits.</p>
         <div class="legal-note"><strong>Third-party services:</strong> ProMcBot is independent from Discord, Mojang AB, Microsoft, PayPal, and other third parties. Their terms, policies, outages, permissions, and platform changes may affect the service.</div>
 
         <h2 id="accounts">3. Accounts and Discord authorization</h2>
@@ -55,22 +55,22 @@
         <p>ProMcBot may refuse or limit access when authentication fails, a server is not managed by the authenticated user, the bot is not installed, a credential is revoked, a security control detects abuse, or the service is unavailable.</p>
 
         <h2 id="server-owner">4. Responsibilities of server owners and administrators</h2>
-        <ul><li>Obtain appropriate permission before installing or configuring ProMcBot on a Discord or Minecraft server.</li><li>Configure channels, roles, automations, moderation settings, and public statistics responsibly.</li><li>Tell server members about relevant monitoring, telemetry, moderation, and public-profile practices where required by your rules or applicable law.</li><li>Keep Minecraft plugin credentials private, rotate or revoke them when exposure is suspected, and maintain a secure server environment.</li><li>Review automated actions and analytics before relying on them for moderation, safety, or operational decisions.</li></ul>
+        <ul><li>Obtain appropriate permission before installing or configuring ProMcBot on a Discord or Minecraft server.</li><li>Configure channels, roles, automations, moderation settings, player identity linking, and public statistics responsibly.</li><li>Tell server members about relevant monitoring, telemetry, moderation, player-account linking, and public-profile practices where required by your rules or applicable law.</li><li>Keep Minecraft plugin credentials private, rotate or revoke them when exposure is suspected, and maintain a secure server environment.</li><li>Review automated actions and analytics before relying on them for moderation, safety, or operational decisions.</li></ul>
 
         <h2 id="acceptable-use">5. Acceptable use</h2>
         <p>You may use ProMcBot only for lawful, authorized, and reasonable purposes. You may not:</p>
         <ul><li>Use the service to violate Discord, Minecraft, PayPal, or other applicable platform rules.</li><li>Attempt to bypass authentication, server-scope checks, plan limits, rate limits, signatures, replay protection, or other security controls.</li><li>Probe, scan, overload, disrupt, reverse engineer, or interfere with the service or another user’s server.</li><li>Upload or transmit malware, illegal content, credentials, or content that infringes another person’s rights.</li><li>Use the service to harass, threaten, exploit, impersonate, or target players or communities unlawfully.</li><li>Misrepresent ProMcBot’s affiliation with Discord, Mojang AB, Microsoft, PayPal, or any other company.</li></ul>
 
         <h2 id="content">6. Your content and public features</h2>
-        <p>You retain responsibility for names, profile settings, messages, automation templates, server labels, and other content you submit or configure. You grant ProMcBot the limited permission needed to host, process, display, transmit, and back up that content to provide the features you request.</p>
-        <p>Public profile and public statistics features are designed for information you choose to publish. Do not publish personal information, confidential server information, or content you do not have the right to share. You can change or remove optional public profile information through the Dashboard where the feature supports it.</p>
+        <p>You retain responsibility for names, profile settings, messages, automation templates, server labels, player-card content, and other content you submit or configure. You grant ProMcBot the limited permission needed to host, process, display, transmit, and back up that content to provide the features you request.</p>
+        <p>Public profile and public statistics features may display profile fields controlled through the available Dashboard settings and aggregate server statistics. Follow and like actions are stored to provide those features. Do not publish personal information, confidential server information, or content you do not have the right to share. You can change public player-card fields or unlink a Minecraft identity where the feature supports it.</p>
 
         <h2 id="plugin">7. Minecraft plugin and analytics</h2>
-        <p>The optional Minecraft plugin must be installed and configured by an authorized server owner or administrator. Telemetry and analytics are informational and may be delayed, incomplete, unavailable, or affected by the plugin, network, host, Minecraft server, or third-party platform.</p>
-        <p>ProMcBot does not guarantee that intelligence summaries, player counts, alerts, automations, or reports are accurate enough to replace human review. Server owners remain responsible for decisions made using the Dashboard.</p>
+        <p>The optional plugin currently supports Bukkit-compatible Spigot/Paper Java servers. It sends heartbeat and aggregate player-count data, plus join/leave events that may contain a Minecraft UUID, username, and measured session duration. It does not send Minecraft chat, commands, player IP addresses, or arbitrary server files. Telemetry and analytics are informational and may be delayed, incomplete, unavailable, or affected by the plugin, network, host, Minecraft server, or third-party platform. PocketMine-MP, Fabric, and remote Minecraft command execution are not supported by the current plugin.</p>
+        <p>ProMcBot does not guarantee that intelligence summaries, player counts, alerts, automations, or reports are accurate enough to replace human review. Plugin builds and compatibility targets are not a guarantee of live certification on every server version. Server owners remain responsible for decisions made using the Dashboard.</p>
 
         <h2 id="paid">8. Paid plans and billing</h2>
-        <p>Some features may require a paid plan. Prices, plan limits, billing periods, and included features are shown at the time of purchase or in the Dashboard. Payments may be processed by PayPal or another provider, whose terms and privacy policy also apply.</p>
+        <p>Some features may require a paid plan. Prices, plan limits, billing periods, and included features are shown at the time of purchase or in the Dashboard. Payments are handled through PayPal when checkout is configured; card or Google Pay options, if available, are provided through PayPal and depend on account, regional, and provider eligibility. PayPal’s terms and privacy policy also apply.</p>
         <p>A payment provider may approve, decline, refund, cancel, or otherwise modify a transaction according to its rules. ProMcBot does not store full payment-card numbers. Unless a separate written policy says otherwise, paid access is provided for the current billing period and may be limited or ended when payment is not completed, a subscription is canceled, or these terms are violated.</p>
 
         <h2 id="availability">9. Availability and changes</h2>

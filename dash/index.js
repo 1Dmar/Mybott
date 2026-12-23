@@ -830,7 +830,10 @@ const legalPages = {
   '/changelog': 'changelog.html',
 };
 Object.entries(legalPages).forEach(([route, file]) => {
-  app.get(route, (req, res) => res.sendFile(path.join(dashDir, 'pages', file)));
+  app.get(route, (req, res) => {
+    res.set('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
+    res.sendFile(path.join(dashDir, 'pages', file));
+  });
 });
 app.get('/admin/changelog', isAuthenticated, requireAdmin, (req, res) => res.sendFile(path.join(dashDir, 'pages', 'admin-changelog.html')));
 app.get('/admin/test-lab', isAuthenticated, requireAdmin, (req, res) => res.sendFile(path.join(dashDir, 'pages', 'admin-test-lab.html')));

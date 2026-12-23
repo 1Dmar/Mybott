@@ -1,5 +1,15 @@
 const DEFAULT_CHANGELOG_ENTRIES = [
   {
+    version: 'Unreleased', date: 'December 23, 2026', title: 'A more connected, clearer server experience',
+    description: 'Recent updates bring Minecraft connection health, server operations, player identity, and privacy into one server-scoped experience.',
+    categories: ['NEW', 'IMPROVED', 'SECURITY'],
+    sections: [
+      { title: 'Dashboard', items: ['Server-scoped overview and guided setup bring plugin heartbeat, telemetry, and next steps together.', 'Modules, moderation, audit logs, Intelligence, Action Center, and Smart Actions provide owner controls and evidence-backed alerts.', 'Missing or unmeasured data stays explicit instead of being filled with invented metrics.'] },
+      { title: 'Minecraft connection', items: ['The Spigot/Paper plugin reports heartbeat, aggregate player counts, and join/leave events; telemetry queues locally during backend outages.', 'Provisioned credentials, HMAC signatures, timestamps, nonces, payload limits, and rate limits protect telemetry ingestion.', 'Remote Minecraft command execution is not available; live compatibility still needs testing on real target servers.'] },
+      { title: 'Player and public pages', items: ['Player Center supports verified Minecraft identity links and controls for public cards and profile privacy.', 'Public server stats use aggregate data; public profile pages support profile settings, follows, and likes.', 'Player names and UUIDs are used in join/leave telemetry and are not shown on public server statistics.'] },
+    ],
+  },
+  {
     version: 'v1.6.0', date: 'October 23, 2026', title: 'Your Minecraft identity, ready to share',
     description: 'Player accounts now connect Discord and Minecraft into one privacy-first identity that is useful in the dashboard and inside Discord.',
     categories: ['NEW', 'IMPROVED', 'SECURITY'],

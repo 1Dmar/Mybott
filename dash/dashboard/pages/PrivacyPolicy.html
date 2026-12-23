@@ -38,7 +38,7 @@
       <p class="legal-kicker">Trust &amp; transparency</p>
       <h1>Privacy Policy</h1>
       <p>This policy explains how ProMcBot processes information when you use the ProMcBot Discord bot, Dashboard, public profile pages, or Minecraft plugin.</p>
-      <div class="legal-meta"><span>Effective date: September 1, 2026</span><span>Last updated: September 1, 2026</span></div>
+      <div class="legal-meta"><span>Effective date: December 23, 2026</span><span>Last updated: December 23, 2026</span></div>
     </header>
     <div class="legal-content">
       <article class="legal-article">
@@ -51,8 +51,9 @@
         <table class="legal-table"><thead><tr><th>Category</th><th>Examples</th><th>Why it is used</th></tr></thead><tbody>
           <tr><td>Discord account data</td><td>Discord user ID, username, global display name, avatar, email when the Discord OAuth permission provides it, and the servers and permissions returned by Discord.</td><td>Account login, showing the correct servers, authorization checks, and user-facing identity.</td></tr>
           <tr><td>Profile data</td><td>Optional public username, avatar, banner or custom profile settings, follows, and likes.</td><td>To create and display the public profile requested by the account holder.</td></tr>
+          <tr><td>Player identity data</td><td>Linked Discord account, verified Minecraft UUID and username, server links, profile visibility settings, and player-card settings.</td><td>To link accounts when requested, calculate measured progress, and apply the visibility choices available in Player Center.</td></tr>
           <tr><td>Server configuration</td><td>Discord server ID, selected settings, module configuration, channel IDs, automation rules, and bot/plugin status.</td><td>To operate Dashboard features for a server the authenticated user is authorized to manage.</td></tr>
-          <tr><td>Minecraft telemetry</td><td>Plugin instance identifiers, server health signals, player counts, event types, timestamps, and optional network/server labels.</td><td>Analytics, intelligence, status views, reports, and automations. Public statistics use aggregates only where offered.</td></tr>
+          <tr><td>Minecraft telemetry</td><td>Plugin instance identifiers, server health signals, aggregate player counts, join/leave events, and timestamps. Join/leave events may contain a Minecraft UUID, username, and measured session duration.</td><td>Connection health, analytics, intelligence, status views, reports, and configured automations. Public statistics use aggregates only.</td></tr>
           <tr><td>Security and operational data</td><td>Session identifiers, approximate request metadata such as IP address, request IDs, security events, audit events, and rate-limit information.</td><td>Authentication, abuse prevention, debugging, auditing, and service reliability.</td></tr>
           <tr><td>Billing data</td><td>Subscription, payment, invoice, provider identifiers, plan, amount, currency, and status.</td><td>To provide optional paid features and reconcile payments. Payment card details are handled by the payment provider, not stored by ProMcBot.</td></tr>
         </tbody></table>
@@ -63,34 +64,39 @@
 
         <h2 id="plugin">4. Minecraft plugin and telemetry</h2>
         <p>The optional Minecraft plugin sends signed requests to ProMcBot when configured by a server owner. The service uses plugin credentials, timestamps, nonces, and signatures to authenticate those requests. Plugin signing secrets are stored encrypted where retained and are not intended to be displayed again after provisioning.</p>
-        <p>Telemetry is used to produce server-scoped operational views. ProMcBot does not intentionally publish player names, Discord member lists, raw event streams, or private server data through public statistics pages.</p>
+        <p>The current plugin sends heartbeat, aggregate online-player counts, and player join/leave events. A Minecraft UUID and username are included only in join/leave events; session duration may be recorded when a player leaves. The plugin does not send Minecraft chat, commands, player IP addresses, or arbitrary server files.</p>
+        <p>Telemetry is used to produce server-scoped operational views. Public server statistics expose aggregate metrics, not player names, Discord member lists, raw event streams, or private server data.</p>
 
-        <h2 id="use">5. How information is used</h2>
+        <h2 id="player-data">5. Player accounts and public pages</h2>
+        <p>Player Center can link a Discord account with a verified Minecraft identity and use server-reported events to calculate measured progress. Account holders can disable identity linking, unlink a server or account, and adjust available public-card fields such as Minecraft name, statistics, servers, and achievements.</p>
+        <p>Public profile pages may display profile information and settings, and support follow/like interactions by authenticated visitors. The service stores those interactions to provide the feature; public pages show aggregate counts and the viewing visitor’s own interaction state, not the identities of other followers or likers. Public server statistics use aggregate telemetry only.</p>
+
+        <h2 id="use">6. How information is used</h2>
         <ul><li>To authenticate users and maintain Dashboard sessions.</li><li>To verify access to Discord server workspaces and provide requested bot, plugin, analytics, automation, and profile features.</li><li>To protect the service against fraud, abuse, replayed plugin requests, unauthorized access, and excessive traffic.</li><li>To process optional subscriptions and communicate service or security information.</li><li>To diagnose errors, maintain reliability, and improve features using aggregated or operational information.</li></ul>
         <p>We do not sell personal information. We do not use private server telemetry to create public player profiles or publish raw player activity.</p>
 
-        <h2 id="sharing">6. Service providers and disclosures</h2>
+        <h2 id="sharing">7. Service providers and disclosures</h2>
         <p>Information may be processed by providers required to operate the service, including Discord for OAuth and Discord APIs, hosting and database providers, content delivery or infrastructure providers, and PayPal when a payment is initiated. Providers receive only information needed for their role or information you direct them to receive.</p>
         <p>We may disclose information when required by law, to protect the rights and security of users or the service, to investigate abuse, or in connection with a lawful change in service ownership.</p>
 
-        <h2 id="retention">7. Retention and security</h2>
-        <p>We retain information for as long as needed to provide the relevant feature, maintain security and audit records, meet legal or accounting obligations, resolve disputes, or enforce agreements. Retention periods can differ by category and provider. Expiring telemetry, notifications, sessions, and operational records may be removed according to their configured retention rules.</p>
+        <h2 id="retention">8. Retention and security</h2>
+        <p>We retain information for as long as needed to provide the relevant feature, maintain security and audit records, meet legal or accounting obligations, resolve disputes, or enforce agreements. Under the current configuration, Minecraft telemetry expires after 90 days; notifications, reports, and automation records use category-specific expiry periods, generally 90 to 180 days. Database expiry cleanup may occur after the configured cutoff rather than at the exact moment. Billing records may be retained for account and transaction history.</p>
         <p>We use access controls, authentication checks, encrypted storage for selected plugin secrets, signed plugin requests, rate limits, and least-privilege responses. No internet service can guarantee absolute security; please protect your Discord account and never share plugin credentials.</p>
 
-        <h2 id="rights">8. Your choices and rights</h2>
+        <h2 id="rights">9. Your choices and rights</h2>
         <p>You may stop using the service, revoke ProMcBot’s Discord authorization through Discord, remove or change optional public profile information from the Dashboard, and ask us to review or delete information where applicable. Some records may need to be retained for security, legal, accounting, or fraud-prevention reasons.</p>
 
-        <h2 id="children">9. Children</h2>
+        <h2 id="children">10. Children</h2>
         <p>ProMcBot is not directed to children under the minimum age required to use Discord and the applicable law. Do not use the service if you are not permitted to use Discord or the relevant service in your jurisdiction.</p>
 
-        <h2 id="changes">10. Changes to this policy</h2>
+        <h2 id="changes">11. Changes to this policy</h2>
         <p>We may update this policy when the service, providers, or legal requirements change. The updated version will be published on this page with a new “Last updated” date. Continued use after an update means you have had an opportunity to review it.</p>
 
-        <h2 id="contact">11. Contact</h2>
+        <h2 id="contact">12. Contact</h2>
         <p>For privacy questions, access or deletion requests, or security concerns, contact the ProMcBot team through the official support community:</p>
         <a class="legal-cta" href="https://discord.gg/6FjFYStz5a" target="_blank" rel="noopener noreferrer">Contact ProMcBot Support</a>
       </article>
-      <aside class="legal-toc"><strong>On this page</strong><a href="#scope">Scope</a><a href="#data">Information</a><a href="#discord">Discord OAuth</a><a href="#plugin">Minecraft plugin</a><a href="#use">Use</a><a href="#sharing">Providers</a><a href="#retention">Retention</a><a href="#rights">Your choices</a><a href="#contact">Contact</a></aside>
+      <aside class="legal-toc"><strong>On this page</strong><a href="#scope">Scope</a><a href="#data">Information</a><a href="#discord">Discord OAuth</a><a href="#plugin">Minecraft plugin</a><a href="#player-data">Player accounts</a><a href="#use">Use</a><a href="#sharing">Providers</a><a href="#retention">Retention</a><a href="#rights">Your choices</a><a href="#contact">Contact</a></aside>
     </div>
     <footer class="legal-footer"><span>© 2026 ProMcBot. All rights reserved.</span><span><a href="/terms-of-service">Terms</a> · <a href="/privacy-policy">Privacy</a></span></footer>
   </main>

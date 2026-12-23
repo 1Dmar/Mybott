@@ -47,6 +47,26 @@ body.public-theme:not(.docs-theme) {
   --landing-navy-soft: #202c43;
   --landing-shadow: var(--pm-shadow);
 }
+body.public-theme:not(.docs-theme) {
+  --legal-bg: #f6f8fc;
+  --legal-surface: #fff;
+  --legal-surface-2: #f1f4f8;
+  --legal-border: rgba(24, 36, 61, .12);
+  --legal-text: #121827;
+  --legal-muted: #59667d;
+  --legal-accent: #e45119;
+  --legal-shadow: 0 22px 60px rgba(28, 42, 72, .09);
+}
+body.public-theme.dark:not(.docs-theme) {
+  --legal-bg: #080c18;
+  --legal-surface: #121b30;
+  --legal-surface-2: #1b2942;
+  --legal-border: rgba(178, 195, 237, .2);
+  --legal-text: #f5f7ff;
+  --legal-muted: #a8b6cc;
+  --legal-accent: #ff7043;
+  --legal-shadow: 0 22px 60px rgba(0, 0, 0, .28);
+}
 body.public-theme:not(.docs-theme) .hero-copy > p,
 body.public-theme:not(.docs-theme) .section-heading p,
 body.public-theme:not(.docs-theme) .hero-note,
@@ -160,18 +180,32 @@ body.public-theme:has(+ *) { isolation: isolate; }
 html[data-theme="light"] body.public-theme { color-scheme: light; }
 
 /* Legal pages: calm reading layout, not a separate product. */
-body.public-theme .legal-hero,
-body.public-theme .partner-hero {
+body.public-theme:not(.dark) .legal-hero,
+body.public-theme:not(.dark) .partner-hero {
   border-color: rgba(255, 106, 43, .25);
-  background: radial-gradient(circle at 92% 10%, rgba(255, 106, 43, .18), transparent 35%), linear-gradient(135deg, #242936, #3b3f4b 65%, #694236);
-  box-shadow: 0 25px 70px rgba(55, 42, 36, .18);
+  background: radial-gradient(circle at 92% 10%, rgba(255, 106, 43, .11), transparent 35%), linear-gradient(135deg, #fff, #f3f5fa 68%, #fff4ee);
+  box-shadow: 0 25px 70px rgba(55, 42, 36, .10);
 }
+body.public-theme.dark .legal-hero,
+body.public-theme.dark .partner-hero { border-color: rgba(255, 112, 67, .28); background: radial-gradient(circle at 92% 10%, rgba(255, 112, 67, .18), transparent 35%), linear-gradient(135deg, #111827, #202b4a 68%, #29356a); box-shadow: 0 25px 70px rgba(0, 0, 0, .28); }
 body.public-theme .legal-kicker,
 body.public-theme .legal-toc a:hover,
 body.public-theme .legal-cta { color: var(--pm-accent); }
 body.public-theme .legal-cta { color: #fff; background: linear-gradient(135deg, var(--pm-accent), var(--pm-accent-hot)); }
 body.public-theme .legal-note { border-left-color: var(--pm-accent); background: rgba(255, 106, 43, .08); }
 body.public-theme .legal-table th { background: rgba(255, 106, 43, .06); }
+body.public-theme .legal-article h2,
+body.public-theme .legal-article h3,
+body.public-theme .legal-article strong,
+body.public-theme .legal-table th { color: var(--legal-text); }
+body.public-theme .legal-article p,
+body.public-theme .legal-article ul,
+body.public-theme .legal-table td,
+body.public-theme .legal-meta,
+body.public-theme .legal-toc a,
+body.public-theme .legal-footer { color: var(--legal-muted); }
+body.public-theme .legal-meta span { background: var(--legal-surface); }
+body.public-theme .legal-cta { color: #fff; }
 
 /* Public stats and profile: use the same orange signal instead of a separate neon identity. */
 body.public-theme .mark { border-color: rgba(255, 106, 43, .35); background: linear-gradient(135deg, var(--pm-accent), var(--pm-accent-hot)); box-shadow: 0 0 26px rgba(255, 106, 43, .22); }
@@ -197,7 +231,7 @@ body.public-theme.docs-theme {
     var(--bg);
 }
 body.public-theme.docs-theme .topbar { background: color-mix(in srgb, var(--bg) 84%, transparent); }
-body.public-theme.docs-theme .sidebar { background: transparent; }
+body.public-theme.docs-theme .sidebar { background: var(--bg2); }
 body.public-theme.docs-theme .feature,
 body.public-theme.docs-theme .card,
 body.public-theme.docs-theme .release-card,
@@ -281,8 +315,10 @@ body.public-theme .card i.icon { background: rgba(88,101,242,.10); color: var(--
 body.public-theme .step-number { background: linear-gradient(135deg, var(--pm-accent), var(--pm-accent-hot)); }
 body.public-theme .notice { border-color: rgba(88,101,242,.22); background: rgba(88,101,242,.07); }
 body.public-theme .notice i { color: var(--pm-accent); }
-body.public-theme .legal-hero,
-body.public-theme .partner-hero { background: radial-gradient(circle at 92% 10%, rgba(88,101,242,.25), transparent 35%), linear-gradient(135deg, #111827, #202b4a 68%, #29356a); box-shadow: 0 25px 70px rgba(35,48,89,.18); }
+body.public-theme:not(.dark) .legal-hero,
+body.public-theme:not(.dark) .partner-hero { background: radial-gradient(circle at 92% 10%, rgba(255,106,43,.11), transparent 35%), linear-gradient(135deg, #fff, #f3f5fa 68%, #fff4ee); box-shadow: 0 25px 70px rgba(55,42,36,.10); }
+body.public-theme.dark .legal-hero,
+body.public-theme.dark .partner-hero { background: radial-gradient(circle at 92% 10%, rgba(255,112,67,.18), transparent 35%), linear-gradient(135deg, #111827, #202b4a 68%, #29356a); box-shadow: 0 25px 70px rgba(0,0,0,.28); }
 body.public-theme .legal-kicker,
 body.public-theme .legal-toc a:hover,
 body.public-theme .legal-cta { color: var(--pm-accent); }
