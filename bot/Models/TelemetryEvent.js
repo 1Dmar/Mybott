@@ -13,6 +13,7 @@ const telemetryEventSchema = new mongoose.Schema({
 
 telemetryEventSchema.index({ serverId: 1, occurredAt: -1 });
 telemetryEventSchema.index({ serverId: 1, type: 1, occurredAt: -1 });
+telemetryEventSchema.index({ serverId: 1, type: 1, receivedAt: 1, _id: 1 });
 telemetryEventSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
 
 module.exports = mongoose.models.ProMcBotTelemetryEvent || mongoose.model('ProMcBotTelemetryEvent', telemetryEventSchema);

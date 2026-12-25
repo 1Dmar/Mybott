@@ -15,6 +15,8 @@ const automationRuleSchema = new mongoose.Schema({
   cooldownMinutes: { type: Number, default: 1440, min: 60, max: 43200 },
   createdBy: { type: String, required: true },
   lastTriggeredAt: { type: Date, default: null },
+  lastEvaluatedAt: { type: Date, default: null },
+  lastEvaluatedEventId: { type: mongoose.Schema.Types.ObjectId, default: null },
 }, { timestamps: true });
 
 automationRuleSchema.index({ serverId: 1, enabled: 1 });

@@ -2433,21 +2433,24 @@ app.get('/api/guilds/:guildId/reports/weekly', isAuthenticated, requireGuildAcce
 
 app.get('/api/guilds/:guildId/action-center', isAuthenticated, requireGuildAccess, async (req, res) => {
   try {
-    const [intel, plugin, executions, notifications] = await Promise.all([
+    const [intel, plugin, executions] = await Promise.all([
       TelemetryEvent.find({ serverId: req.params.guildId, occurredAt: { $gte: new Date(Date.now() - WINDOW_MS * 2), $lt: new Date() } }).sort({ occurredAt: -1 }).limit(10000).lean().then(summarizeTelemetry),
       PluginInstance.findOne({ serverId: req.params.guildId, revokedAt: null }).sort({ lastSeenAt: -1 }).lean(),
       AutomationExecution.find({ serverId: req.params.guildId }).sort({ executedAt: -1 }).limit(5).lean(),
-      listNotifications(req.params.guildId, 50),
     ]);
     const connected = isPluginFresh(plugin);
-    if (connected) await resolveOpenByDedupeKey(req.params.guildId, `action-center:${req.params.guildId}:server-offline`).catch(() => null);
+    if (connected) {
+      await resolveOpenByDedupeKey(req.params.guildId, `action-center:${req.params.guildId}:server-offline`)
+        .catch(error => console.error('[action center] failed to resolve recovered-server notification:', error.message));
+    }
     const recommendations = [...intel.recommendations];
     if (!connected && plugin) {
       const ageSeconds = plugin.lastSeenAt ? Math.max(0, Math.round((Date.now() - new Date(plugin.lastSeenAt).getTime()) / 1000)) : null;
       const offlineMessage = `No fresh Minecraft heartbeat has been measured for ${ageSeconds === null ? 'an unknown period' : `${ageSeconds} seconds`}. The stored plugin status is not treated as connected until a heartbeat arrives within ${PLUGIN_FRESHNESS_MS / 1000} seconds.`;
-      await createNotification({ guildId: req.params.guildId, type: 'server_offline', priority: 'high', title: 'Minecraft server is offline or unreachable', message: offlineMessage, source: 'action_center:freshness', action: '/intelligence', dedupeKey: `action-center:${req.params.guildId}:server-offline`, metadata: { resolutionStatus: 'open', evidence: { lastSeenAt: plugin.lastSeenAt || null, ageSeconds, freshnessSeconds: PLUGIN_FRESHNESS_MS / 1000 } } }).catch(() => null);
+      await createNotification({ guildId: req.params.guildId, type: 'server_offline', priority: 'high', title: 'Minecraft server is offline or unreachable', message: offlineMessage, source: 'action_center:freshness', action: '/intelligence', dedupeKey: `action-center:${req.params.guildId}:server-offline`, metadata: { resolutionStatus: 'open', evidence: { lastSeenAt: plugin.lastSeenAt || null, ageSeconds, freshnessSeconds: PLUGIN_FRESHNESS_MS / 1000 } } }).catch(error => console.error('[action center] failed to create stale-server notification:', error.message));
       recommendations.unshift({ what: 'Minecraft heartbeat is stale', severity: 'high', evidence: offlineMessage, why: 'The server cannot be considered connected without a recent signed heartbeat.', whyItMatters: 'Live player counts and activity are intentionally cleared while the connection is stale, so the dashboard does not present old data as current.', action: 'Start the Minecraft server and verify outbound internet access, then confirm the plugin endpoint and credentials. The status will recover automatically after the next accepted heartbeat.' });
     }
+    const notifications = await listNotifications(req.params.guildId, 50);
     if (!recommendations.length && intel.confidence === 'insufficient') recommendations.push({
       what: 'Collect more measured evidence',
       severity: 'low',
@@ -2491,7 +2494,10 @@ app.get('/api/guilds/:guildId/action-center', isAuthenticated, requireGuildAcces
       recentExecutions: executions.map(item => ({ status: item.status, trigger: item.trigger, executedAt: item.executedAt, preset: item.preset || null })),
       message: actions.length ? null : 'No evidence-backed action is required right now.',
     });
-  } catch (error) { res.status(500).json({ success: false, error: 'action_center_failed' }); }
+  } catch (error) {
+    console.error('[action center] failed:', error.message);
+    res.status(500).json({ success: false, error: 'action_center_failed' });
+  }
 });
 
 app.get('/api/guilds/:guildId/audit', isAuthenticated, requireGuildAccess, async (req, res) => {
@@ -2594,8 +2600,16 @@ app.get('/api/guilds/:guildId/text-channels', isAuthenticated, requireGuildAcces
   const client = global.__botClient;
   const guild = client?.guilds?.cache?.get(req.params.guildId);
   if (!guild) return res.status(503).json({ success: false, error: 'discord_guild_unavailable', message: 'The bot is not currently connected to this server.' });
+  let botMember = guild.members.me;
+  if (!botMember) {
+    try { botMember = await guild.members.fetchMe(); }
+    catch (error) {
+      console.error('[smart actions] failed to resolve bot membership:', error.message);
+      return res.status(503).json({ success: false, error: 'discord_bot_member_unavailable', message: 'The bot permissions for this server could not be verified.' });
+    }
+  }
   const channels = [...guild.channels.cache.values()]
-    .filter(channel => !channel.isThread?.() && [0, 5].includes(channel.type) && channel.viewable !== false)
+    .filter(channel => !channel.isThread?.() && [0, 5].includes(channel.type) && channel.viewable !== false && channel.permissionsFor(botMember)?.has('SendMessages') === true)
     .sort((left, right) => (Number(left.position || 0) - Number(right.position || 0)) || String(left.name).localeCompare(String(right.name)))
     .map(channel => ({ id: String(channel.id), name: String(channel.name || channel.id), type: channel.type === 5 ? 'announcement' : 'text', category: channel.parent?.name || null }));
   res.json({ success: true, channels });
@@ -2629,6 +2643,17 @@ app.patch('/api/guilds/:guildId/smart-actions/:preset', isAuthenticated, require
     const selectedChannel = discordGuild?.channels?.cache?.get(channelId);
     if (!selectedChannel || selectedChannel.isThread?.() || ![0, 5].includes(selectedChannel.type) || selectedChannel.viewable === false) {
       return res.status(400).json({ success: false, error: 'text_channel_not_found', message: 'Choose a visible text room from this server.' });
+    }
+    let botMember = discordGuild.members.me;
+    if (!botMember) {
+      try { botMember = await discordGuild.members.fetchMe(); }
+      catch (error) {
+        console.error('[smart actions] failed to resolve bot membership:', error.message);
+        return res.status(503).json({ success: false, error: 'discord_bot_member_unavailable', message: 'The bot permissions for this server could not be verified.' });
+      }
+    }
+    if (selectedChannel.permissionsFor(botMember)?.has('SendMessages') !== true) {
+      return res.status(400).json({ success: false, error: 'text_channel_not_sendable', message: 'The bot needs permission to send messages in the selected channel.' });
     }
     let replacedAction = null;
     if (!existing?.enabled) {

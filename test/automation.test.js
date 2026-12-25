@@ -2,7 +2,9 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { dedupeKey, renderMessage, deliverWithRetry, tryAcquireExecutionSlot, releaseExecutionSlot, automationLockKey, acquireDistributedLock } = require('../bot/utils/automationEngine');
+const mongoose = require('mongoose');
+const AutomationExecution = require('../bot/Models/AutomationExecution');
+const { dedupeKey, renderMessage, deliverWithRetry, tryAcquireExecutionSlot, releaseExecutionSlot, automationLockKey, acquireDistributedLock, eventCursorFilter, isEventDrivenPreset, isFirstJoinAfterQuietWindow, isTelemetryDelayed } = require('../bot/utils/automationEngine');
 const { WINDOW_MS } = require('../bot/utils/intelligenceEngine');
 
 test('automation dedupe keys are stable within a period and distinct across periods', () => {
@@ -29,6 +31,51 @@ test('automation lock keys are stable and tenant-scoped', () => {
   const rule = { _id: 'rule-1', serverId: 'guild-1', trigger: 'weekly_summary' };
   assert.equal(automationLockKey(rule, 1700000000000), automationLockKey(rule, 1700000000000));
   assert.notEqual(automationLockKey(rule, 1700000000000), automationLockKey({ ...rule, serverId: 'guild-2' }, 1700000000000));
+});
+
+test('event-driven automation uses one stable lock while its cursor is processed', () => {
+  const rule = { _id: 'rule-join', serverId: 'guild-1', preset: 'player_join', trigger: 'player_join' };
+  assert.equal(automationLockKey(rule, 1), automationLockKey(rule, 15 * 60 * 1000));
+  assert.notEqual(automationLockKey(rule, 1), automationLockKey({ ...rule, serverId: 'guild-2' }, 1));
+  assert.equal(isEventDrivenPreset('player_join'), true);
+  assert.equal(isEventDrivenPreset('player_count_high'), false);
+});
+
+test('event cursor includes new events and same-time ids after the saved cursor', () => {
+  const cursorAt = new Date('2026-09-01T00:00:00.000Z');
+  const filter = eventCursorFilter(cursorAt, 'event-1', cursorAt.getTime() + 5000);
+  assert.deepEqual(filter.$or, [
+    { receivedAt: { $gt: cursorAt, $lte: new Date(cursorAt.getTime() + 5000) } },
+    { receivedAt: cursorAt, _id: { $gt: 'event-1' } },
+  ]);
+});
+
+test('first-player preset requires a 30-minute quiet window after measured joins', () => {
+  const start = new Date('2026-09-01T00:00:00.000Z');
+  const event = receivedAt => ({ receivedAt });
+  assert.equal(isFirstJoinAfterQuietWindow(event(new Date(start.getTime() + 29 * 60 * 1000)), start), false);
+  assert.equal(isFirstJoinAfterQuietWindow(event(new Date(start.getTime() + 30 * 60 * 1000)), start), true);
+  assert.equal(isFirstJoinAfterQuietWindow(event(start), null), true);
+});
+
+test('telemetry-delayed requires a fresh heartbeat and is not an offline alert', () => {
+  assert.equal(isTelemetryDelayed(true, true, false), true);
+  assert.equal(isTelemetryDelayed(true, false, false), false);
+  assert.equal(isTelemetryDelayed(true, true, true), false);
+  assert.equal(isTelemetryDelayed(false, true, false), false);
+});
+
+test('automation executions retain the preset shown in Action Center history', () => {
+  const execution = new AutomationExecution({
+    serverId: 'guild-1',
+    ruleId: new mongoose.Types.ObjectId(),
+    trigger: 'player_join',
+    preset: 'player_join',
+    status: 'executed',
+    expiresAt: new Date(Date.now() + 1000),
+  });
+  assert.equal(execution.validateSync(), undefined);
+  assert.equal(execution.preset, 'player_join');
 });
 
 test('distributed automation lock fails closed while Mongo is disconnected', async () => {

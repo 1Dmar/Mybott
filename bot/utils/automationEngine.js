@@ -14,6 +14,10 @@ const { hasFeature } = require('./entitlements');
 
 const RETENTION_MS = 90 * 24 * 60 * 60 * 1000;
 const PLUGIN_FRESHNESS_MS = 90 * 1000;
+const PLAYER_TELEMETRY_FRESHNESS_MS = 10 * 60 * 1000;
+const PLAYER_QUIET_WINDOW_MS = 30 * 60 * 1000;
+const EVENT_BATCH_SIZE = 100;
+const EVENT_PRESETS = new Set(['first_player', 'player_join', 'player_leave']);
 const LOCK_LEASE_MS = 5 * 60 * 1000;
 const LOCK_OWNER = `${process.pid}:${crypto.randomUUID()}`;
 const LOCK_COLLECTION = 'promcbot_automation_locks';
@@ -32,7 +36,8 @@ function releaseExecutionSlot(ruleId) {
 }
 
 function automationLockKey(rule, now) {
-  return `automation:${String(rule?.serverId || '').trim()}:${String(rule?._id || '').trim()}:${dedupeKey(rule, now)}`;
+  const runKey = isEventDrivenPreset(rule?.preset) ? 'event-cursor' : dedupeKey(rule, now);
+  return `automation:${String(rule?.serverId || '').trim()}:${String(rule?._id || '').trim()}:${runKey}`;
 }
 
 async function acquireDistributedLock(lockKey, now = Date.now()) {
@@ -84,6 +89,31 @@ function dedupeKey(rule, now) {
   return `${rule._id}:activity:${Math.floor(now / WINDOW_MS)}`;
 }
 
+function isEventDrivenPreset(preset) {
+  return EVENT_PRESETS.has(String(preset || '').trim());
+}
+
+function eventCursorFilter(lastEvaluatedAt, lastEvaluatedEventId, now = Date.now()) {
+  const cursorAt = lastEvaluatedAt ? new Date(lastEvaluatedAt) : new Date(now - 5 * 60 * 1000);
+  const sameTimestamp = lastEvaluatedEventId
+    ? { receivedAt: cursorAt, _id: { $gt: lastEvaluatedEventId } }
+    : { receivedAt: cursorAt };
+  return { $or: [
+    { receivedAt: { $gt: cursorAt, $lte: new Date(now) } },
+    sameTimestamp,
+  ] };
+}
+
+function isFirstJoinAfterQuietWindow(event, previousJoinAt) {
+  if (!event?.receivedAt) return false;
+  if (!previousJoinAt) return true;
+  return new Date(event.receivedAt).getTime() - new Date(previousJoinAt).getTime() >= PLAYER_QUIET_WINDOW_MS;
+}
+
+function isTelemetryDelayed(pluginProvisioned, heartbeatFresh, playerTelemetryRecent) {
+  return Boolean(pluginProvisioned && heartbeatFresh && !playerTelemetryRecent);
+}
+
 async function deliverWithRetry(channel, payload, attempts = 3) {
   if (!channel || typeof channel.send !== 'function') return false;
   for (let attempt = 1; attempt <= attempts; attempt += 1) {
@@ -98,18 +128,28 @@ async function deliverWithRetry(channel, payload, attempts = 3) {
   return false;
 }
 
-async function writeExecution({ rule, now, status, evidence, message, dedupe }) {
-  return AutomationExecution.create({
+async function writeExecution({ rule, now, status, evidence, message, dedupe, retryFailed = false }) {
+  const execution = {
     serverId: rule.serverId,
     ruleId: rule._id,
     trigger: rule.trigger,
+    preset: rule.preset || null,
     status,
     dedupeKey: dedupe,
     evidence,
     message,
     executedAt: new Date(now),
     expiresAt: new Date(now + RETENTION_MS),
-  });
+  };
+  if (retryFailed) {
+    const retried = await AutomationExecution.findOneAndUpdate(
+      { ruleId: rule._id, dedupeKey: dedupe, status: 'failed' },
+      { $set: execution },
+      { new: true },
+    ).lean();
+    if (retried) return retried;
+  }
+  return AutomationExecution.create(execution);
 }
 
 async function runRule(rule, discordClient, now = Date.now()) {
@@ -138,32 +178,31 @@ async function runSmartPreset(rule, discordClient, now, dedupe) {
   let evidence = { preset, pluginProvisioned: Boolean(plugin), lastSeenAt: plugin?.lastSeenAt || null, telemetryAgeSeconds: ageMs === null ? null : Math.round(ageMs / 1000), measuredAt: new Date(now).toISOString() };
   let conditionMet = false;
   let message = String(rule.messageTemplate || '').slice(0, 1500);
-  let notificationDedupe = `smart:${rule.serverId}:${preset}:open`;
+  let notificationDedupe = preset === 'server_offline'
+    ? `action-center:${rule.serverId}:server-offline`
+    : `smart:${rule.serverId}:${preset}:open`;
 
   if (preset === 'server_offline') {
     conditionMet = Boolean(plugin && stale);
     message = `${rule.messageTemplate || 'ProMcBot detected that the Minecraft server heartbeat is stale.'} Last measured heartbeat: ${plugin?.lastSeenAt ? new Date(plugin.lastSeenAt).toISOString() : 'not measured'}.`;
   } else if (preset === 'telemetry_delayed') {
-    conditionMet = Boolean(plugin && (ageMs === null || ageMs > PLUGIN_FRESHNESS_MS));
-    message = `${rule.messageTemplate || 'ProMcBot has not received recent Minecraft telemetry.'} No fresh heartbeat has been measured within the expected window.`;
+    const recentPlayerTelemetry = await TelemetryEvent.exists({
+      serverId: rule.serverId,
+      type: { $in: ['player_count', 'player_join', 'player_leave'] },
+      receivedAt: { $gte: new Date(now - PLAYER_TELEMETRY_FRESHNESS_MS), $lte: new Date(now) },
+    });
+    conditionMet = isTelemetryDelayed(Boolean(plugin), fresh, Boolean(recentPlayerTelemetry));
+    message = `${rule.messageTemplate || 'ProMcBot has not received recent player telemetry.'} The plugin heartbeat is ${fresh ? 'healthy' : 'not fresh'}, but no player count or join/leave event has arrived within the expected window.`;
   } else if (preset === 'server_recovered') {
     const offlineKey = `smart:${rule.serverId}:server_offline:open`;
-    const openOffline = await Notification.findOne({ guildId: rule.serverId, dedupeKey: offlineKey, status: { $ne: 'resolved' } }).lean();
+    const openOffline = await Notification.findOne({
+      guildId: rule.serverId,
+      dedupeKey: { $in: [offlineKey, `action-center:${rule.serverId}:server-offline`] },
+      status: { $ne: 'resolved' },
+    }).lean();
     conditionMet = Boolean(plugin && fresh && openOffline);
     message = `${rule.messageTemplate || 'ProMcBot detected a fresh Minecraft server heartbeat. The server appears to have recovered.'} Last measured heartbeat: ${fresh ? new Date(lastSeenAt).toISOString() : 'not measured'}.`;
     notificationDedupe = `smart:${rule.serverId}:server_recovered:${Math.floor(now / (60 * 60 * 1000))}`;
-  } else if (preset === 'first_player') {
-    const event = await TelemetryEvent.findOne({ serverId: rule.serverId, type: 'player_join', occurredAt: { $gte: new Date(now - 5 * 60 * 1000), $lt: new Date(now) } }).sort({ occurredAt: -1 }).lean();
-    conditionMet = Boolean(event);
-    evidence = { ...evidence, eventId: event?._id ? String(event._id) : null, occurredAt: event?.occurredAt || null };
-    notificationDedupe = event?._id ? `smart:${rule.serverId}:${preset}:${event._id}` : `smart:${rule.serverId}:${preset}:${Math.floor(now / (5 * 60 * 1000))}`;
-    message = rule.messageTemplate || 'ProMcBot recorded the first measured player join in the current activity window.';
-  } else if (['player_join', 'player_leave'].includes(preset)) {
-    const event = await TelemetryEvent.findOne({ serverId: rule.serverId, type: preset, occurredAt: { $gte: new Date(now - 5 * 60 * 1000), $lt: new Date(now) } }).sort({ occurredAt: -1 }).lean();
-    conditionMet = Boolean(event);
-    evidence = { ...evidence, eventId: event?._id ? String(event._id) : null, occurredAt: event?.occurredAt || null, username: event?.data?.username || null };
-    notificationDedupe = event?._id ? `smart:${rule.serverId}:${preset}:${event._id}` : `smart:${rule.serverId}:${preset}:${Math.floor(now / (5 * 60 * 1000))}`;
-    message = `${rule.messageTemplate || (preset === 'player_join' ? 'A player joined the Minecraft server.' : 'A player left the Minecraft server.')} ${event?.data?.username ? `Player: ${event.data.username}.` : ''}`.trim();
   } else if (['player_count_high', 'player_count_low'].includes(preset)) {
     const event = await TelemetryEvent.findOne({ serverId: rule.serverId, type: 'player_count', occurredAt: { $gte: new Date(now - 10 * 60 * 1000), $lt: new Date(now) } }).sort({ occurredAt: -1 }).lean();
     const count = Number(event?.data?.onlinePlayers);
@@ -173,7 +212,10 @@ async function runSmartPreset(rule, discordClient, now, dedupe) {
     message = `${rule.messageTemplate || (preset === 'player_count_high' ? 'The measured online player count is high.' : 'The measured online player count is low.')} Current measured players: ${Number.isFinite(count) ? count : 'not measured'}.`;
   }
 
-  if (!conditionMet) return { status: 'skipped', reason: 'condition_not_met', evidence, dedupeKey: dedupe };
+  if (!conditionMet) {
+    if (preset === 'telemetry_delayed') await resolveOpenByDedupeKey(rule.serverId, notificationDedupe);
+    return { status: 'skipped', reason: 'condition_not_met', evidence, dedupeKey: dedupe };
+  }
   const channel = discordClient?.channels?.cache?.get(rule.channelId);
   const safeMessage = message.slice(0, 1500);
   const delivered = await deliverWithRetry(channel, { content: safeMessage, allowedMentions: { parse: [] } });
@@ -181,7 +223,12 @@ async function runSmartPreset(rule, discordClient, now, dedupe) {
   await writeExecution({ rule, now, status, dedupe, evidence, message: safeMessage });
   if (delivered) {
     await AutomationRule.updateOne({ _id: rule._id }, { $set: { lastTriggeredAt: new Date(now) } });
-    if (preset === 'server_recovered') await resolveOpenByDedupeKey(rule.serverId, `smart:${rule.serverId}:server_offline:open`);
+    if (preset === 'server_recovered') {
+      await Promise.all([
+        resolveOpenByDedupeKey(rule.serverId, `smart:${rule.serverId}:server_offline:open`),
+        resolveOpenByDedupeKey(rule.serverId, `action-center:${rule.serverId}:server-offline`),
+      ]);
+    }
     await createNotification({ guildId: rule.serverId, type: `smart_action_${preset}`, priority: preset === 'server_offline' ? 'high' : 'medium', title: rule.name, message: safeMessage, source: `smart_action:${preset}`, action: '/smart-actions', dedupeKey: notificationDedupe, metadata: { preset, evidence, resolutionStatus: preset === 'server_recovered' ? 'resolved' : 'open' } });
   } else {
     await createNotification({ guildId: rule.serverId, type: 'smart_action_failure', priority: 'high', title: `${rule.name} failed`, message: 'The configured Discord channel was unavailable after bounded retries.', source: `smart_action:${preset}`, action: '/smart-actions', dedupeKey: `${notificationDedupe}:failure`, metadata: { preset, evidence, resolutionStatus: 'open' } });
@@ -189,23 +236,145 @@ async function runSmartPreset(rule, discordClient, now, dedupe) {
   return { status, evidence, message: safeMessage, dedupeKey: dedupe };
 }
 
+async function runEventPreset(rule, discordClient, now) {
+  const preset = String(rule.preset || '').trim();
+  const type = preset === 'player_leave' ? 'player_leave' : 'player_join';
+  const cursorAt = rule.lastEvaluatedAt ? new Date(rule.lastEvaluatedAt) : new Date(now - 5 * 60 * 1000);
+  const events = await TelemetryEvent.find({
+    serverId: rule.serverId,
+    type,
+    ...eventCursorFilter(rule.lastEvaluatedAt, rule.lastEvaluatedEventId, now),
+  }).sort({ receivedAt: 1, _id: 1 }).limit(EVENT_BATCH_SIZE + 1).lean();
+  const hasMore = events.length > EVENT_BATCH_SIZE;
+  const batch = events.slice(0, EVENT_BATCH_SIZE);
+  let previousJoinAt = null;
+  if (preset === 'first_player') {
+    const previousJoin = await TelemetryEvent.findOne({
+      serverId: rule.serverId,
+      type: 'player_join',
+      receivedAt: { $lte: cursorAt },
+    }).sort({ receivedAt: -1, _id: -1 }).select('receivedAt').lean();
+    previousJoinAt = previousJoin?.receivedAt || null;
+  }
+
+  const channel = discordClient?.channels?.cache?.get(rule.channelId);
+  const outcomes = [];
+  let lastProcessedEvent = null;
+  let blockedByFailure = false;
+  let processed = 0;
+  const advanceCursor = event => AutomationRule.updateOne(
+    { _id: rule._id, serverId: rule.serverId },
+    { $set: { lastEvaluatedAt: event.receivedAt || event.occurredAt, lastEvaluatedEventId: event._id } },
+  );
+  for (const event of batch) {
+    lastProcessedEvent = event;
+    processed += 1;
+    const receivedAt = event.receivedAt || event.occurredAt;
+    if (preset === 'first_player') {
+      const qualifies = isFirstJoinAfterQuietWindow({ ...event, receivedAt }, previousJoinAt);
+      previousJoinAt = receivedAt;
+      if (!qualifies) {
+        await advanceCursor(event);
+        continue;
+      }
+    }
+
+    const eventDedupe = `${rule._id}:event:${preset}:${event._id}`;
+    const prior = await AutomationExecution.findOne({
+      ruleId: rule._id,
+      dedupeKey: eventDedupe,
+      status: 'executed',
+    }).select('_id').lean();
+    if (prior) {
+      await advanceCursor(event);
+      continue;
+    }
+
+    const username = String(event.data?.username || '').slice(0, 32);
+    const defaultMessage = preset === 'first_player'
+      ? 'ProMcBot recorded the first player after a quiet period.'
+      : preset === 'player_join' ? 'A player joined the Minecraft server.' : 'A player left the Minecraft server.';
+    const message = `${rule.messageTemplate || defaultMessage}${username ? ` Player: ${username}.` : ''}`.slice(0, 1500);
+    const evidence = {
+      preset,
+      eventId: String(event._id),
+      occurredAt: event.occurredAt || null,
+      receivedAt,
+      ...(username ? { username } : {}),
+    };
+    const delivered = await deliverWithRetry(channel, { content: message, allowedMentions: { parse: [] } });
+    const status = delivered ? 'executed' : 'failed';
+    await writeExecution({ rule, now, status, evidence, message, dedupe: eventDedupe, retryFailed: true });
+    if (delivered) {
+      await AutomationRule.updateOne({ _id: rule._id }, { $set: { lastTriggeredAt: new Date(now) } });
+      await createNotification({
+        guildId: rule.serverId,
+        type: `smart_action_${preset}`,
+        priority: 'medium',
+        title: rule.name,
+        message,
+        source: `smart_action:${preset}`,
+        action: '/smart-actions',
+        dedupeKey: `smart:${rule.serverId}:${preset}:${event._id}`,
+        metadata: { preset, evidence, resolutionStatus: 'open' },
+      }).catch(error => console.error('[smart action notification] failed:', error.message));
+      await resolveOpenByDedupeKey(rule.serverId, `smart:${rule.serverId}:${preset}:${event._id}:failure`)
+        .catch(error => console.error('[smart action] failed to resolve recovered delivery:', error.message));
+    } else {
+      await createNotification({
+        guildId: rule.serverId,
+        type: 'smart_action_failure',
+        priority: 'high',
+        title: `${rule.name} failed`,
+        message: 'The configured Discord channel was unavailable after bounded retries.',
+        source: `smart_action:${preset}`,
+        action: '/smart-actions',
+        dedupeKey: `smart:${rule.serverId}:${preset}:${event._id}:failure`,
+        metadata: { preset, evidence, resolutionStatus: 'open' },
+      }).catch(error => console.error('[smart action failure notification] failed:', error.message));
+      outcomes.push({ status, eventId: String(event._id), evidence });
+      blockedByFailure = true;
+      break;
+    }
+    outcomes.push({ status, eventId: String(event._id), evidence });
+    await advanceCursor(event);
+  }
+
+  if (!hasMore && !blockedByFailure) {
+    await AutomationRule.updateOne(
+      { _id: rule._id, serverId: rule.serverId },
+      { $set: { lastEvaluatedAt: new Date(now), lastEvaluatedEventId: null } },
+    );
+  }
+  return {
+    status: outcomes.some(result => result.status === 'failed') ? 'failed' : outcomes.length ? 'executed' : 'skipped',
+    reason: blockedByFailure ? 'delivery_failed' : outcomes.length ? undefined : batch.length ? 'quiet_window_or_already_processed' : 'no_new_events',
+    processed,
+    hasMore: hasMore || blockedByFailure,
+    outcomes,
+    cursor: lastProcessedEvent ? { receivedAt: lastProcessedEvent.receivedAt || lastProcessedEvent.occurredAt, eventId: String(lastProcessedEvent._id) } : null,
+  };
+}
+
 async function runRuleInternal(rule, discordClient, now = Date.now()) {
   const entitlement = await getForGuild(rule.serverId);
   const requiredFeature = rule.trigger === 'weekly_summary' || rule.preset === 'weekly_summary' ? 'automation.advanced' : 'automation.basic';
   const dedupe = dedupeKey(rule, now);
 
-  const prior = await AutomationExecution.findOne({ ruleId: rule._id, dedupeKey: dedupe, status: { $in: ['executed', 'failed'] } }).lean();
+  const eventDriven = isEventDrivenPreset(rule.preset);
+  const prior = eventDriven ? null : await AutomationExecution.findOne({ ruleId: rule._id, dedupeKey: dedupe, status: { $in: ['executed', 'failed'] } }).lean();
   if (prior) return { status: 'skipped', reason: 'deduplicated', dedupeKey: dedupe };
 
   if (!hasFeature(entitlement, requiredFeature)) {
     await writeExecution({ rule, now, status: 'denied', dedupe, evidence: { reason: 'entitlement_expired', requiredFeature, plan: entitlement.plan }, message: 'Automation was not executed because the current entitlement does not include this feature.' });
     return { status: 'denied', reason: 'entitlement_expired', dedupeKey: dedupe };
   }
-  if (rule.lastTriggeredAt && now - new Date(rule.lastTriggeredAt).getTime() < rule.cooldownMinutes * 60 * 1000) {
+  if (!eventDriven && rule.lastTriggeredAt && now - new Date(rule.lastTriggeredAt).getTime() < rule.cooldownMinutes * 60 * 1000) {
     return { status: 'skipped', reason: 'cooldown', dedupeKey: dedupe };
   }
 
-  if (rule.preset && ['server_offline', 'server_recovered', 'telemetry_delayed', 'first_player', 'player_join', 'player_leave', 'player_count_high', 'player_count_low'].includes(rule.preset)) return runSmartPreset(rule, discordClient, now, dedupe);
+  if (eventDriven) return runEventPreset(rule, discordClient, now);
+  if (rule.preset && ['server_offline', 'server_recovered', 'telemetry_delayed', 'player_count_high', 'player_count_low'].includes(rule.preset)) return runSmartPreset(rule, discordClient, now, dedupe);
 
   const events = await TelemetryEvent.find({ serverId: rule.serverId, occurredAt: { $gte: new Date(now - WINDOW_MS * 2), $lt: new Date(now) } }).lean();
   const summary = summarizeTelemetry(events, now);
@@ -238,9 +407,12 @@ async function runEnabledRules(discordClient) {
   const results = [];
   for (const rule of rules) {
     try { results.push({ ruleId: rule._id, ...(await runRule(rule, discordClient)) }); }
-    catch (error) { results.push({ ruleId: rule._id, status: 'failed', reason: 'engine_error' }); }
+    catch (error) {
+      console.error(`[automation] rule ${rule._id} failed:`, error.message);
+      results.push({ ruleId: rule._id, status: 'failed', reason: 'engine_error' });
+    }
   }
   return results;
 }
 
-module.exports = { runRule, runEnabledRules, renderMessage, dedupeKey, deliverWithRetry, tryAcquireExecutionSlot, releaseExecutionSlot, automationLockKey, acquireDistributedLock, releaseDistributedLock };
+module.exports = { runRule, runEnabledRules, renderMessage, dedupeKey, eventCursorFilter, isEventDrivenPreset, isFirstJoinAfterQuietWindow, isTelemetryDelayed, deliverWithRetry, tryAcquireExecutionSlot, releaseExecutionSlot, automationLockKey, acquireDistributedLock, releaseDistributedLock };
