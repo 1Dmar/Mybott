@@ -15,7 +15,6 @@ const { hasFeature } = require('./entitlements');
 const RETENTION_MS = 90 * 24 * 60 * 60 * 1000;
 const PLUGIN_FRESHNESS_MS = 90 * 1000;
 const PLAYER_TELEMETRY_FRESHNESS_MS = 10 * 60 * 1000;
-const PLAYER_QUIET_WINDOW_MS = 30 * 60 * 1000;
 const EVENT_BATCH_SIZE = 100;
 const EVENT_PRESETS = new Set(['first_player', 'player_join', 'player_leave']);
 const LOCK_LEASE_MS = 5 * 60 * 1000;
@@ -104,10 +103,35 @@ function eventCursorFilter(lastEvaluatedAt, lastEvaluatedEventId, now = Date.now
   ] };
 }
 
-function isFirstJoinAfterQuietWindow(event, previousJoinAt) {
-  if (!event?.receivedAt) return false;
-  if (!previousJoinAt) return true;
-  return new Date(event.receivedAt).getTime() - new Date(previousJoinAt).getTime() >= PLAYER_QUIET_WINDOW_MS;
+function findFirstPlayerTransitions(events, initialCount) {
+  if (initialCount === null || initialCount === undefined || initialCount === '') return [];
+  let onlinePlayers = Number(initialCount);
+  if (!Number.isInteger(onlinePlayers) || onlinePlayers < 0) return [];
+  const firstPlayerEventIds = [];
+  for (const event of events || []) {
+    if (event.type === 'player_count') {
+      const measuredCount = Number(event.data?.onlinePlayers);
+      if (Number.isInteger(measuredCount) && measuredCount >= 0) onlinePlayers = measuredCount;
+    } else if (event.type === 'player_join') {
+      if (onlinePlayers === 0) firstPlayerEventIds.push(String(event._id));
+      onlinePlayers += 1;
+    } else if (event.type === 'player_leave') {
+      onlinePlayers = Math.max(0, onlinePlayers - 1);
+    }
+  }
+  return firstPlayerEventIds;
+}
+
+function renderPlayerEventMessage(preset, username, messageTemplate) {
+  const defaults = {
+    first_player: 'The first player joined the empty Minecraft server.',
+    player_join: 'A player joined the Minecraft server.',
+    player_leave: 'A player left the Minecraft server.',
+  };
+  const isLegacyFirstPlayerMessage = preset === 'first_player' && /first measured player join|quiet period|activity window/i.test(messageTemplate || '');
+  const template = isLegacyFirstPlayerMessage ? defaults.first_player : (messageTemplate || defaults[preset] || '');
+  const playerName = String(username || '').slice(0, 32);
+  return `${template}${playerName ? ` Player: ${playerName}.` : ''}`.slice(0, 1500);
 }
 
 function isTelemetryDelayed(pluginProvisioned, heartbeatFresh, playerTelemetryRecent) {
@@ -247,14 +271,29 @@ async function runEventPreset(rule, discordClient, now) {
   }).sort({ receivedAt: 1, _id: 1 }).limit(EVENT_BATCH_SIZE + 1).lean();
   const hasMore = events.length > EVENT_BATCH_SIZE;
   const batch = events.slice(0, EVENT_BATCH_SIZE);
-  let previousJoinAt = null;
+  let firstPlayerEventIds = new Set();
   if (preset === 'first_player') {
-    const previousJoin = await TelemetryEvent.findOne({
+    const firstEvent = batch[0];
+    const lastEvent = batch[batch.length - 1];
+    const firstEventAt = firstEvent?.receivedAt || firstEvent?.occurredAt;
+    const lastEventAt = lastEvent?.receivedAt || lastEvent?.occurredAt;
+    const baseline = firstEvent && await TelemetryEvent.findOne({
       serverId: rule.serverId,
-      type: 'player_join',
-      receivedAt: { $lte: cursorAt },
-    }).sort({ receivedAt: -1, _id: -1 }).select('receivedAt').lean();
-    previousJoinAt = previousJoin?.receivedAt || null;
+      type: 'player_count',
+      $or: [
+        { receivedAt: { $lt: firstEventAt } },
+        { receivedAt: firstEventAt, _id: { $lt: firstEvent._id } },
+      ],
+    }).sort({ receivedAt: -1, _id: -1 }).select('receivedAt data.onlinePlayers').lean();
+    const initialCount = Number(baseline?.data?.onlinePlayers);
+    if (baseline && Number.isInteger(initialCount) && initialCount >= 0) {
+      const populationEvents = await TelemetryEvent.find({
+        serverId: rule.serverId,
+        type: { $in: ['player_count', 'player_join', 'player_leave'] },
+        ...eventCursorFilter(baseline.receivedAt, baseline._id, new Date(lastEventAt).getTime()),
+      }).sort({ receivedAt: 1, _id: 1 }).lean();
+      firstPlayerEventIds = new Set(findFirstPlayerTransitions(populationEvents, initialCount));
+    }
   }
 
   const channel = discordClient?.channels?.cache?.get(rule.channelId);
@@ -271,9 +310,7 @@ async function runEventPreset(rule, discordClient, now) {
     processed += 1;
     const receivedAt = event.receivedAt || event.occurredAt;
     if (preset === 'first_player') {
-      const qualifies = isFirstJoinAfterQuietWindow({ ...event, receivedAt }, previousJoinAt);
-      previousJoinAt = receivedAt;
-      if (!qualifies) {
+      if (!firstPlayerEventIds.has(String(event._id))) {
         await advanceCursor(event);
         continue;
       }
@@ -291,10 +328,7 @@ async function runEventPreset(rule, discordClient, now) {
     }
 
     const username = String(event.data?.username || '').slice(0, 32);
-    const defaultMessage = preset === 'first_player'
-      ? 'ProMcBot recorded the first player after a quiet period.'
-      : preset === 'player_join' ? 'A player joined the Minecraft server.' : 'A player left the Minecraft server.';
-    const message = `${rule.messageTemplate || defaultMessage}${username ? ` Player: ${username}.` : ''}`.slice(0, 1500);
+    const message = renderPlayerEventMessage(preset, username, rule.messageTemplate);
     const evidence = {
       preset,
       eventId: String(event._id),
@@ -415,4 +449,4 @@ async function runEnabledRules(discordClient) {
   return results;
 }
 
-module.exports = { runRule, runEnabledRules, renderMessage, dedupeKey, eventCursorFilter, isEventDrivenPreset, isFirstJoinAfterQuietWindow, isTelemetryDelayed, deliverWithRetry, tryAcquireExecutionSlot, releaseExecutionSlot, automationLockKey, acquireDistributedLock, releaseDistributedLock };
+module.exports = { runRule, runEnabledRules, renderMessage, dedupeKey, eventCursorFilter, isEventDrivenPreset, findFirstPlayerTransitions, renderPlayerEventMessage, isTelemetryDelayed, deliverWithRetry, tryAcquireExecutionSlot, releaseExecutionSlot, automationLockKey, acquireDistributedLock, releaseDistributedLock };

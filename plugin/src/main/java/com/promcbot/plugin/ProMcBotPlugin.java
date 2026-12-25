@@ -42,7 +42,7 @@ public final class ProMcBotPlugin extends JavaPlugin implements Listener, Comman
     private BukkitTask flushTask;
     private BukkitTask heartbeatTask;
     private volatile CompletableFuture<Boolean> flushInFlight;
-    private volatile int lastOnlineCount;
+    private volatile int lastOnlineCount = -1;
     private volatile boolean entitlementAvailable;
     private volatile long lastSpoolWarningAt;
     private volatile int lastKnownSpoolCount;

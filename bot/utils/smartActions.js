@@ -37,8 +37,8 @@ const SMART_ACTION_LIBRARY = Object.freeze([
   },
   {
     key: 'first_player', name: 'First Player', icon: '👋',
-    description: 'Notify staff when a player joins after at least 30 minutes without a measured join.', trigger: 'first_player', feature: 'automation.basic',
-    defaultMessage: 'ProMcBot recorded the first player after a quiet period.', recommendation: 'Uses ordered player_join telemetry events and a 30-minute quiet window.',
+    description: 'Notify staff with the player name when the server changes from empty to one online player.', trigger: 'first_player', feature: 'automation.basic',
+    defaultMessage: 'The first player joined the empty Minecraft server.', recommendation: 'Uses player-count snapshots and ordered join/leave events to detect an empty-to-one transition.',
   },
   { key: 'player_join', name: 'Player Joined', icon: '➕', description: 'Notify staff for each measured player join.', trigger: 'player_join', feature: 'automation.basic', defaultMessage: 'A player joined the Minecraft server.', recommendation: 'Processes each new player_join event, including multiple events between automation checks.' },
   { key: 'player_leave', name: 'Player Left', icon: '➖', description: 'Notify staff for each measured player leave.', trigger: 'player_leave', feature: 'automation.basic', defaultMessage: 'A player left the Minecraft server.', recommendation: 'Processes each new player_leave event, including multiple events between automation checks.' },

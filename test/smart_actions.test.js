@@ -21,10 +21,11 @@ test('Smart Action catalog reuses entitlement feature access and existing rules'
   assert.equal(recovered.status, 'available');
 });
 
-test('player event presets document per-event delivery and the first-player quiet period', () => {
+test('player event presets document per-event delivery and the empty-server first-player trigger', () => {
   assert.match(getSmartActionPreset('player_join').recommendation, /each new player_join event/);
   assert.match(getSmartActionPreset('player_leave').recommendation, /each new player_leave event/);
-  assert.match(getSmartActionPreset('first_player').description, /30 minutes/);
+  assert.match(getSmartActionPreset('first_player').description, /empty to one online player/);
+  assert.match(getSmartActionPreset('first_player').recommendation, /player-count snapshots/);
 });
 
 test('all Smart Action presets satisfy AutomationRule validation constraints', () => {

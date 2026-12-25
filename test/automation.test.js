@@ -4,7 +4,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const mongoose = require('mongoose');
 const AutomationExecution = require('../bot/Models/AutomationExecution');
-const { dedupeKey, renderMessage, deliverWithRetry, tryAcquireExecutionSlot, releaseExecutionSlot, automationLockKey, acquireDistributedLock, eventCursorFilter, isEventDrivenPreset, isFirstJoinAfterQuietWindow, isTelemetryDelayed } = require('../bot/utils/automationEngine');
+const { dedupeKey, renderMessage, deliverWithRetry, tryAcquireExecutionSlot, releaseExecutionSlot, automationLockKey, acquireDistributedLock, eventCursorFilter, isEventDrivenPreset, findFirstPlayerTransitions, renderPlayerEventMessage, isTelemetryDelayed } = require('../bot/utils/automationEngine');
 const { WINDOW_MS } = require('../bot/utils/intelligenceEngine');
 
 test('automation dedupe keys are stable within a period and distinct across periods', () => {
@@ -50,12 +50,25 @@ test('event cursor includes new events and same-time ids after the saved cursor'
   ]);
 });
 
-test('first-player preset requires a 30-minute quiet window after measured joins', () => {
-  const start = new Date('2026-09-01T00:00:00.000Z');
-  const event = receivedAt => ({ receivedAt });
-  assert.equal(isFirstJoinAfterQuietWindow(event(new Date(start.getTime() + 29 * 60 * 1000)), start), false);
-  assert.equal(isFirstJoinAfterQuietWindow(event(new Date(start.getTime() + 30 * 60 * 1000)), start), true);
-  assert.equal(isFirstJoinAfterQuietWindow(event(start), null), true);
+test('first-player preset fires on empty-to-one transitions, not every join', () => {
+  const events = [
+    { _id: 'join-1', type: 'player_join', data: { username: 'Alex' } },
+    { _id: 'join-2', type: 'player_join', data: { username: 'Steve' } },
+    { _id: 'leave-1', type: 'player_leave', data: { username: 'Alex' } },
+    { _id: 'leave-2', type: 'player_leave', data: { username: 'Steve' } },
+    { _id: 'join-3', type: 'player_join', data: { username: 'Notch' } },
+  ];
+  assert.deepEqual(findFirstPlayerTransitions(events, 0), ['join-1', 'join-3']);
+  assert.deepEqual(findFirstPlayerTransitions(events, 2), []);
+  assert.deepEqual(findFirstPlayerTransitions(events, null), []);
+  assert.deepEqual(findFirstPlayerTransitions([{ type: 'player_join', _id: 'join' }], 0), ['join']);
+  assert.deepEqual(findFirstPlayerTransitions([{ type: 'player_count', data: { onlinePlayers: 0 } }, ...events], 4), ['join-1', 'join-3']);
+});
+
+test('first-player alert includes the joining player name and replaces the old misleading default', () => {
+  const message = renderPlayerEventMessage('first_player', 'Alex', 'ProMcBot recorded the first measured player join in the current activity window.');
+  assert.match(message, /first player joined the empty Minecraft server/i);
+  assert.match(message, /Player: Alex/);
 });
 
 test('telemetry-delayed requires a fresh heartbeat and is not an offline alert', () => {

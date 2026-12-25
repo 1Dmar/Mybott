@@ -1449,7 +1449,7 @@ app.post('/api/guilds/:guildId/settings', isAuthenticated, requireGuildEditor, a
     if (!normalized.ok) return res.status(400).json({ success: false, error: normalized.error });
     const { prefix, language, mcIp, mcPort: rawPort } = normalized.settings;
     const nickname = String(req.body?.nickname || '').trim().slice(0, 80);
-    const description = String(req.body?.description || '').trim().slice(0, 190);
+    const description = typeof req.body?.description === 'string' ? req.body.description.trim().slice(0, 190) : undefined;
     const welcome = req.body?.minecraftWelcome && typeof req.body.minecraftWelcome === 'object' ? req.body.minecraftWelcome : {};
     const welcomeMessage = String(welcome.message || '').trim().slice(0, 500);
     const minecraftWelcomeEnabled = welcome.enabled === true && Boolean(welcomeMessage);
@@ -1459,6 +1459,8 @@ app.post('/api/guilds/:guildId/settings', isAuthenticated, requireGuildEditor, a
     const allowedSounds = new Set(['ORB_PICKUP', 'LEVEL_UP', 'NOTE_PLING', 'VILLAGER_YES', 'ANVIL_LAND']);
     const minecraftSound = allowedSounds.has(String(welcome.sound)) ? String(welcome.sound) : 'ORB_PICKUP';
     const serverUpdate = buildServerInfoUpdate({ mcIp, mcPort: rawPort });
+    const botConfigUpdate = { nickname, 'welcome.minecraftEnabled': minecraftWelcomeEnabled, 'welcome.minecraftMessage': welcomeMessage, 'welcome.minecraftAudience': minecraftAudience, 'welcome.minecraftDelaySeconds': minecraftDelaySeconds, 'welcome.minecraftSoundEnabled': minecraftSoundEnabled, 'welcome.minecraftSound': minecraftSound };
+    if (description !== undefined) botConfigUpdate.description = description;
     await Promise.all([
       GuildSettings.findOneAndUpdate(
         { guildId: req.params.guildId },
@@ -1472,7 +1474,7 @@ app.post('/api/guilds/:guildId/settings', isAuthenticated, requireGuildEditor, a
       ),
       BotConfig.findOneAndUpdate(
         { guildId: req.params.guildId },
-        { $set: { nickname, description, 'welcome.minecraftEnabled': minecraftWelcomeEnabled, 'welcome.minecraftMessage': welcomeMessage, 'welcome.minecraftAudience': minecraftAudience, 'welcome.minecraftDelaySeconds': minecraftDelaySeconds, 'welcome.minecraftSoundEnabled': minecraftSoundEnabled, 'welcome.minecraftSound': minecraftSound } },
+        { $set: botConfigUpdate },
         { upsert: true, new: true, setDefaultsOnInsert: true }
       ),
     ]);
