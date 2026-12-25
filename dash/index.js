@@ -103,6 +103,8 @@ const SupportConversation = require('../bot/Models/SupportConversation');
 const SupportMessage = require('../bot/Models/SupportMessage');
 const SupportAttachment = require('../bot/Models/SupportAttachment');
 const ProductEvent = require('../bot/Models/ProductEvent');
+const PluginDownloadCounter = require('../bot/Models/PluginDownloadCounter');
+const { isCompletedGetDownload, recordCompletedDownload } = require('./pluginDownloads');
 
 // ── Express App ──────────────────────────────────────────────────
 const app = express();
@@ -843,7 +845,37 @@ app.get('/admin/inbox', isAuthenticated, requireAdmin, (req, res) => res.sendFil
 app.get('/partners', (req, res) => res.sendFile(path.join(dashDir, 'pages', 'partners.html')));
 app.get('/contact', (req, res) => res.sendFile(path.join(dashDir, 'pages', 'contact.html')));
 app.get('/plugin', (req, res) => res.sendFile(path.join(dashDir, 'pages', 'plugin.html')));
-app.get('/downloads/promcbot-1.6.0.jar', (req, res) => res.download(path.join(__dirname, '..', 'deliverables', 'ProMcBot-1.6.0.jar'), 'ProMcBot-1.6.0.jar'));
+const pluginDownloadLimiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 30, standardHeaders: true, legacyHeaders: false });
+app.get('/api/plugin/downloads', rateLimit({ windowMs: 60 * 1000, max: 60, standardHeaders: true, legacyHeaders: false }), async (req, res) => {
+  if (mongoose.connection.readyState !== 1) return res.status(503).json({ success: false, error: 'download_stats_unavailable' });
+  try {
+    const counter = await PluginDownloadCounter.findById('promcbot-1.6.0').lean();
+    res.set('Cache-Control', 'no-store').json({
+      success: true,
+      version: '1.6.0',
+      downloads: Math.max(0, Number(counter?.downloads) || 0),
+      lastDownloadedAt: counter?.lastDownloadedAt || null,
+    });
+  } catch (error) {
+    console.error('[plugin downloads] stats lookup failed:', error.message);
+    res.status(503).json({ success: false, error: 'download_stats_unavailable' });
+  }
+});
+app.get('/downloads/promcbot-1.6.0.jar', pluginDownloadLimiter, (req, res) => {
+  const artifactPath = path.join(__dirname, '..', 'deliverables', 'ProMcBot-1.6.0.jar');
+  res.download(artifactPath, 'ProMcBot-1.6.0.jar', error => {
+    if (error) {
+      console.error('[plugin downloads] JAR transfer failed:', error.message);
+      if (!res.headersSent) res.status(error.statusCode || 500).json({ success: false, error: 'plugin_download_failed' });
+      return;
+    }
+    if (isCompletedGetDownload(req, res)) {
+      recordCompletedDownload(PluginDownloadCounter).catch(counterError => {
+        console.error('[plugin downloads] completed download could not be counted:', counterError.message);
+      });
+    }
+  });
+});
 app.get('/partners/apply', isAuthenticated, (req, res) => res.sendFile(path.join(dashDir, 'pages', 'partner-apply.html')));
 app.get('/api/partners/me', isAuthenticated, async (req, res) => {
   const [application, partner] = mongoose.connection.readyState === 1 ? await Promise.all([
