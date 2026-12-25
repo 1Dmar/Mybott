@@ -511,6 +511,48 @@ function drawPlayerApiCards(ctx, playerData) {
     });
 }
 
+function drawDemoPlayerAvatar(ctx, x, y, size, name) {
+    let hash = 0;
+    for (const character of String(name)) hash = ((hash << 5) - hash + character.charCodeAt(0)) | 0;
+    const palettes = [
+        { shirt: '#4F7DCE', dark: '#28447C', hair: '#55352C', skin: '#E5B58C' },
+        { shirt: '#7B5CC7', dark: '#463174', hair: '#30272B', skin: '#D99D78' },
+        { shirt: '#2D9C83', dark: '#155B51', hair: '#72472D', skin: '#F0C49A' },
+        { shirt: '#D26B58', dark: '#873E47', hair: '#302C36', skin: '#C98766' },
+        { shirt: '#C69A3B', dark: '#725627', hair: '#493B2D', skin: '#E7B88D' },
+    ];
+    const palette = palettes[(hash >>> 0) % palettes.length];
+    const pixel = size / 32;
+    const block = (column, row, width, height, color) => {
+        ctx.fillStyle = color;
+        ctx.fillRect(x + column * pixel, y + row * pixel, width * pixel, height * pixel);
+    };
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.roundRect(x, y, size, size, 42);
+    ctx.clip();
+    const background = ctx.createLinearGradient(x, y, x + size, y + size);
+    background.addColorStop(0, '#1C2946');
+    background.addColorStop(1, '#101629');
+    ctx.fillStyle = background;
+    ctx.fillRect(x, y, size, size);
+    block(4, 23, 24, 9, palette.dark);
+    block(8, 18, 16, 13, palette.shirt);
+    block(4, 18, 5, 12, palette.dark);
+    block(23, 18, 5, 12, palette.dark);
+    block(11, 14, 10, 5, palette.skin);
+    block(8, 4, 16, 11, palette.skin);
+    block(8, 4, 16, 4, palette.hair);
+    block(6, 7, 3, 7, palette.hair);
+    block(23, 7, 3, 5, palette.hair);
+    block(11, 9, 2, 2, '#263047');
+    block(19, 9, 2, 2, '#263047');
+    block(14, 12, 4, 1, '#A44F54');
+    block(14, 19, 4, 7, palette.dark);
+    ctx.restore();
+}
+
 /**
  * توليد بطاقة اللاعب بتصميم فخم
  */
@@ -524,7 +566,24 @@ async function generatePlayerCard(ign, template = 'glass', serverConfig = null, 
     const canvas = createCanvas(width, height);
     const ctx = canvas.getContext('2d');
 
-    const playerData = await getPlayerData(ign, serverConfig);
+    const demoMode = profileContext?.demo === true;
+    const playerData = demoMode
+        ? {
+            ign: String(ign || 'Demo_Player'),
+            uuid: null,
+            isOnline: Boolean(profileContext.isOnline),
+            isBanned: false,
+            customApi: false,
+            endpointOffline: false,
+            notFound: false,
+            neverJoinedServer: false,
+            isCracked: true,
+            firstPlayed: 0,
+            lastPlayed: 0,
+            endpointData: null,
+            skinUrl: null,
+        }
+        : await getPlayerData(ign, serverConfig);
     const translate = profileContext && typeof profileContext.translate === 'function'
         ? profileContext.translate
         : (_key, fallback) => fallback;
@@ -545,18 +604,28 @@ async function generatePlayerCard(ign, template = 'glass', serverConfig = null, 
     
     // Layer order is intentional: wallpaper first, player skin second, supplied
     // fixed template last so its frame/glow remains untouched and on top.
-    try {
-        const wallpaperUrl = serverConfig?.wallpaper || 'https://i.ibb.co/TBVZycXV/2.png';
-        const wallpaper = await loadImage(wallpaperUrl);
-        ctx.drawImage(wallpaper, 0, 0, width, height);
-    } catch (_) {
-        // The fixed template below remains the safe visual fallback.
+    if (demoMode) {
+        const background = ctx.createLinearGradient(0, 0, width, height);
+        background.addColorStop(0, '#111A31');
+        background.addColorStop(1, '#241B3D');
+        ctx.fillStyle = background;
+        ctx.fillRect(0, 0, width, height);
+    } else {
+        try {
+            const wallpaperUrl = serverConfig?.wallpaper || 'https://i.ibb.co/TBVZycXV/2.png';
+            const wallpaper = await loadImage(wallpaperUrl);
+            ctx.drawImage(wallpaper, 0, 0, width, height);
+        } catch (_) {
+            // The fixed template below remains the safe visual fallback.
+        }
     }
-    const skinImg = await loadFirstAvailableImage(buildSkinCandidates(playerData));
+    const skinImg = demoMode ? null : await loadFirstAvailableImage(buildSkinCandidates(playerData));
 
     // Draw the skin underneath the supplied PNG so the original frame and glow stay on top.
     const avatarX = 258, avatarY = 292, avatarSize = 320;
-    if (skinImg) {
+    if (demoMode) {
+        drawDemoPlayerAvatar(ctx, avatarX, avatarY, avatarSize, playerData.ign);
+    } else if (skinImg) {
         ctx.save();
         ctx.beginPath();
         ctx.roundRect(avatarX, avatarY, avatarSize, avatarSize, 42);
@@ -600,10 +669,16 @@ async function generatePlayerCard(ign, template = 'glass', serverConfig = null, 
     ctx.roundRect(690, 382, 370, 58, 29);
     ctx.fill();
     ctx.stroke();
-    ctx.fillStyle = playerData.isCracked ? '#FFB6FF' : '#72F0B4';
+    const demoCard = playerData.profileContext?.demo === true;
+    ctx.fillStyle = demoCard ? '#C6A7FF' : playerData.isCracked ? '#FFB6FF' : '#72F0B4';
     ctx.font = 'bold 28px Arial';
-    ctx.fillText(playerData.isCracked ? translate('PLAYER_CARD_CRACKED_ACCOUNT', 'Cracked Account') : translate('PLAYER_CARD_ORIGINAL_ACCOUNT', 'Original Account'), 735, 421);
-    if (!playerData.isCracked) {
+    const accountLabel = demoCard
+        ? translate('PLAYER_CARD_DEMO_ACCOUNT', 'Demo Account')
+        : playerData.isCracked
+            ? translate('PLAYER_CARD_CRACKED_ACCOUNT', 'Cracked Account')
+            : translate('PLAYER_CARD_ORIGINAL_ACCOUNT', 'Original Account');
+    ctx.fillText(accountLabel, 735, 421);
+    if (!demoCard && !playerData.isCracked) {
         ctx.fillStyle = '#29E782';
         ctx.beginPath();
         ctx.arc(705, 409, 17, 0, Math.PI * 2);

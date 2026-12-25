@@ -1,62 +1,49 @@
 'use strict';
 
-function normalizeDemoPlayerCardQuery(query = {}) {
-  const serverId = String(query.serverId || '').trim();
-  const player = String(query.player || '').trim();
-  const excludePlayer = String(query.excludePlayer || '').trim();
-  const random = query.random === '1';
-  if (!/^\d{5,25}$/.test(serverId)) return { error: 'valid_server_id_required' };
-  if (!random && !/^[A-Za-z0-9_]{1,32}$/.test(player)) return { error: 'valid_player_name_required' };
-  if (random && excludePlayer && !/^[A-Za-z0-9_]{1,32}$/.test(excludePlayer)) return { error: 'valid_player_name_required' };
-  return { serverId, player, excludePlayer, random };
-}
+const DEMO_PLAYERS = Object.freeze([
+  'Demo_CopperFox',
+  'Demo_CloudRunner',
+  'Demo_RedstoneRay',
+  'Demo_MoonMiner',
+  'Demo_QuartzBloom',
+  'Demo_BlockSmith',
+  'Demo_SkyBuilder',
+  'Demo_CaveComet',
+]);
 
-function isPublicDemoCard({ serverId, link, identity, account, card }) {
-  return Boolean(
-    serverId
-      && link?.serverId === serverId
-      && link?.privacy?.showUsername !== false
-      && identity?.active !== false
-      && identity?.username
-      && identity.accountId
-      && link.accountId
-      && String(identity.accountId) === String(link.accountId)
-      && account
-      && account.publicEnabled !== false
-      && account.linkingDisabled !== true
-      && !account.excludedServerIds?.includes(serverId)
-      && account.globalPrivacy?.showUsername !== false
-      && card?.publicEnabled !== false
-      && card?.fields?.showMinecraft !== false
-  );
-}
+function createDemoPlayerProfile({ excludeName = '', now = Date.now(), random = Math.random } = {}) {
+  const excluded = DEMO_PLAYERS.find(name => name.toLowerCase() === String(excludeName).slice(0, 32).toLowerCase());
+  const candidates = DEMO_PLAYERS.filter(name => name !== excluded);
+  const pool = candidates.length ? candidates : DEMO_PLAYERS;
+  const pick = (min, max) => min + Math.floor(random() * (max - min + 1));
+  const name = pool[Math.min(pool.length - 1, Math.floor(random() * pool.length))];
+  const joins = pick(4, 240);
+  const sessionSeconds = pick(600, 180000);
+  const activeDays = pick(1, Math.min(90, joins));
+  const firstSeenAt = new Date(now - pick(7, 240) * 24 * 60 * 60 * 1000).toISOString();
+  const lastSeenAt = new Date(now - pick(1, 72) * 60 * 60 * 1000).toISOString();
+  const badges = [];
+  if (joins >= 20 || sessionSeconds >= 36000) badges.push({ key: 'dedicated', label: 'Dedicated', icon: 'time', color: '#FF8A65' });
+  if (joins >= 10 || activeDays >= 7) badges.push({ key: 'regular', label: 'Regular', icon: 'globe', color: '#55D6FF' });
+  if (joins >= 50 || sessionSeconds >= 100000) badges.push({ key: 'veteran', label: 'Veteran', icon: 'star', color: '#FFD700' });
+  if (!badges.length) badges.push({ key: 'new', label: 'New', icon: 'star', color: '#8BE28B' });
 
-function canShowDemoCardStats({ link, account, card }) {
-  return link?.privacy?.showStats !== false
-    && account?.globalPrivacy?.showStats !== false
-    && card?.fields?.showServerStats !== false;
-}
-
-function canShowDemoServerName({ link, account }) {
-  return link?.privacy?.showServer === true && account?.globalPrivacy?.showServers === true;
-}
-
-function uuidVariants(value) {
-  const normalized = String(value || '').trim().toLowerCase().replace(/-/g, '');
-  if (!/^[0-9a-f]{32}$/.test(normalized)) return [];
-  const dashed = `${normalized.slice(0, 8)}-${normalized.slice(8, 12)}-${normalized.slice(12, 16)}-${normalized.slice(16, 20)}-${normalized.slice(20)}`;
-  return [...new Set([dashed, normalized])];
-}
-
-function summarizeDemoPlayerEvents(events = []) {
-  const joins = events.filter(event => event.type === 'player_join');
-  const leaves = events.filter(event => event.type === 'player_leave');
   return {
-    joins: joins.length,
-    leaves: leaves.length,
-    sessionSeconds: leaves.reduce((sum, event) => sum + (Number.isFinite(Number(event.data?.sessionSeconds)) ? Math.max(0, Number(event.data.sessionSeconds)) : 0), 0),
-    activeDays: new Set(events.map(event => new Date(event.occurredAt).toISOString().slice(0, 10))).size,
+    name,
+    profileContext: {
+      demo: true,
+      accountType: 'offline',
+      isVerified: false,
+      isOnline: random() > 0.6,
+      firstSeenAt,
+      lastSeenAt,
+      stats: { joins, leaves: pick(0, joins), sessionSeconds, activeDays },
+      badges: badges.slice(0, 3),
+      bio: 'Sample player profile · demo data',
+      scopeLabel: 'ProMcBot Demo Server',
+      cardState: 'measured',
+    },
   };
 }
 
-module.exports = { normalizeDemoPlayerCardQuery, isPublicDemoCard, canShowDemoCardStats, canShowDemoServerName, uuidVariants, summarizeDemoPlayerEvents };
+module.exports = { DEMO_PLAYERS, createDemoPlayerProfile };
