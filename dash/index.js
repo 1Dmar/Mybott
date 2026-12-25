@@ -843,6 +843,7 @@ app.get('/admin/inbox', isAuthenticated, requireAdmin, (req, res) => res.sendFil
 app.get('/partners', (req, res) => res.sendFile(path.join(dashDir, 'pages', 'partners.html')));
 app.get('/contact', (req, res) => res.sendFile(path.join(dashDir, 'pages', 'contact.html')));
 app.get('/plugin', (req, res) => res.sendFile(path.join(dashDir, 'pages', 'plugin.html')));
+app.get('/downloads/promcbot-1.6.0.jar', (req, res) => res.download(path.join(__dirname, '..', 'deliverables', 'ProMcBot-1.6.0.jar'), 'ProMcBot-1.6.0.jar'));
 app.get('/partners/apply', isAuthenticated, (req, res) => res.sendFile(path.join(dashDir, 'pages', 'partner-apply.html')));
 app.get('/api/partners/me', isAuthenticated, async (req, res) => {
   const [application, partner] = mongoose.connection.readyState === 1 ? await Promise.all([
