@@ -28,6 +28,13 @@ test('plugin page explains installation and links to the official downloadable a
   assert.match(server, /app\.get\('\/downloads\/promcbot-1\.6\.0\.jar'.*deliverables.*ProMcBot-1\.6\.0\.jar/s);
 });
 
+test('plugin page links to the official Modrinth and SpigotMC listings', () => {
+  assert.match(page, /https:\/\/modrinth\.com\/plugin\/promcbot\?loader=paper&amp;version=1\.21\.8/);
+  assert.match(page, /https:\/\/www\.spigotmc\.org\/resources\/promcbot\.141838\//);
+  assert.match(page, /target="_blank" rel="noopener noreferrer"><i class="bx bx-cloud-download"><\/i> Modrinth/);
+  assert.match(page, /target="_blank" rel="noopener noreferrer"><i class="bx bx-link-external"><\/i> SpigotMC/);
+});
+
 test('plugin page publishes the checksum of the downloadable JAR', () => {
   const artifact = fs.readFileSync(path.join(root, 'deliverables/ProMcBot-1.6.0.jar'));
   const checksum = crypto.createHash('sha256').update(artifact).digest('hex');
