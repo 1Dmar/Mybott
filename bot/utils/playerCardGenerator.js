@@ -511,48 +511,6 @@ function drawPlayerApiCards(ctx, playerData) {
     });
 }
 
-function drawDemoPlayerAvatar(ctx, x, y, size, name) {
-    let hash = 0;
-    for (const character of String(name)) hash = ((hash << 5) - hash + character.charCodeAt(0)) | 0;
-    const palettes = [
-        { shirt: '#4F7DCE', dark: '#28447C', hair: '#55352C', skin: '#E5B58C' },
-        { shirt: '#7B5CC7', dark: '#463174', hair: '#30272B', skin: '#D99D78' },
-        { shirt: '#2D9C83', dark: '#155B51', hair: '#72472D', skin: '#F0C49A' },
-        { shirt: '#D26B58', dark: '#873E47', hair: '#302C36', skin: '#C98766' },
-        { shirt: '#C69A3B', dark: '#725627', hair: '#493B2D', skin: '#E7B88D' },
-    ];
-    const palette = palettes[(hash >>> 0) % palettes.length];
-    const pixel = size / 32;
-    const block = (column, row, width, height, color) => {
-        ctx.fillStyle = color;
-        ctx.fillRect(x + column * pixel, y + row * pixel, width * pixel, height * pixel);
-    };
-
-    ctx.save();
-    ctx.beginPath();
-    ctx.roundRect(x, y, size, size, 42);
-    ctx.clip();
-    const background = ctx.createLinearGradient(x, y, x + size, y + size);
-    background.addColorStop(0, '#1C2946');
-    background.addColorStop(1, '#101629');
-    ctx.fillStyle = background;
-    ctx.fillRect(x, y, size, size);
-    block(4, 23, 24, 9, palette.dark);
-    block(8, 18, 16, 13, palette.shirt);
-    block(4, 18, 5, 12, palette.dark);
-    block(23, 18, 5, 12, palette.dark);
-    block(11, 14, 10, 5, palette.skin);
-    block(8, 4, 16, 11, palette.skin);
-    block(8, 4, 16, 4, palette.hair);
-    block(6, 7, 3, 7, palette.hair);
-    block(23, 7, 3, 5, palette.hair);
-    block(11, 9, 2, 2, '#263047');
-    block(19, 9, 2, 2, '#263047');
-    block(14, 12, 4, 1, '#A44F54');
-    block(14, 19, 4, 7, palette.dark);
-    ctx.restore();
-}
-
 /**
  * توليد بطاقة اللاعب بتصميم فخم
  */
@@ -619,13 +577,16 @@ async function generatePlayerCard(ign, template = 'glass', serverConfig = null, 
             // The fixed template below remains the safe visual fallback.
         }
     }
-    const skinImg = demoMode ? null : await loadFirstAvailableImage(buildSkinCandidates(playerData));
+    const demoSkin = ['Steve', 'Alex'].includes(playerData.profileContext?.demoSkin)
+        ? playerData.profileContext.demoSkin
+        : 'Steve';
+    const skinImg = await loadFirstAvailableImage(
+        buildSkinCandidates(demoMode ? { ign: demoSkin, uuid: null, skinUrl: null } : playerData)
+    );
 
     // Draw the skin underneath the supplied PNG so the original frame and glow stay on top.
     const avatarX = 258, avatarY = 292, avatarSize = 320;
-    if (demoMode) {
-        drawDemoPlayerAvatar(ctx, avatarX, avatarY, avatarSize, playerData.ign);
-    } else if (skinImg) {
+    if (skinImg) {
         ctx.save();
         ctx.beginPath();
         ctx.roundRect(avatarX, avatarY, avatarSize, avatarSize, 42);

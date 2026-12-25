@@ -16,6 +16,7 @@ test('demo card profiles contain fictional names and randomized sample stats onl
   assert.equal(profile.name, DEMO_PLAYERS[0]);
   assert.equal(profile.profileContext.demo, true);
   assert.equal(profile.profileContext.accountType, 'offline');
+  assert.equal(profile.profileContext.demoSkin, 'Steve');
   assert.equal(profile.profileContext.isVerified, false);
   assert.equal(profile.profileContext.scopeLabel, 'ProMcBot Demo Server');
   assert.deepEqual(profile.profileContext.stats, {
@@ -34,6 +35,11 @@ test('generate another card selects a different fictional player', () => {
   assert.equal(next.profileContext.demo, true);
 });
 
+test('demo profile can select the Alex skin as an alternative to Steve', () => {
+  const profile = createDemoPlayerProfile({ random: () => 0.99 });
+  assert.equal(profile.profileContext.demoSkin, 'Alex');
+});
+
 test('demo route renders generated sample profiles without database or server lookup', () => {
   const server = fs.readFileSync(path.join(root, 'dash/index.js'), 'utf8');
   const route = server.slice(server.indexOf("app.get('/api/demo/playercard'"), server.indexOf("app.get('/demo'"));
@@ -43,11 +49,13 @@ test('demo route renders generated sample profiles without database or server lo
   assert.doesNotMatch(route, /requireDatabaseReady|PlayerServerLink|MinecraftIdentity|TelemetryEvent|PluginInstance/);
 });
 
-test('demo image renderer uses a local fictional avatar and avoids real player lookups', () => {
+test('demo image renderer uses a standard Minecraft skin without looking up the fictional name', () => {
   const generator = fs.readFileSync(path.join(root, 'bot/utils/playerCardGenerator.js'), 'utf8');
   assert.match(generator, /profileContext\?\.demo === true/);
-  assert.match(generator, /drawDemoPlayerAvatar\(ctx, avatarX, avatarY, avatarSize, playerData\.ign\)/);
-  assert.match(generator, /demoMode \? null : await loadFirstAvailableImage/);
+  assert.match(generator, /const demoSkin = \['Steve', 'Alex'\]/);
+  assert.match(generator, /buildSkinCandidates\(demoMode \? \{ ign: demoSkin, uuid: null, skinUrl: null \} : playerData\)/);
+  assert.match(generator, /const skinImg = await loadFirstAvailableImage/);
+  assert.doesNotMatch(generator, /drawDemoPlayerAvatar/);
   assert.match(generator, /translate\('PLAYER_CARD_DEMO_ACCOUNT', 'Demo Account'\)/);
   assert.match(generator, /if \(demoMode\)[\s\S]{0,260}const background = ctx\.createLinearGradient/);
 });

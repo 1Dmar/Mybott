@@ -32,6 +32,7 @@ function createDemoPlayerProfile({ excludeName = '', now = Date.now(), random = 
     name,
     profileContext: {
       demo: true,
+      demoSkin: random() < 0.5 ? 'Steve' : 'Alex',
       accountType: 'offline',
       isVerified: false,
       isOnline: random() > 0.6,
