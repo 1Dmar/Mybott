@@ -105,6 +105,7 @@ const SupportAttachment = require('../bot/Models/SupportAttachment');
 const ProductEvent = require('../bot/Models/ProductEvent');
 const PluginDownloadCounter = require('../bot/Models/PluginDownloadCounter');
 const { isCompletedGetDownload, recordCompletedDownload } = require('./pluginDownloads');
+const { normalizeDemoPlayerCardQuery, isPublicDemoCard, canShowDemoCardStats, canShowDemoServerName, uuidVariants: demoUuidVariants, summarizeDemoPlayerEvents } = require('./demoPlayerCard');
 
 // ── Express App ──────────────────────────────────────────────────
 const app = express();
@@ -788,23 +789,95 @@ app.get('/sitemap.xml', async (req, res) => {
 });
 
 app.get('/', (req, res) => res.sendFile(path.join(dashDir, 'home.html')));
-let demoPlayerCardCache = null;
-let demoPlayerCardCacheAt = 0;
-app.get('/api/demo/playercard', rateLimit({ windowMs: 60 * 1000, max: 30, standardHeaders: true, legacyHeaders: false }), async (req, res) => {
+app.get('/api/demo/playercard', rateLimit({ windowMs: 60 * 1000, max: 20, standardHeaders: true, legacyHeaders: false }), requireDatabaseReady, async (req, res) => {
   try {
     if (!playerCardRendererAvailable) return res.status(503).json({ success: false, error: 'player_card_renderer_unavailable' });
-    const now = Date.now();
-    if (!demoPlayerCardCache || now - demoPlayerCardCacheAt > 5 * 60 * 1000) {
-      demoPlayerCardCache = await generatePlayerCard('Notch', 'minecraft', null, {
-        accountType: 'online',
-        firstSeenAt: new Date(now - 1000 * 60 * 60 * 24 * 30).toISOString(),
-        lastSeenAt: new Date(now - 1000 * 60 * 12).toISOString(),
-        stats: { joins: 128, sessionSeconds: 68200 },
-        scopeLabel: 'ProMcBot Demo Server',
-      });
-      demoPlayerCardCacheAt = now;
-    }
-    return res.set({ 'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=300, stale-while-revalidate=600' }).send(demoPlayerCardCache);
+    const query = normalizeDemoPlayerCardQuery(req.query);
+    if (query.error) return res.status(400).json({ success: false, error: query.error });
+    const { serverId, player: requestedPlayer, excludePlayer, random: randomPlayer } = query;
+
+    const links = await PlayerServerLink.find({
+      serverId,
+      'privacy.showUsername': { $ne: false },
+    }).sort({ lastSeenAt: -1 }).limit(200).lean();
+    if (!links.length) return res.status(404).json({ success: false, error: 'public_player_card_not_found' });
+    const identityIds = links.map(link => link.identityId);
+    const identities = await MinecraftIdentity.find({
+      _id: { $in: identityIds },
+      active: true,
+      ...(randomPlayer ? {} : { username: new RegExp(`^${requestedPlayer.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'i') }),
+    }).select('accountId uuid username accountType createdAt lastSeenAt').lean();
+    if (!identities.length) return res.status(404).json({ success: false, error: 'public_player_card_not_found' });
+    const accounts = await PlayerAccount.find({
+      _id: { $in: identities.map(identity => identity.accountId) },
+      publicEnabled: { $ne: false },
+      linkingDisabled: { $ne: true },
+      excludedServerIds: { $ne: serverId },
+    }).lean();
+    const accountsById = new Map(accounts.map(account => [String(account._id), account]));
+    const cardSettings = await PlayerCardSettings.find({ accountId: { $in: accounts.map(account => account._id) } }).lean();
+    const cardsByAccountId = new Map(cardSettings.map(card => [String(card.accountId), card]));
+    const identitiesById = new Map(identities.map(identity => [String(identity._id), identity]));
+    const publicCandidates = links.flatMap(link => {
+      const identity = identitiesById.get(String(link.identityId));
+      const account = accountsById.get(String(link.accountId));
+      const card = cardsByAccountId.get(String(link.accountId));
+      if (!isPublicDemoCard({ serverId, link, identity, account, card })) return [];
+      return [{ link, identity, account, card }];
+    });
+    const randomCandidates = excludePlayer
+      ? publicCandidates.filter(candidate => candidate.identity.username.toLowerCase() !== excludePlayer.toLowerCase())
+      : publicCandidates;
+    const selected = randomPlayer
+      ? randomCandidates.length ? randomCandidates[crypto.randomInt(randomCandidates.length)] : null
+      : publicCandidates[0];
+    if (!selected) return res.status(404).json({ success: false, error: 'public_player_card_not_found' });
+
+    const { link, identity, account, card } = selected;
+    const uuidMatches = demoUuidVariants(identity.uuid);
+    const showStats = canShowDemoCardStats({ link, account, card });
+    const [serverInfo, plugin, events] = await Promise.all([
+      ServerInfo.findOne({ serverId }).lean(),
+      PluginInstance.findOne({ serverId, revokedAt: null }).sort({ lastSeenAt: -1 }).lean(),
+      showStats && uuidMatches.length
+        ? TelemetryEvent.find({ serverId, 'data.uuid': { $in: uuidMatches }, type: { $in: ['player_join', 'player_leave'] } }).sort({ occurredAt: -1 }).limit(5000).lean()
+        : [],
+    ]);
+    const stats = summarizeDemoPlayerEvents(events);
+    const firstSeenAt = link.firstSeenAt || identity.createdAt || null;
+    const lastSeenAt = link.lastSeenAt || identity.lastSeenAt || firstSeenAt;
+    const pluginOnline = isPluginFresh(plugin);
+    const hasMeasuredActivity = Boolean(events.length || link.firstSeenAt);
+    const serverName = canShowDemoServerName({ link, account })
+      ? serverInfo?.serverName || plugin?.serverName || 'Minecraft server'
+      : 'Minecraft server';
+    const displayStats = events.length ? stats : { joins: 1, leaves: 0, sessionSeconds: 0, activeDays: 1 };
+    const badges = [];
+    if (displayStats.joins >= 20 || displayStats.sessionSeconds >= 36000) badges.push({ key: 'dedicated', label: 'Dedicated', icon: 'time', color: '#FF8A65' });
+    if (displayStats.joins >= 10 || displayStats.activeDays >= 7) badges.push({ key: 'regular', label: 'Regular', icon: 'globe', color: '#55D6FF' });
+    if (displayStats.joins >= 50 || displayStats.sessionSeconds >= 180000) badges.push({ key: 'veteran', label: 'Veteran', icon: 'star', color: '#FFD700' });
+    if (!badges.length) badges.push({ key: 'new', label: 'New', icon: 'star', color: '#8BE28B' });
+    const profileContext = {
+      accountType: identity.accountType,
+      isVerified: Boolean(link.firstSeenAt && ['plugin_claim', 'legacy_migration'].includes(link.linkSource)),
+      bio: card?.bio || '',
+      hideStats: !showStats,
+      firstSeenAt: hasMeasuredActivity ? firstSeenAt : null,
+      lastSeenAt: hasMeasuredActivity ? lastSeenAt : null,
+      stats: hasMeasuredActivity && showStats ? displayStats : null,
+      badges: hasMeasuredActivity ? badges : [{ key: 'new', label: 'New', icon: 'star', color: '#8BE28B' }],
+      scopeLabel: serverName,
+      cardState: hasMeasuredActivity ? 'measured' : plugin ? 'never_joined' : 'server_not_configured',
+      isOnline: Boolean(pluginOnline && events[0]?.type === 'player_join'),
+    };
+    const serverConfig = serverInfo ? { wallpaper: serverInfo.wallpaper, serverName: serverInfo.serverName } : null;
+    const image = await generatePlayerCard(identity.username, card?.template || 'minecraft', serverConfig, profileContext);
+    if (!image) return res.status(503).json({ success: false, error: 'demo_playercard_unavailable' });
+    return res.set({
+      'Content-Type': 'image/png',
+      'Cache-Control': 'private, no-store',
+      'X-Player-Name': encodeURIComponent(identity.username),
+    }).send(image);
   } catch (error) {
     console.error('[demo] player card generation failed:', error.message);
     return res.status(503).json({ success: false, error: 'demo_playercard_unavailable' });
