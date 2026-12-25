@@ -65,6 +65,10 @@ The plugin requests capability metadata from the backend on enable. The backend 
 
 Players can link their Discord account to their Minecraft identity without sharing a token. From the Dashboard Player Center, generate a temporary code for a connected Discord server, then run `/promcbot link <code>` in Minecraft. The signed `player_link` telemetry event is consumed once, expires with the claim, and stores only the verified UUID, username, server scope, and privacy settings.
 
+### Server achievements
+
+Guild managers can configure up to five server-specific badges in **My Servers → Player Achievements**. Supported triggers use the plugin's signed join/leave telemetry: first join, join count, total measured play time, active days, longest session, weekend joins, and consecutive active days. Calendar-day and weekend triggers use UTC. Earned badges are stored once per player and server and are shown in Player Center with the award date. These criteria use telemetry retained by the backend, currently 90 days; badges already awarded remain available after the source events expire.
+
 ## Configuration
 
 `backend.base-url` must use HTTPS outside localhost. `server-id` identifies the Discord guild/server, `instance-id` identifies the Minecraft instance, `network-id` groups instances for Ultimate network intelligence, `minecraft-server-id` identifies the logical Minecraft server, and `server-name` is display metadata. `access-token` authenticates the instance, `signing-secret` signs request bodies, and `protocol-version` negotiates protocol behavior. `telemetry.batch-size`, `max-queue-size`, and `snapshot-seconds` control batching and the local bounded queue.

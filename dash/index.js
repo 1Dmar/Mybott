@@ -54,6 +54,9 @@ const PlayerAccount = require('../bot/Models/PlayerAccount');
 const MinecraftIdentity = require('../bot/Models/MinecraftIdentity');
 const PlayerServerLink = require('../bot/Models/PlayerServerLink');
 const PlayerCardSettings = require('../bot/Models/PlayerCardSettings');
+const ServerAchievementConfig = require('../bot/Models/ServerAchievementConfig');
+const ServerAchievementAward = require('../bot/Models/ServerAchievementAward');
+const { normalizeServerAchievementDefinitions, getServerAchievementProgress, SERVER_ACHIEVEMENT_LIMIT, SERVER_ACHIEVEMENT_TRIGGERS, SERVER_ACHIEVEMENT_ICONS } = require('../bot/utils/serverAchievements');
 const { getForGuild, ensureFreeSubscription, consumeUsage, releaseUsage } = require('../bot/utils/entitlementService');
 const { verifyPayPalWebhook, providerConfigured, processVerifiedEvent, getPaymentCatalog, getPublicPlans, inspectPayPalConfiguration, createCheckout, cancelSubscription, formatPayPalError, getPayPalErrorDetails } = require('../bot/utils/billingService');
 const { generateWeeklyReport } = require('../bot/utils/weeklyReportEngine');
@@ -257,6 +260,7 @@ app.post('/api/v1/telemetry/events', rateLimit({ windowMs: 60 * 1000, max: 120 }
     const writeResult = await TelemetryEvent.bulkWrite(buildTelemetryBulkOperations(documents), { ordered: false });
     const { accepted: acceptedCount, duplicates: duplicateCount } = summarizeTelemetryWrite(writeResult, documents.length);
     await processPlayerLinkEvents(documents);
+    await processServerAchievementEvents(documents);
     const latestCount = latestOnlinePlayers(documents);
     const headerValue = name => String(req.get(name) || '').trim().slice(0, 120) || null;
     await PluginInstance.findOneAndUpdate({ serverId: auth.serverId, instanceId: auth.instanceId }, { $set: { protocolVersion: auth.protocolVersion, lastSeenAt: new Date(), status: 'online', ...(latestCount === null ? {} : { lastOnlinePlayers: latestCount }), ...(headerValue('x-promcbot-network') ? { networkId: headerValue('x-promcbot-network') } : {}), ...(headerValue('x-promcbot-minecraft-server') ? { minecraftServerId: headerValue('x-promcbot-minecraft-server') } : {}), ...(headerValue('x-promcbot-server-name') ? { serverName: headerValue('x-promcbot-server-name') } : {}) }, $setOnInsert: { firstSeenAt: new Date() } }, { upsert: true });
@@ -328,9 +332,10 @@ async function processPlayerLinkEvents(documents) {
     const code = String(document.data?.linkCode || '').trim().toUpperCase();
     if (!uuid || !username || !/^[A-Z0-9]{6,12}$/.test(code)) continue;
     const codeHash = hashToken(code);
+    const processingExpiresAt = new Date(Date.now() + 2 * 60 * 1000);
     const claim = await PlayerLinkClaim.findOneAndUpdate(
       { serverId: document.serverId, codeHash, status: 'pending', expiresAt: { $gt: new Date() } },
-      { $set: { status: 'processing' } },
+      { $set: { status: 'processing', expiresAt: processingExpiresAt } },
       { new: true },
     );
     if (!claim) {
@@ -441,6 +446,76 @@ async function createAuthenticatedServerLink(identity, document, uuid, username)
     return false;
   }
   return true;
+}
+
+function getLongestConsecutiveDays(values) {
+  const dates = [...new Set((values || []).map(value => String(value)))].sort();
+  let longest = 0;
+  let current = 0;
+  let previous = null;
+  for (const value of dates) {
+    const timestamp = Date.parse(`${value}T00:00:00.000Z`);
+    if (!Number.isFinite(timestamp)) continue;
+    current = previous !== null && timestamp - previous === 24 * 60 * 60 * 1000 ? current + 1 : 1;
+    previous = timestamp;
+    longest = Math.max(longest, current);
+  }
+  return longest;
+}
+
+async function processServerAchievementEvents(documents) {
+  const playersByServer = new Map();
+  for (const document of documents || []) {
+    if (!['player_join', 'player_leave'].includes(document.type)) continue;
+    const uuid = normalizeMinecraftUuid(document.data?.uuid);
+    const username = normalizePlayerUsername(document.data?.username);
+    if (!uuid || !username) continue;
+    const serverId = String(document.serverId);
+    if (!playersByServer.has(serverId)) playersByServer.set(serverId, new Map());
+    playersByServer.get(serverId).set(uuid, { serverId, uuid, username, occurredAt: document.occurredAt || new Date() });
+  }
+
+  for (const [serverId, players] of playersByServer) {
+    const config = await ServerAchievementConfig.findOne({ serverId }).lean();
+    if (!config?.achievements?.length) continue;
+    const summaries = await TelemetryEvent.aggregate([
+      { $match: { serverId, 'data.uuid': { $in: [...players.keys()] }, type: { $in: ['player_join', 'player_leave'] } } },
+      { $group: {
+        _id: '$data.uuid',
+        joins: { $sum: { $cond: [{ $eq: ['$type', 'player_join'] }, 1, 0] } },
+        sessionSeconds: { $sum: { $cond: [{ $eq: ['$type', 'player_leave'] }, { $convert: { input: '$data.sessionSeconds', to: 'double', onError: 0, onNull: 0 } }, 0] } },
+        longestSessionSeconds: { $max: { $cond: [{ $eq: ['$type', 'player_leave'] }, { $convert: { input: '$data.sessionSeconds', to: 'double', onError: 0, onNull: 0 } }, 0] } },
+        activeDates: { $addToSet: { $dateToString: { format: '%Y-%m-%d', date: '$occurredAt', timezone: 'UTC' } } },
+        weekendJoins: { $sum: { $cond: [{ $and: [{ $eq: ['$type', 'player_join'] }, { $in: [{ $dayOfWeek: '$occurredAt' }, [1, 7]] }] }, 1, 0] } },
+      } },
+      { $project: { joins: 1, sessionSeconds: 1, longestSessionSeconds: 1, weekendJoins: 1, activeDates: 1, activeDays: { $size: '$activeDates' } } },
+    ]);
+    const summaryByUuid = new Map(summaries.map(summary => [String(summary._id).toLowerCase(), summary]));
+    for (const player of players.values()) {
+      const summary = summaryByUuid.get(player.uuid);
+      if (!summary) continue;
+      const stats = {
+        joins: Number(summary.joins) || 0,
+        sessionSeconds: Number(summary.sessionSeconds) || 0,
+        longestSessionSeconds: Number(summary.longestSessionSeconds) || 0,
+        activeDays: Number(summary.activeDays) || 0,
+        weekendJoins: Number(summary.weekendJoins) || 0,
+        consecutiveDays: getLongestConsecutiveDays(summary.activeDates || []),
+      };
+      for (const achievement of config.achievements) {
+        if (getServerAchievementProgress(achievement.trigger, stats) < achievement.goal) continue;
+        try {
+          await ServerAchievementAward.updateOne(
+            { serverId: player.serverId, uuid: player.uuid, achievementId: achievement.id },
+            { $setOnInsert: { serverId: player.serverId, uuid: player.uuid, username: player.username, achievementId: achievement.id, awardedAt: player.occurredAt } },
+            { upsert: true },
+          );
+        } catch (error) {
+          if (error?.code !== 11000) throw error;
+        }
+      }
+    }
+  }
 }
 
 function getOAuthLoginWebhookUrl() {
@@ -2068,6 +2143,80 @@ app.get('/api/player/servers/available', isAuthenticated, requireDatabaseReady, 
   res.json({ success: true, servers, limit: Math.min(50, Math.max(1, Number(req.query.limit) || 24)), skip: Math.max(0, Number(req.query.skip) || 0) });
 });
 
+app.get('/api/player/achievements', isAuthenticated, requireDatabaseReady, async (req, res) => {
+  res.set('Cache-Control', 'private, no-store');
+  const serverId = String(req.query.serverId || '').trim();
+  if (!/^\d{5,25}$/.test(serverId)) return res.status(400).json({ success: false, error: 'invalid_player_server' });
+  const accountRecord = await ensureGlobalPlayerAccount(req.user.id);
+  const account = accountRecord ? accountRecord.toObject ? accountRecord.toObject() : accountRecord : null;
+  if (!account) return res.json({ success: true, serverId, achievements: [] });
+  const links = await PlayerServerLink.find({ accountId: account._id, serverId }).select('identityId').lean();
+  if (!links.length) return res.json({ success: true, serverId, achievements: [] });
+  const identities = await MinecraftIdentity.find({ _id: { $in: links.map(link => link.identityId) }, accountId: account._id, active: true }).select('uuid').lean();
+  const uuids = [...new Set(identities.map(identity => String(identity.uuid).toLowerCase()))];
+  if (!uuids.length) return res.json({ success: true, serverId, achievements: [] });
+  const [config, awards] = await Promise.all([
+    ServerAchievementConfig.findOne({ serverId }).lean(),
+    ServerAchievementAward.find({ serverId, uuid: { $in: uuids } }).sort({ awardedAt: -1 }).lean(),
+  ]);
+  const definitions = new Map((config?.achievements || []).map(item => [item.id, item]));
+  const seenAchievementIds = new Set();
+  const achievements = awards.flatMap(award => {
+    const definition = definitions.get(award.achievementId);
+    if (!definition || seenAchievementIds.has(definition.id)) return [];
+    seenAchievementIds.add(definition.id);
+    return [{ id: definition.id, title: definition.title, icon: definition.icon, awardedAt: award.awardedAt }];
+  });
+  res.json({ success: true, serverId, achievements });
+});
+
+app.get('/api/guilds/:guildId/player-achievements', isAuthenticated, requireGuildManager, requireDatabaseReady, async (req, res) => {
+  res.set('Cache-Control', 'private, no-store');
+  const [config, plugin] = await Promise.all([
+    ServerAchievementConfig.findOne({ serverId: req.params.guildId }).lean(),
+    PluginInstance.findOne({ serverId: req.params.guildId, revokedAt: null }).sort({ lastSeenAt: -1 }).select('status lastSeenAt serverName').lean(),
+  ]);
+  res.json({
+    success: true,
+    serverId: req.params.guildId,
+    serverName: req.managedGuild?.name || plugin?.serverName || req.params.guildId,
+    achievements: config?.achievements || [],
+    limit: SERVER_ACHIEVEMENT_LIMIT,
+    triggers: Object.entries(SERVER_ACHIEVEMENT_TRIGGERS).map(([id, trigger]) => ({ id, label: trigger.label, min: trigger.min, max: trigger.max, unit: trigger.unit })),
+    icons: SERVER_ACHIEVEMENT_ICONS,
+    pluginRegistered: Boolean(plugin),
+  });
+});
+
+app.put('/api/guilds/:guildId/player-achievements', isAuthenticated, requireGuildManager, requireDatabaseReady, async (req, res) => {
+  res.set('Cache-Control', 'private, no-store');
+  const serverId = String(req.params.guildId);
+  const existing = await ServerAchievementConfig.findOne({ serverId }).lean();
+  let achievements;
+  try {
+    achievements = normalizeServerAchievementDefinitions(req.body?.achievements, existing?.achievements || []);
+  } catch (error) {
+    const messages = {
+      achievements_must_be_array: 'Achievements must be provided as a list.',
+      achievement_limit_exceeded: `A server can have up to ${SERVER_ACHIEVEMENT_LIMIT} achievements.`,
+      invalid_achievement: 'One of the achievements is invalid.',
+      invalid_achievement_trigger: 'Choose a supported achievement trigger.',
+      achievement_text_required: 'Each achievement needs a title and description.',
+      invalid_achievement_icon: 'Choose an icon from the available list.',
+      invalid_achievement_goal: 'The target is outside the supported range for this trigger.',
+      duplicate_achievement_id: 'Achievement identifiers must be unique.',
+    };
+    return res.status(400).json({ success: false, error: error.message, message: messages[error.message] || 'The achievement settings are invalid.' });
+  }
+  const config = await ServerAchievementConfig.findOneAndUpdate(
+    { serverId },
+    { $set: { achievements }, $setOnInsert: { serverId } },
+    { upsert: true, new: true, runValidators: true, setDefaultsOnInsert: true },
+  ).lean();
+  await ServerAchievementAward.deleteMany({ serverId, achievementId: { $nin: achievements.map(item => item.id) } });
+  res.json({ success: true, achievements: config.achievements, limit: SERVER_ACHIEVEMENT_LIMIT });
+});
+
 app.get('/api/player/account', isAuthenticated, requireDatabaseReady, async (req, res) => {
   const accountRecord = await ensureGlobalPlayerAccount(req.user.id);
   const account = accountRecord ? accountRecord.toObject ? accountRecord.toObject() : accountRecord : null;
@@ -2278,14 +2427,14 @@ app.get('/smart-actions', isAuthenticated, (req, res) => res.sendFile(path.join(
 app.get('/premium', isAuthenticated, (req, res) => res.redirect(302, '/myservers'));
 
 // Dynamic Server Pages
-const serverPages = ['overview', 'settings', 'moderation', 'roles', 'logs', 'modules', 'welcome', 'premium', 'configuration', 'intelligence', 'actions', 'smart-actions', 'network-roles'];
+const serverPages = ['overview', 'settings', 'moderation', 'roles', 'logs', 'modules', 'welcome', 'premium', 'configuration', 'intelligence', 'actions', 'smart-actions', 'player-achievements', 'network-roles'];
 serverPages.forEach(page => {
   const serveServerPage = (req, res) => {
     const filePath = path.join(dashDir, 'pages', `${page}.html`);
     if (fs.existsSync(filePath)) return res.sendFile(filePath);
     return res.status(404).sendFile(path.join(dashDir, '404', '404.html'));
   };
-  const pageGuard = page === 'network-roles' || page === 'premium' ? requireGuildManager : requireGuildAccess;
+  const pageGuard = page === 'network-roles' || page === 'premium' || page === 'player-achievements' ? requireGuildManager : requireGuildAccess;
   app.get(`/myservers/:guildId/${page}`, isAuthenticated, pageGuard, serveServerPage);
   app.get(`/servers/:guildId/${page}`, isAuthenticated, requireGuildManager, (req, res) => res.redirect(302, `/myservers/${encodeURIComponent(req.params.guildId)}/${page}`));
 });

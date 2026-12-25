@@ -94,13 +94,16 @@
       <div class="player-column">
         <section class="player-card" id="playerAchievements" aria-labelledby="achievementsTitle">
           <div class="player-card-heading">
-            <div><h3 id="achievementsTitle"><i class="bx bxs-trophy" aria-hidden="true"></i> Achievements</h3><p>A quick look at your latest milestones.</p></div>
+            <div><h3 id="achievementsTitle"><i class="bx bxs-trophy" aria-hidden="true"></i> Server achievements</h3><p>Badges earned on the selected Minecraft server.</p></div>
             <div class="achievement-heading-actions"><span class="player-count-chip" id="achievementCount">—</span><a class="achievement-view-all" href="/player/achievements">View all <i class="bx bx-right-arrow-alt" aria-hidden="true"></i></a></div>
           </div>
+          <label class="player-achievement-server" for="playerAchievementServer">Server
+            <select id="playerAchievementServer" aria-label="Choose achievements server"><option value="">Link a Minecraft server first</option></select>
+          </label>
           <div class="achievement-preview" id="achievementPreview" aria-live="polite">
             <div class="player-empty">Loading your milestones…</div>
           </div>
-          <div class="player-note"><i class="bx bx-info-circle" aria-hidden="true"></i><span>Achievements are calculated from activity reported by your linked servers.</span></div>
+          <div class="player-note"><i class="bx bx-info-circle" aria-hidden="true"></i><span>Each server owner defines their own badges. Only badges earned on this server appear here.</span></div>
         </section>
 
         <section class="player-card" id="playerServers" aria-labelledby="serversTitle">
@@ -114,6 +117,7 @@
                 <input id="serverSearch" type="search" autocomplete="off" placeholder="Search server name…">
               </label>
               <button class="player-button primary" id="addServerToggle" type="button"><i class="bx bx-plus" aria-hidden="true"></i> Find a server</button>
+              <button class="player-button" id="refreshPlayerData" type="button"><i class="bx bx-refresh" aria-hidden="true"></i> Refresh servers</button>
               <button class="player-button danger" id="unlinkAccount" type="button"><i class="bx bx-unlink" aria-hidden="true"></i> Unlink player account</button>
             </div>
             <div id="serverGrid" class="server-grid" aria-live="polite"><div class="player-empty">Loading connected servers…</div></div>
@@ -178,7 +182,6 @@
   </main>
 
   <script src="/dashboard/shared.js"></script>
-  <script src="/dashboard/pages/player-achievements.js"></script>
   <script src="/dashboard/pages/player.js"></script>
 </body>
 </html>

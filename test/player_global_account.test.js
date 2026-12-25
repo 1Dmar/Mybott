@@ -12,10 +12,11 @@ const page = fs.readFileSync(require.resolve('../dash/dashboard/pages/player.htm
 const script = fs.readFileSync(require.resolve('../dash/dashboard/pages/player.js'), 'utf8');
 const styles = fs.readFileSync(require.resolve('../dash/dashboard/pages/player.css'), 'utf8');
 const shared = fs.readFileSync(require.resolve('../dash/dashboard/shared.js'), 'utf8');
-const achievementModule = fs.readFileSync(require.resolve('../dash/dashboard/pages/player-achievements.js'), 'utf8');
 const achievementPage = fs.readFileSync(require.resolve('../dash/dashboard/pages/achievements.html'), 'utf8');
 const achievementScript = fs.readFileSync(require.resolve('../dash/dashboard/pages/achievements.js'), 'utf8');
 const achievementStyles = fs.readFileSync(require.resolve('../dash/dashboard/pages/achievements.css'), 'utf8');
+const achievementAdminPage = fs.readFileSync(require.resolve('../dash/dashboard/pages/player-achievements.html'), 'utf8');
+const achievementAdminScript = fs.readFileSync(require.resolve('../dash/dashboard/pages/player-achievements-admin.js'), 'utf8');
 
 const route = value => source.includes(value);
 
@@ -63,30 +64,27 @@ test('Player Center reuses the Discord dashboard shell and puts the Minecraft sc
   assert.match(page, /id="playerServers"/);
 });
 
-test('achievements use measured telemetry rather than hard-coded fake progress', () => {
-  assert.match(script, /PlayerAchievements\.renderPreview/);
-  assert.doesNotMatch(script, /const achievements = \[/);
-  assert.match(achievementModule, /source\[definition\.metric\]/);
-  assert.match(script, /stats\.joins/);
-  assert.match(script, /stats\.sessionSeconds/);
-  assert.match(achievementModule, /observedEvents/);
-  assert.match(achievementScript, /api\('\/api\/player\/servers'\)/);
-  assert.match(achievementScript, /window\.PlayerAchievements\.calculate\(stats, linkedServerCount, \{ scope:/);
-  assert.match(page, /id="achievementPreview"/);
-  assert.match(page, /href="\/player\/achievements"/);
-  assert.match(achievementPage, /id="achievementPageGrid"/);
+test('player achievement pages show server-owned earned badges only', () => {
+  assert.match(source, /app\.get\('\/api\/player\/achievements'/);
+  assert.match(source, /processServerAchievementEvents\(documents\)/);
+  assert.match(source, /ServerAchievementAward\.find\(\{ serverId, uuid: \{ \$in: uuids \} \}\)/);
+  assert.match(script, /api\(`\/api\/player\/achievements\?serverId=/);
+  assert.match(page, /id="playerAchievementServer"/);
+  assert.match(achievementScript, /\/api\/player\/achievements\?serverId=/);
   assert.match(achievementPage, /id="achievementServerSelect"/);
-  assert.match(achievementPage, /id="achievementPercent"/);
-  assert.match(achievementPage, /class="achievement-hero-image" src="\/dashboard\/assets\/player-redesign\/achievement-bee-honeycomb\.webp"/);
-  assert.ok(fs.existsSync(require.resolve('../dash/dashboard/assets/player-redesign/achievement-bee-honeycomb.webp')));
-  assert.match(achievementStyles, /achievement-hero-image[^\n]*mix-blend-mode: screen/);
-  assert.match(achievementStyles, /aspect-ratio: 3 \/ 2/);
-  assert.match(achievementStyles, /@media \(max-width: 560px\)/);
-  assert.match(achievementPage, /Total Achievements/);
-  assert.match(achievementPage, /data-achievement-filter="unlocked"/);
-  assert.match(achievementPage, /\/dashboard\/pages\/player-achievements\.js/);
+  assert.doesNotMatch(achievementPage, /All linked servers|data-achievement-filter|achievementPercent|achievementPlayTime/);
+  assert.match(achievementScript, /server-achievement-badge/);
+  assert.match(achievementScript, /item\.awardedAt/);
+  assert.doesNotMatch(achievementScript, /PlayerAchievements\.calculate/);
+  assert.match(achievementAdminPage, /up to five custom Minecraft badges/);
+  assert.match(achievementAdminScript, /achievements\.length >= 5/);
+  assert.match(achievementAdminScript, /player-achievements`/);
+  assert.match(source, /app\.put\('\/api\/guilds\/:guildId\/player-achievements', isAuthenticated, requireGuildManager/);
+  assert.match(shared, /serverPath\(gId, 'player-achievements'\)/);
+  assert.match(achievementPage, /\/dashboard\/pages\/achievements\.js/);
+  assert.match(achievementStyles, /server-achievement-badge/);
+  assert.match(styles, /server-achievement-badge/);
   assert.doesNotMatch(shared, /href="\/player(?:\/achievements)?"/);
-  assert.doesNotMatch(page, /2,560 \/ 5,000|14h 32m left|12 \/ 30/);
 });
 
 test('standalone achievement page is protected and uses the shared dashboard shell', () => {

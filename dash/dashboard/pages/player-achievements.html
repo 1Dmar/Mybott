@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <title>Player Achievements · ProMcBot</title>
+  <link rel="stylesheet" href="https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css">
+  <link rel="stylesheet" href="/dashboard/shared.css">
+  <style>
+    .achievement-admin { max-width: 1160px; }
+    .achievement-admin-header,.achievement-admin-panel,.achievement-admin-card { padding:20px; border:1px solid var(--border); border-radius:16px; background:var(--surface); box-shadow:var(--shadow-sm); }
+    .achievement-admin-header { margin-bottom:16px; }
+    .achievement-admin-header h1 { margin:0 0 6px; color:var(--text); font-size:clamp(23px,3vw,32px); }
+    .achievement-admin-header p,.achievement-admin-note { margin:0; color:var(--text-muted); font-size:12px; line-height:1.6; }
+    .achievement-admin-meta { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; margin-top:14px; }
+    .achievement-admin-count { color:var(--text-secondary); font-size:12px; font-weight:800; }
+    .achievement-admin-list { display:grid; gap:12px; }
+    .achievement-admin .player-empty { padding:20px 14px; border:1px dashed var(--border); border-radius:13px; color:var(--text-muted); background:var(--surface-2); font-size:12px; text-align:center; }
+    .achievement-admin .player-empty.danger { color:var(--danger); }
+    .achievement-admin-card { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:16px; }
+    .achievement-admin-fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; min-width:0; }
+    .achievement-admin-fields label { display:grid; gap:6px; color:var(--text-secondary); font-size:11px; font-weight:800; }
+    .achievement-admin-fields label.wide { grid-column:1/-1; }
+    .achievement-admin-fields input,.achievement-admin-fields select,.achievement-admin-fields textarea { width:100%; min-height:39px; padding:8px 10px; }
+    .achievement-admin-icon { display:flex; align-items:center; justify-content:center; width:43px; height:43px; margin-top:22px; border-radius:12px; background:var(--surface-2); color:var(--primary); font-size:22px; }
+    .achievement-admin-remove { align-self:start; min-height:36px; padding:7px 10px; border:1px solid var(--border); border-radius:9px; background:var(--surface-2); color:var(--danger); font:inherit; font-size:11px; font-weight:800; cursor:pointer; }
+    .achievement-admin-actions { display:flex; flex-wrap:wrap; justify-content:space-between; gap:9px; margin-top:14px; }
+    .achievement-admin-actions button { min-height:39px; padding:9px 13px; border:1px solid var(--border); border-radius:10px; background:var(--surface-2); color:var(--text); font:inherit; font-size:11px; font-weight:850; cursor:pointer; }
+    .achievement-admin-actions button.primary { border-color:var(--primary); background:var(--primary); color:#fff; }
+    .achievement-admin-actions button:disabled { cursor:wait; opacity:.55; }
+    .achievement-admin-status { min-height:20px; margin:11px 0 0; color:var(--text-muted); font-size:11px; }
+    .achievement-admin-status.error { color:var(--danger); }
+    @media(max-width:640px) { .achievement-admin-card { grid-template-columns:minmax(0,1fr); } .achievement-admin-icon { display:none; } .achievement-admin-fields { grid-template-columns:minmax(0,1fr); } .achievement-admin-fields label.wide { grid-column:auto; } }
+  </style>
+</head>
+<body>
+  <nav class="sidebar close" id="sidebar" aria-label="Primary navigation">
+    <div class="logo_items flex"><span class="nav_image"><img src="/dashboard/logo.png" alt="ProMcBot logo"></span><span class="logo_name">ProMcBot</span><i class="bx bx-lock-alt" id="lock-icon" aria-hidden="true"></i><button class="bx bx-x" id="sidebar-close" type="button" aria-label="Close navigation"></button></div>
+    <div class="menu_container"><div class="menu_content"></div><div class="sidebar-footer"><div class="sidebar_profile flex"><span class="nav_image"><img src="/dashboard/logo.png" alt="Account avatar" data-user-avatar></span><div class="data_text"><span class="name" data-user-name>Account</span><span class="email" data-user-id>Discord account</span></div></div></div></div>
+  </nav>
+  <nav class="navbar flex" aria-label="Top navigation"><button id="sidebarToggle" class="bx bx-menu" type="button" aria-label="Open navigation"></button><div class="navbar_content flex"><button id="darkLight" class="bx bx-sun" type="button" aria-label="Toggle theme"></button><div class="user_profile_nav" id="userBtn" tabindex="0" role="button" aria-expanded="false"><img src="/dashboard/logo.png" alt="Account avatar" data-user-avatar><span data-user-name>Account</span><i class="bx bx-chevron-down" aria-hidden="true"></i><div class="dropdown-menu" id="userDropdown"><a href="/dashboard">Account home</a><a href="/myservers">My servers</a><a href="/api/logout">Logout</a></div></div></div></nav>
+  <main class="main-content achievement-admin">
+    <header class="achievement-admin-header">
+      <h1>Server player achievements</h1>
+      <p>Create up to five custom Minecraft badges for this server. Players earn them automatically from join and session telemetry sent by the ProMcBot plugin. Existing awards remain when you edit a badge.</p>
+      <div class="achievement-admin-meta"><span class="achievement-admin-count" id="achievementAdminCount">Loading…</span><a href="/player/achievements">View player badges</a></div>
+    </header>
+    <section class="achievement-admin-panel">
+      <div id="achievementAdminList" class="achievement-admin-list"><div class="player-empty">Loading server achievements…</div></div>
+      <div class="achievement-admin-actions"><button id="addAchievement" type="button">+ Add achievement</button><button id="saveAchievements" class="primary" type="button">Save achievements</button></div>
+      <p class="achievement-admin-note">Supported triggers: first join, join count, total play time, active days, longest session, weekend joins, and consecutive active days. Calendar-day and weekend rules use UTC. Five slots are available on all plans for now.</p>
+      <p id="achievementAdminStatus" class="achievement-admin-status" role="status"></p>
+    </section>
+  </main>
+  <script src="/dashboard/shared.js"></script>
+  <script src="/dashboard/pages/player-achievements-admin.js"></script>
+</body>
+</html>

@@ -28,7 +28,11 @@
       ...options
     });
     const data = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(data.message || data.error || 'Request failed');
+    if (!response.ok) {
+      const error = new Error(data.message || data.error || 'Request failed');
+      error.code = data.error || '';
+      throw error;
+    }
     return data;
   };
 
@@ -41,6 +45,7 @@
   let claimPoll = null;
   let searchTimer = null;
   let availableRequest = null;
+  let achievementRequestId = 0;
 
   function initSkin(identity) {
     const image = $('skinRender');
@@ -71,8 +76,55 @@
     $('sessions').textContent = fmtNumber(stats.joins);
     $('connectedServers').textContent = fmtNumber(stats.servers ?? (accountData?.links || []).length);
     renderIdentity();
-    window.PlayerAchievements.renderPreview($('achievementPreview'), $('achievementCount'), stats, stats.servers ?? (accountData?.links || []).length, 3);
+    populatePlayerAchievementServers();
+    loadPlayerAchievements();
     renderActivity();
+  }
+
+  function populatePlayerAchievementServers() {
+    const select = $('playerAchievementServer');
+    const previous = select.value;
+    select.replaceChildren();
+    servers.forEach(server => {
+      const option = document.createElement('option');
+      option.value = String(server.id);
+      option.textContent = String(server.name || 'Minecraft server');
+      select.appendChild(option);
+    });
+    if (!servers.length) {
+      const option = document.createElement('option');
+      option.value = '';
+      option.textContent = 'Link a Minecraft server first';
+      select.appendChild(option);
+    }
+    if (servers.some(server => String(server.id) === previous)) select.value = previous;
+    else if (servers.length) select.value = String(servers[0].id);
+    $('achievementCount').textContent = '0 earned';
+    if (!servers.length) $('achievementPreview').innerHTML = '<div class="player-empty">Link a Minecraft server to see its achievement badges.</div>';
+  }
+
+  async function loadPlayerAchievements() {
+    const requestId = ++achievementRequestId;
+    const serverId = $('playerAchievementServer').value;
+    const viewAll = document.querySelector('#playerAchievements .achievement-view-all');
+    if (viewAll) viewAll.href = serverId ? `/player/achievements?serverId=${encodeURIComponent(serverId)}` : '/player/achievements';
+    if (!serverId) return;
+    try {
+      const result = await api(`/api/player/achievements?serverId=${encodeURIComponent(serverId)}`);
+      if (requestId !== achievementRequestId) return;
+      const achievements = result.achievements || [];
+      $('achievementCount').textContent = `${achievements.length} earned`;
+      $('achievementPreview').innerHTML = achievements.length
+        ? achievements.slice(0, 5).map(item => {
+          const date = new Date(item.awardedAt);
+          const label = Number.isNaN(date.getTime()) ? 'Date unavailable' : date.toLocaleDateString();
+          return `<article class="server-achievement-badge" aria-label="${escapeHtml(item.title)}, earned ${escapeHtml(label)}"><span class="achievement-icon"><i class="bx ${escapeHtml(item.icon)}" aria-hidden="true"></i></span><strong>${escapeHtml(item.title)}</strong><small>${escapeHtml(label)}</small></article>`;
+        }).join('')
+        : '<div class="player-empty">No badges earned on this server yet.</div>';
+    } catch (error) {
+      if (requestId !== achievementRequestId) return;
+      $('achievementPreview').innerHTML = `<div class="player-empty danger">${escapeHtml(error.message || 'Achievement badges are unavailable.')}</div>`;
+    }
   }
 
   function renderActivity() {
@@ -153,6 +205,8 @@
   }
 
   async function chooseServer(id) {
+    stopClaimPolling();
+    activeClaimId = null;
     selectedServerId = String(id || '');
     const server = [...servers, ...availableServers].find(item => String(item.id) === selectedServerId);
     if (!server) return;
@@ -164,13 +218,51 @@
     $('claimArea').innerHTML = '';
     $('unlinkServer').hidden = !link;
 
-    if (link) {
+    if (link || server.linked) {
       $('claimArea').innerHTML = '<div class="claim-message"><strong>Account connected.</strong> Server-reported progress for this world contributes to your player profile.</div>';
+      if (!link && server.username) $('playerName').textContent = `Linked Minecraft account: ${server.username}`;
     } else if (server.canClaim) {
-      $('claimArea').innerHTML = '<div class="claim-message">Create a one-time code, then run it in Minecraft using the ProMcBot command shown below.</div><button class="player-button primary" id="createClaim" type="button"><i class="bx bx-link-alt" aria-hidden="true"></i> Create link code</button>';
-      $('createClaim').addEventListener('click', createClaim);
+      restoreClaimState(selectedServerId);
     } else {
       $('claimArea').innerHTML = '<div class="claim-message">The ProMcBot plugin must be registered on this server before player linking is available.</div>';
+    }
+  }
+
+  function showClaimPrompt(message) {
+    $('claimArea').innerHTML = `<div class="claim-message">${escapeHtml(message)}</div><button class="player-button primary" id="createClaim" type="button"><i class="bx bx-link-alt" aria-hidden="true"></i> Create link code</button>`;
+    $('createClaim').addEventListener('click', createClaim);
+  }
+
+  async function restoreClaimState(serverId) {
+    $('claimArea').innerHTML = '<div class="claim-message">Checking for a recent link request…</div>';
+    try {
+      const result = await api(`/api/player/links/claim?serverId=${encodeURIComponent(serverId)}`);
+      if (selectedServerId !== serverId) return;
+      if (result.status === 'processing') {
+        activeClaimId = result.claimId;
+        $('claimArea').innerHTML = `<div class="claim-message">The server has received the earlier code. Waiting for the link to finish…<div id="claimStatus" role="status" style="margin-top:8px">${escapeHtml(claimMessage(result.status))}</div></div>`;
+        stopClaimPolling();
+        claimPoll = window.setInterval(() => checkClaim(result.claimId), 2200);
+      } else if (result.status === 'pending') {
+        showClaimPrompt('A previous code cannot be recovered after leaving this page. Create a fresh code; it will replace the pending one.');
+      } else if (result.status === 'consumed') {
+        await loadData();
+        const updatedServer = servers.find(server => String(server.id) === serverId);
+        if (updatedServer?.linked) chooseServer(serverId);
+        else showClaimPrompt('The claim was confirmed. Refresh your server data, then retry only if this server still shows as unlinked.');
+      } else if (result.status === 'rejected' && result.rejectionReason === 'identity_conflict') {
+        $('claimArea').innerHTML = `<div class="claim-message" role="alert">${escapeHtml(claimMessage(result.status, result.rejectionReason))}</div>`;
+      } else {
+        showClaimPrompt(`${claimMessage(result.status, result.rejectionReason)} Create a fresh code to try again.`);
+      }
+    } catch (error) {
+      if (selectedServerId !== serverId) return;
+      if (error.code === 'player_claim_not_found') {
+        showClaimPrompt('Create a one-time code, then run it in Minecraft using the ProMcBot command shown below.');
+      } else {
+        $('claimArea').innerHTML = `<div class="claim-message" role="alert">${escapeHtml(error.message || 'Could not check the previous link request.')}</div><button class="player-button primary" id="createClaim" type="button">Create link code</button>`;
+        $('createClaim').addEventListener('click', createClaim);
+      }
     }
   }
 
@@ -201,6 +293,10 @@
         if (result.status === 'consumed') {
           await loadData();
           if (selectedServerId) chooseServer(selectedServerId);
+        } else if (result.status === 'expired' || (result.status === 'rejected' && result.rejectionReason !== 'identity_conflict')) {
+          showClaimPrompt(`${claimMessage(result.status, result.rejectionReason)} You can create a fresh code and try again.`);
+        } else if (result.status === 'rejected') {
+          $('claimArea').innerHTML = `<div class="claim-message" role="alert">${escapeHtml(claimMessage(result.status, result.rejectionReason))}</div>`;
         }
       }
     } catch (_) { /* transient poll errors should not interrupt the user's linking flow */ }
@@ -297,6 +393,7 @@
   }
 
   function setupControls() {
+    $('playerAchievementServer').addEventListener('change', loadPlayerAchievements);
     $('addServerToggle').addEventListener('click', () => {
       addingServer = !addingServer;
       availableServers = [];
@@ -304,6 +401,7 @@
       renderServers();
       if (addingServer) $('serverSearch').focus();
     });
+    $('refreshPlayerData').addEventListener('click', loadData);
     $('serverSearch').addEventListener('input', () => {
       if (!addingServer) return;
       renderServers();

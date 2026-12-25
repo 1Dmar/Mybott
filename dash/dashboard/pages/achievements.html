@@ -50,9 +50,9 @@
   <main class="main-content player-main achievements-main">
     <section class="achievement-hero" aria-labelledby="achievementsPageTitle">
       <div class="achievement-hero-copy">
-        <span class="achievement-hero-kicker"><i class="bx bx-cube-alt" aria-hidden="true"></i> YOUR MINECRAFT JOURNEY</span>
+        <span class="achievement-hero-kicker"><i class="bx bx-cube-alt" aria-hidden="true"></i> SERVER BADGES</span>
         <h1 id="achievementsPageTitle">Achievements</h1>
-        <p>Every milestone tells a story. Keep exploring, playing, and building your legacy.</p>
+        <p>View the custom badges you earned on each Minecraft server.</p>
         <a class="achievement-back-link" href="/player"><i class="bx bx-arrow-back" aria-hidden="true"></i> Player Center</a>
       </div>
       <div class="achievement-hero-art" aria-hidden="true">
@@ -62,46 +62,28 @@
         <span class="achievement-pixel achievement-pixel-two"></span>
         <span class="achievement-pixel achievement-pixel-three"></span>
       </div>
-      <article class="achievement-total-card" aria-label="Total achievements completion">
-        <div class="achievement-total-heading"><span class="achievement-total-icon"><i class="bx bx-medal" aria-hidden="true"></i></span><span>Total Achievements</span></div>
-        <strong class="achievement-percent" id="achievementPercent">—%</strong>
-        <div class="achievement-total-track" role="progressbar" aria-label="Achievement completion" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="achievementTotalProgress"></i></div>
-        <p><b id="achievementUnlocked">—</b> unlocked <span>of</span> <b id="achievementTotal">—</b></p>
-      </article>
     </section>
 
-    <section class="achievement-context-row" aria-label="Achievement server and play time">
+    <section class="achievement-context-row" aria-label="Choose a Minecraft server">
       <label class="achievement-server-control" for="achievementServerSelect">
         <span class="achievement-server-icon"><i class="bx bx-server" aria-hidden="true"></i></span>
-        <span class="achievement-server-copy"><small>SERVER</small><select id="achievementServerSelect" aria-label="Select a server"><option value="all">All linked servers</option></select></span>
+        <span class="achievement-server-copy"><small>SERVER</small><select id="achievementServerSelect" aria-label="Select a server"><option value="">Loading servers…</option></select></span>
         <i class="bx bx-chevron-down achievement-select-chevron" aria-hidden="true"></i>
       </label>
-      <div class="achievement-scope-note" aria-live="polite"><span class="achievement-live-dot"></span><span id="achievementDataNote">Loading your recorded progress…</span></div>
-      <div class="achievement-playtime-card"><span class="achievement-playtime-icon"><i class="bx bx-time-five" aria-hidden="true"></i></span><span><small>MEASURED PLAY TIME</small><strong id="achievementPlayTime">—</strong></span></div>
+      <div class="achievement-scope-note" aria-live="polite"><span class="achievement-live-dot"></span><span id="achievementDataNote">Loading your server badges…</span></div>
     </section>
 
     <section class="player-card achievement-catalog" aria-labelledby="catalogTitle">
       <div class="player-card-heading achievement-catalog-heading">
-        <div><span class="achievement-section-kicker">MILESTONE COLLECTION</span><h2 id="catalogTitle"><i class="bx bx-layer" aria-hidden="true"></i> Your achievements</h2><p id="achievementCollectionSummary">Milestones are calculated from recorded Minecraft server activity.</p></div>
-        <span class="player-count-chip" id="achievementCollectionCount">— unlocked</span>
-      </div>
-      <div class="achievement-controls">
-        <div class="achievement-filter-list" role="group" aria-label="Filter achievements">
-          <button class="achievement-filter is-active" type="button" data-achievement-filter="all" aria-pressed="true">All</button>
-          <button class="achievement-filter" type="button" data-achievement-filter="unlocked" aria-pressed="false">Unlocked</button>
-          <button class="achievement-filter" type="button" data-achievement-filter="progress" aria-pressed="false">In progress</button>
-          <button class="achievement-filter" type="button" data-achievement-filter="locked" aria-pressed="false">Locked</button>
-        </div>
-        <label class="achievement-search"><i class="bx bx-search" aria-hidden="true"></i><span class="sr-only">Search achievements</span><input id="achievementSearch" type="search" placeholder="Search achievements…" autocomplete="off"></label>
+        <div><span class="achievement-section-kicker">BADGE COLLECTION</span><h2 id="catalogTitle"><i class="bx bx-layer" aria-hidden="true"></i> Earned badges</h2><p id="achievementCollectionSummary">Select a linked server to see its earned badges.</p></div>
+        <span class="player-count-chip" id="achievementCollectionCount">0 earned</span>
       </div>
       <div id="achievementNotice" class="achievement-notice" role="status" hidden></div>
-      <div class="achievement-grid achievement-grid-full" id="achievementPageGrid" aria-live="polite"><div class="player-empty">Loading achievements…</div></div>
-      <div class="player-note"><i class="bx bx-info-circle" aria-hidden="true"></i><span>Progress is based on confirmed sessions, measured play time, and server telemetry. Server-specific milestones exclude account-wide achievements.</span></div>
+      <div id="achievementPageGrid" class="server-achievement-grid" aria-live="polite"><div class="player-empty">Loading earned badges…</div></div>
     </section>
   </main>
 
   <script src="/dashboard/shared.js"></script>
-  <script src="/dashboard/pages/player-achievements.js"></script>
   <script src="/dashboard/pages/achievements.js"></script>
 </body>
 </html>
