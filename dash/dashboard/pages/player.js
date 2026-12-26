@@ -118,7 +118,11 @@
         ? achievements.slice(0, 5).map(item => {
           const date = new Date(item.awardedAt);
           const label = Number.isNaN(date.getTime()) ? 'Date unavailable' : date.toLocaleDateString();
-          return `<article class="server-achievement-badge" aria-label="${escapeHtml(item.title)}, earned ${escapeHtml(label)}"><span class="achievement-icon"><i class="bx ${escapeHtml(item.icon)}" aria-hidden="true"></i></span><strong>${escapeHtml(item.title)}</strong><small>${escapeHtml(label)}</small></article>`;
+          const icon = String(item.icon || '');
+          const iconMarkup = icon.startsWith('data:image/png;base64,')
+            ? `<img src="${escapeHtml(icon)}" alt="">`
+            : `<i class="bx ${escapeHtml(icon)}" aria-hidden="true"></i>`;
+          return `<article class="server-achievement-badge" aria-label="${escapeHtml(item.title)}, earned ${escapeHtml(label)}"><span class="achievement-icon">${iconMarkup}</span><strong>${escapeHtml(item.title)}</strong><small>${escapeHtml(label)}</small></article>`;
         }).join('')
         : '<div class="player-empty">No badges earned on this server yet.</div>';
     } catch (error) {
@@ -290,6 +294,7 @@
       if (status) status.textContent = claimMessage(result.status, result.rejectionReason);
       if (result.status === 'consumed' || result.status === 'cancelled' || result.status === 'expired' || result.status === 'rejected') {
         stopClaimPolling();
+        activeClaimId = null;
         if (result.status === 'consumed') {
           await loadData();
           if (selectedServerId) chooseServer(selectedServerId);
@@ -298,8 +303,21 @@
         } else if (result.status === 'rejected') {
           $('claimArea').innerHTML = `<div class="claim-message" role="alert">${escapeHtml(claimMessage(result.status, result.rejectionReason))}</div>`;
         }
+      } else if (result.status === 'pending') {
+        stopClaimPolling();
+        activeClaimId = null;
+        showClaimPrompt('The server did not finish verifying that code. Create a fresh code and try again.');
       }
-    } catch (_) { /* transient poll errors should not interrupt the user's linking flow */ }
+    } catch (error) {
+      if (selectedServerId && error.code === 'player_claim_not_found') {
+        stopClaimPolling();
+        activeClaimId = null;
+        showClaimPrompt('That link request is no longer available. Create a fresh code and try again.');
+      } else if (selectedServerId) {
+        const status = $('claimStatus');
+        if (status) status.textContent = 'Could not check the link request just now. Retrying automatically…';
+      }
+    }
   }
 
   async function cancelClaim() {

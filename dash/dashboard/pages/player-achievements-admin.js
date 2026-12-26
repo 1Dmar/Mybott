@@ -43,17 +43,19 @@
     list.innerHTML = achievements.map((achievement, index) => {
       const trigger = triggers.find(item => item.id === achievement.trigger) || triggers[0];
       const triggerOptions = triggers.map(item => `<option value="${item.id}"${item.id === trigger.id ? ' selected' : ''}>${item.label}</option>`).join('');
-      const iconOptions = icons.map(icon => `<option value="${icon}"${icon === achievement.icon ? ' selected' : ''}>${icon.replace('bx-', '').replace(/-/g, ' ')}</option>`).join('');
+      const customIcon = achievement.icon.startsWith('data:image/png;base64,');
+      const iconOptions = `${customIcon ? '<option value="__custom__" selected>Uploaded image</option>' : ''}${icons.map(icon => `<option value="${icon}"${icon === achievement.icon ? ' selected' : ''}>${icon.replace('bx-', '').replace(/-/g, ' ')}</option>`).join('')}`;
       const goal = trigger.id === 'first_join' ? 1 : Math.max(trigger.min, Number(achievement.goal) || trigger.min);
       return `<article class="achievement-admin-card" data-index="${index}">
         <div class="achievement-admin-fields">
           <label>Badge name<input data-field="title" maxlength="40" value="${escapeHtml(achievement.title)}" placeholder="First steps"></label>
           <label>Icon<select data-field="icon">${iconOptions}</select></label>
+          <label class="wide">Upload your icon<input data-upload-icon type="file" accept="image/png,image/jpeg,image/webp"><small class="achievement-admin-note">Square image, exactly 128 × 128 px. PNG, JPG, or WebP; max 1 MB.</small><small class="achievement-icon-upload-status" data-icon-status role="status"></small></label>
           <label class="wide">Description<textarea data-field="description" maxlength="140" rows="2" placeholder="Describe how players earn this badge">${escapeHtml(achievement.description)}</textarea></label>
           <label class="wide">How players earn it<select data-field="trigger">${triggerOptions}</select></label>
           <label>Target (${escapeHtml(trigger.unit)})<input data-field="goal" type="number" min="${trigger.min}" max="${trigger.max}" value="${goal}"${trigger.id === 'first_join' ? ' disabled' : ''}></label>
         </div>
-        <span class="achievement-admin-icon" aria-hidden="true"><i class="bx ${escapeHtml(achievement.icon)}"></i></span>
+        <span class="achievement-admin-icon" aria-hidden="true">${customIcon ? `<img src="${escapeHtml(achievement.icon)}" alt="">` : `<i class="bx ${escapeHtml(achievement.icon)}"></i>`}</span>
         <button class="achievement-admin-remove" data-remove="${index}" type="button" aria-label="Remove achievement">Remove</button>
       </article>`;
     }).join('');
@@ -61,14 +63,48 @@
       const card = input.closest('[data-index]');
       const index = Number(card.dataset.index);
       const key = input.dataset.field;
+      if (key === 'icon' && input.value === '__custom__') return;
       achievements[index][key] = key === 'goal' ? Number(input.value) : input.value;
       if (key === 'trigger') {
         const selected = triggers.find(item => item.id === input.value);
         achievements[index].goal = selected.id === 'first_join' ? 1 : selected.min;
         render();
       }
-      const icon = card.querySelector('.achievement-admin-icon i');
-      if (key === 'icon') icon.className = `bx ${escapeHtml(input.value)}`;
+      if (key === 'icon') {
+        card.querySelector('.achievement-admin-icon').innerHTML = `<i class="bx ${escapeHtml(input.value)}"></i>`;
+      }
+    }));
+    list.querySelectorAll('[data-upload-icon]').forEach(input => input.addEventListener('change', async () => {
+      const file = input.files?.[0];
+      if (!file) return;
+      const card = input.closest('[data-index]');
+      const status = card.querySelector('[data-icon-status]');
+      if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type) || file.size > 1024 * 1024) {
+        status.textContent = 'Choose a PNG, JPG, or WebP image no larger than 1 MB.';
+        return;
+      }
+      try {
+        const dataUrl = await new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(String(reader.result || ''));
+          reader.onerror = () => reject(new Error('Could not read that image.'));
+          reader.readAsDataURL(file);
+        });
+        const image = await new Promise((resolve, reject) => {
+          const preview = new Image();
+          preview.onload = () => resolve(preview);
+          preview.onerror = () => reject(new Error('That image could not be opened.'));
+          preview.src = dataUrl;
+        });
+        if (image.naturalWidth !== 128 || image.naturalHeight !== 128) {
+          status.textContent = 'The icon must be exactly 128 × 128 pixels.';
+          return;
+        }
+        achievements[Number(card.dataset.index)].icon = dataUrl;
+        render();
+      } catch (error) {
+        status.textContent = error.message;
+      }
     }));
     list.querySelectorAll('[data-remove]').forEach(button => button.addEventListener('click', () => {
       achievements.splice(Number(button.dataset.remove), 1);

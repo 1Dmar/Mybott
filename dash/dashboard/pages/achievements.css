@@ -105,6 +105,7 @@
 .achievements-page .server-achievement-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(145px,1fr)); gap:12px; }
 .achievements-page .server-achievement-badge { display:grid; min-height:128px; justify-items:center; align-content:center; gap:9px; padding:16px 10px; border:1px solid color-mix(in srgb,#e8b64e 42%,var(--border)); border-radius:15px; background:linear-gradient(145deg,var(--surface),var(--surface-2)); box-shadow:var(--shadow-sm); text-align:center; }
 .achievements-page .server-achievement-badge .achievement-icon { display:grid; place-items:center; width:48px; height:48px; margin:0; border:1px solid rgba(226,175,66,.2); border-radius:15px; background:rgba(226,175,66,.13); color:#d9a936; font-size:24px; }
+.achievements-page .server-achievement-badge .achievement-icon img { width:100%; height:100%; border-radius:inherit; object-fit:contain; }
 .achievements-page .server-achievement-badge strong { max-width:100%; overflow:hidden; color:var(--text); font-size:12px; text-overflow:ellipsis; white-space:nowrap; }
 .achievements-page .server-achievement-badge time { color:var(--text-muted); font-size:10px; }
 

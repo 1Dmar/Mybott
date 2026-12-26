@@ -7,7 +7,8 @@ const schema = new Schema({
   codeHash: { type: String, required: true, index: true },
   status: { type: String, enum: ['pending', 'processing', 'consumed', 'expired', 'rejected', 'cancelled'], default: 'pending', index: true },
   rejectionReason: { type: String, enum: ['wrong_server', 'username_mismatch', 'identity_conflict', null], default: null },
-  expiresAt: { type: Date, required: true, index: true },
+  codeExpiresAt: { type: Date, default: null, index: true },
+  expiresAt: { type: Date, required: true },
   consumedAt: { type: Date, default: null },
 }, { timestamps: true, versionKey: false });
 

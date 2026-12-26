@@ -37,7 +37,11 @@
         const validDate = !Number.isNaN(date.getTime());
         const dateLabel = validDate ? date.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' }) : 'Date unavailable';
         const isoDate = validDate ? date.toISOString() : '';
-        return `<article class="server-achievement-badge" aria-label="${escapeHtml(item.title)}, earned ${escapeHtml(dateLabel)}"><span class="achievement-icon"><i class="bx ${escapeHtml(item.icon)}" aria-hidden="true"></i></span><strong>${escapeHtml(item.title)}</strong><time datetime="${escapeHtml(isoDate)}">${escapeHtml(dateLabel)}</time></article>`;
+        const icon = String(item.icon || '');
+        const iconMarkup = icon.startsWith('data:image/png;base64,')
+          ? `<img src="${escapeHtml(icon)}" alt="">`
+          : `<i class="bx ${escapeHtml(icon)}" aria-hidden="true"></i>`;
+        return `<article class="server-achievement-badge" aria-label="${escapeHtml(item.title)}, earned ${escapeHtml(dateLabel)}"><span class="achievement-icon">${iconMarkup}</span><strong>${escapeHtml(item.title)}</strong><time datetime="${escapeHtml(isoDate)}">${escapeHtml(dateLabel)}</time></article>`;
       }).join('');
     } catch (error) {
       $('achievementPageGrid').innerHTML = `<div class="player-empty danger achievement-page-empty">${escapeHtml(error.message || 'Achievement badges are unavailable.')}</div>`;

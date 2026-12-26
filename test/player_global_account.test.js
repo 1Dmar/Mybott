@@ -77,8 +77,11 @@ test('player achievement pages show server-owned earned badges only', () => {
   assert.match(achievementScript, /item\.awardedAt/);
   assert.doesNotMatch(achievementScript, /PlayerAchievements\.calculate/);
   assert.match(achievementAdminPage, /up to five custom Minecraft badges/);
+  assert.match(achievementAdminPage, /128 × 128 pixels/);
+  assert.match(achievementAdminScript, /data-upload-icon/);
   assert.match(achievementAdminScript, /achievements\.length >= 5/);
   assert.match(achievementAdminScript, /player-achievements`/);
+  assert.match(shared, /tr\('Player Achievements'\)[\s\S]*navTag\('NEW'\)/);
   assert.match(source, /app\.put\('\/api\/guilds\/:guildId\/player-achievements', isAuthenticated, requireGuildManager/);
   assert.match(shared, /serverPath\(gId, 'player-achievements'\)/);
   assert.match(achievementPage, /\/dashboard\/pages\/achievements\.js/);

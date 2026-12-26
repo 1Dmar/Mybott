@@ -24,6 +24,8 @@
     .achievement-admin-fields label.wide { grid-column:1/-1; }
     .achievement-admin-fields input,.achievement-admin-fields select,.achievement-admin-fields textarea { width:100%; min-height:39px; padding:8px 10px; }
     .achievement-admin-icon { display:flex; align-items:center; justify-content:center; width:43px; height:43px; margin-top:22px; border-radius:12px; background:var(--surface-2); color:var(--primary); font-size:22px; }
+    .achievement-admin-icon img { width:100%; height:100%; border-radius:inherit; object-fit:contain; }
+    .achievement-icon-upload-status { min-height:14px; color:var(--danger); font-size:10px; }
     .achievement-admin-remove { align-self:start; min-height:36px; padding:7px 10px; border:1px solid var(--border); border-radius:9px; background:var(--surface-2); color:var(--danger); font:inherit; font-size:11px; font-weight:800; cursor:pointer; }
     .achievement-admin-actions { display:flex; flex-wrap:wrap; justify-content:space-between; gap:9px; margin-top:14px; }
     .achievement-admin-actions button { min-height:39px; padding:9px 13px; border:1px solid var(--border); border-radius:10px; background:var(--surface-2); color:var(--text); font:inherit; font-size:11px; font-weight:850; cursor:pointer; }
@@ -43,7 +45,7 @@
   <main class="main-content achievement-admin">
     <header class="achievement-admin-header">
       <h1>Server player achievements</h1>
-      <p>Create up to five custom Minecraft badges for this server. Players earn them automatically from join and session telemetry sent by the ProMcBot plugin. Existing awards remain when you edit a badge.</p>
+      <p>Create up to five custom Minecraft badges for this server. Players earn them automatically from join and session telemetry sent by the ProMcBot plugin. Existing awards remain when you edit a badge. Custom icons must be square, exactly 128 × 128 pixels (PNG, JPG, or WebP; max 1 MB).</p>
       <div class="achievement-admin-meta"><span class="achievement-admin-count" id="achievementAdminCount">Loading…</span><a href="/player/achievements">View player badges</a></div>
     </header>
     <section class="achievement-admin-panel">

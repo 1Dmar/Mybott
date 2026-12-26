@@ -56,7 +56,7 @@ const PlayerServerLink = require('../bot/Models/PlayerServerLink');
 const PlayerCardSettings = require('../bot/Models/PlayerCardSettings');
 const ServerAchievementConfig = require('../bot/Models/ServerAchievementConfig');
 const ServerAchievementAward = require('../bot/Models/ServerAchievementAward');
-const { normalizeServerAchievementDefinitions, getServerAchievementProgress, SERVER_ACHIEVEMENT_LIMIT, SERVER_ACHIEVEMENT_TRIGGERS, SERVER_ACHIEVEMENT_ICONS } = require('../bot/utils/serverAchievements');
+const { normalizeServerAchievementDefinitions, normalizeServerAchievementIcon, getServerAchievementProgress, SERVER_ACHIEVEMENT_LIMIT, SERVER_ACHIEVEMENT_ICON_SIZE, SERVER_ACHIEVEMENT_TRIGGERS, SERVER_ACHIEVEMENT_ICONS } = require('../bot/utils/serverAchievements');
 const { getForGuild, ensureFreeSubscription, consumeUsage, releaseUsage } = require('../bot/utils/entitlementService');
 const { verifyPayPalWebhook, providerConfigured, processVerifiedEvent, getPaymentCatalog, getPublicPlans, inspectPayPalConfiguration, createCheckout, cancelSubscription, formatPayPalError, getPayPalErrorDetails } = require('../bot/utils/billingService');
 const { generateWeeklyReport } = require('../bot/utils/weeklyReportEngine');
@@ -332,14 +332,15 @@ async function processPlayerLinkEvents(documents) {
     const code = String(document.data?.linkCode || '').trim().toUpperCase();
     if (!uuid || !username || !/^[A-Z0-9]{6,12}$/.test(code)) continue;
     const codeHash = hashToken(code);
-    const processingExpiresAt = new Date(Date.now() + 2 * 60 * 1000);
+    const now = new Date();
+    const codeExpiresAt = new Date(now.getTime() + 2 * 60 * 1000);
     const claim = await PlayerLinkClaim.findOneAndUpdate(
-      { serverId: document.serverId, codeHash, status: 'pending', expiresAt: { $gt: new Date() } },
-      { $set: { status: 'processing', expiresAt: processingExpiresAt } },
+      { serverId: document.serverId, codeHash, status: 'pending', $or: [{ codeExpiresAt: { $gt: now } }, { codeExpiresAt: null, expiresAt: { $gt: now } }] },
+      { $set: { status: 'processing', codeExpiresAt } },
       { new: true },
     );
     if (!claim) {
-      const otherServerClaim = await PlayerLinkClaim.findOne({ codeHash, status: 'pending', expiresAt: { $gt: new Date() } }).select('_id serverId').lean();
+      const otherServerClaim = await PlayerLinkClaim.findOne({ codeHash, status: 'pending', $or: [{ codeExpiresAt: { $gt: now } }, { codeExpiresAt: null, expiresAt: { $gt: now } }] }).select('_id serverId').lean();
       if (otherServerClaim && String(otherServerClaim.serverId) !== String(document.serverId)) {
         await PlayerLinkClaim.updateOne({ _id: otherServerClaim._id, status: 'pending' }, { $set: { status: 'rejected', rejectionReason: 'wrong_server' } });
       }
@@ -2182,6 +2183,7 @@ app.get('/api/guilds/:guildId/player-achievements', isAuthenticated, requireGuil
     serverName: req.managedGuild?.name || plugin?.serverName || req.params.guildId,
     achievements: config?.achievements || [],
     limit: SERVER_ACHIEVEMENT_LIMIT,
+    iconSize: SERVER_ACHIEVEMENT_ICON_SIZE,
     triggers: Object.entries(SERVER_ACHIEVEMENT_TRIGGERS).map(([id, trigger]) => ({ id, label: trigger.label, min: trigger.min, max: trigger.max, unit: trigger.unit })),
     icons: SERVER_ACHIEVEMENT_ICONS,
     pluginRegistered: Boolean(plugin),
@@ -2194,7 +2196,12 @@ app.put('/api/guilds/:guildId/player-achievements', isAuthenticated, requireGuil
   const existing = await ServerAchievementConfig.findOne({ serverId }).lean();
   let achievements;
   try {
-    achievements = normalizeServerAchievementDefinitions(req.body?.achievements, existing?.achievements || []);
+    const submittedAchievements = Array.isArray(req.body?.achievements)
+      ? await Promise.all(req.body.achievements.map(async item => item && typeof item === 'object' && !Array.isArray(item)
+        ? { ...item, icon: await normalizeServerAchievementIcon(item.icon) }
+        : item))
+      : req.body?.achievements;
+    achievements = normalizeServerAchievementDefinitions(submittedAchievements, existing?.achievements || []);
   } catch (error) {
     const messages = {
       achievements_must_be_array: 'Achievements must be provided as a list.',
@@ -2202,7 +2209,9 @@ app.put('/api/guilds/:guildId/player-achievements', isAuthenticated, requireGuil
       invalid_achievement: 'One of the achievements is invalid.',
       invalid_achievement_trigger: 'Choose a supported achievement trigger.',
       achievement_text_required: 'Each achievement needs a title and description.',
-      invalid_achievement_icon: 'Choose an icon from the available list.',
+      invalid_achievement_icon: 'Choose a built-in icon or upload a valid PNG, JPG, or WebP image.',
+      achievement_icon_dimensions: `Custom icons must be exactly ${SERVER_ACHIEVEMENT_ICON_SIZE} × ${SERVER_ACHIEVEMENT_ICON_SIZE} pixels.`,
+      achievement_icon_too_large: 'The custom icon must be 1 MB or smaller.',
       invalid_achievement_goal: 'The target is outside the supported range for this trigger.',
       duplicate_achievement_id: 'Achievement identifiers must be unique.',
     };
@@ -2287,9 +2296,15 @@ app.post('/api/player/links/claim', isAuthenticated, requireDatabaseReady, rateL
   const code = crypto.randomBytes(6).toString('hex').toUpperCase();
   const now = new Date();
   await PlayerLinkClaim.updateMany({ discordUserId: String(req.user.id), serverId, status: 'pending' }, { $set: { status: 'expired' } });
-  const claim = await PlayerLinkClaim.create({ discordUserId: String(req.user.id), serverId, codeHash: hashToken(code), expiresAt: new Date(now.getTime() + 10 * 60 * 1000) });
+  const claim = await PlayerLinkClaim.create({
+    discordUserId: String(req.user.id),
+    serverId,
+    codeHash: hashToken(code),
+    codeExpiresAt: new Date(now.getTime() + 10 * 60 * 1000),
+    expiresAt: new Date(now.getTime() + 24 * 60 * 60 * 1000),
+  });
   res.set('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
-  res.status(201).json({ success: true, claimId: String(claim._id), status: claim.status, serverId, serverName: selectedServer.name, code, expiresAt: claim.expiresAt.toISOString(), command: `/promcbot link ${code}` });
+  res.status(201).json({ success: true, claimId: String(claim._id), status: claim.status, serverId, serverName: selectedServer.name, code, expiresAt: claim.codeExpiresAt.toISOString(), command: `/promcbot link ${code}` });
 });
 
 const PLAYER_CLAIM_PROCESSING_RECOVERY_MS = 90 * 1000;
@@ -2305,7 +2320,7 @@ async function reconcilePlayerClaim(claim) {
     }
     const lastUpdate = new Date(claim.updatedAt || claim.createdAt || 0).getTime();
     if (Date.now() - lastUpdate >= PLAYER_CLAIM_PROCESSING_RECOVERY_MS) {
-      const nextStatus = new Date(claim.expiresAt).getTime() <= Date.now() ? 'expired' : 'pending';
+      const nextStatus = new Date(claim.codeExpiresAt || claim.expiresAt).getTime() <= Date.now() ? 'expired' : 'pending';
       const filter = { _id: claim._id, status: 'processing' };
       if (claim.updatedAt) filter.updatedAt = claim.updatedAt;
       const updated = await PlayerLinkClaim.findOneAndUpdate(filter, { $set: { status: nextStatus } }, { new: true }).lean();
@@ -2313,7 +2328,7 @@ async function reconcilePlayerClaim(claim) {
       return (await PlayerLinkClaim.findById(claim._id).lean()) || claim;
     }
   }
-  if (claim.status === 'pending' && new Date(claim.expiresAt).getTime() <= Date.now()) {
+  if (claim.status === 'pending' && new Date(claim.codeExpiresAt || claim.expiresAt).getTime() <= Date.now()) {
     const updated = await PlayerLinkClaim.findOneAndUpdate({ _id: claim._id, status: 'pending' }, { $set: { status: 'expired' } }, { new: true }).lean();
     return updated || { ...claim, status: 'expired' };
   }
@@ -2328,7 +2343,7 @@ app.get('/api/player/links/claim', isAuthenticated, requireDatabaseReady, async 
   let claim = await PlayerLinkClaim.findOne({ discordUserId: String(req.user.id), serverId, createdAt: { $gte: recentSince } }).sort({ createdAt: -1 }).lean();
   if (!claim) return res.status(404).json({ success: false, error: 'player_claim_not_found' });
   claim = await reconcilePlayerClaim(claim);
-  res.json({ success: true, claimId: String(claim._id), status: claim.status, rejectionReason: claim.rejectionReason || null, serverId: claim.serverId, expiresAt: claim.expiresAt, consumedAt: claim.consumedAt || null });
+  res.json({ success: true, claimId: String(claim._id), status: claim.status, rejectionReason: claim.rejectionReason || null, serverId: claim.serverId, expiresAt: claim.codeExpiresAt || claim.expiresAt, consumedAt: claim.consumedAt || null });
 });
 
 app.get('/api/player/links/claim/:id', isAuthenticated, requireDatabaseReady, async (req, res) => {
@@ -2337,7 +2352,7 @@ app.get('/api/player/links/claim/:id', isAuthenticated, requireDatabaseReady, as
   let claim = await PlayerLinkClaim.findOne({ _id: req.params.id, discordUserId: String(req.user.id) }).lean();
   if (!claim) return res.status(404).json({ success: false, error: 'player_claim_not_found' });
   claim = await reconcilePlayerClaim(claim);
-  res.json({ success: true, claimId: String(claim._id), status: claim.status, rejectionReason: claim.rejectionReason || null, serverId: claim.serverId, expiresAt: claim.expiresAt, consumedAt: claim.consumedAt || null });
+  res.json({ success: true, claimId: String(claim._id), status: claim.status, rejectionReason: claim.rejectionReason || null, serverId: claim.serverId, expiresAt: claim.codeExpiresAt || claim.expiresAt, consumedAt: claim.consumedAt || null });
 });
 
 app.delete('/api/player/links/claim/:id', isAuthenticated, requireDatabaseReady, async (req, res) => {
@@ -2349,12 +2364,12 @@ app.delete('/api/player/links/claim/:id', isAuthenticated, requireDatabaseReady,
   claim = await reconcilePlayerClaim(claim);
   if (claim.status === 'cancelled') return res.json({ success: true, claimId: String(claim._id), serverId: claim.serverId, status: 'cancelled' });
   if (claim.status !== 'pending') return res.status(409).json({ success: false, error: 'player_claim_not_pending', status: claim.status });
-  if (new Date(claim.expiresAt).getTime() <= Date.now()) {
+  if (new Date(claim.codeExpiresAt || claim.expiresAt).getTime() <= Date.now()) {
     await PlayerLinkClaim.updateOne({ _id: claim._id, discordUserId: owner, status: 'pending' }, { $set: { status: 'expired' } });
     return res.status(409).json({ success: false, error: 'player_claim_not_pending', status: 'expired' });
   }
   const cancelled = await PlayerLinkClaim.findOneAndUpdate(
-    { _id: claim._id, discordUserId: owner, status: 'pending', expiresAt: { $gt: new Date() } },
+    { _id: claim._id, discordUserId: owner, status: 'pending', $or: [{ codeExpiresAt: { $gt: new Date() } }, { codeExpiresAt: null, expiresAt: { $gt: new Date() } }] },
     { $set: { status: 'cancelled' } },
     { new: true },
   ).lean();

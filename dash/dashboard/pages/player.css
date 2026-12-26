@@ -203,5 +203,6 @@
 .player-achievement-server select { min-height:36px; padding:7px 10px; }
 .server-achievement-badge { display:grid; min-width:0; justify-items:center; gap:5px; padding:11px 8px; border:1px solid color-mix(in srgb, var(--player-accent) 30%, var(--border)); border-radius:13px; background:linear-gradient(145deg,var(--surface),var(--surface-2)); text-align:center; }
 .server-achievement-badge .achievement-icon { display:grid; place-items:center; width:34px; height:34px; margin:0; border-radius:11px; background:var(--player-accent-soft); color:var(--player-accent); font-size:18px; }
+.server-achievement-badge .achievement-icon img { width:100%; height:100%; border-radius:inherit; object-fit:contain; }
 .server-achievement-badge strong { overflow:hidden; max-width:100%; color:var(--text); font-size:10px; text-overflow:ellipsis; white-space:nowrap; }
 .server-achievement-badge time,.server-achievement-badge small { color:var(--text-muted); font-size:9px; }

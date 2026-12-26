@@ -67,7 +67,7 @@ Players can link their Discord account to their Minecraft identity without shari
 
 ### Server achievements
 
-Guild managers can configure up to five server-specific badges in **My Servers → Player Achievements**. Supported triggers use the plugin's signed join/leave telemetry: first join, join count, total measured play time, active days, longest session, weekend joins, and consecutive active days. Calendar-day and weekend triggers use UTC. Earned badges are stored once per player and server and are shown in Player Center with the award date. These criteria use telemetry retained by the backend, currently 90 days; badges already awarded remain available after the source events expire.
+Guild managers can configure up to five server-specific badges in **My Servers → Player Achievements**. Each badge may use a built-in icon or a custom square PNG, JPG, or WebP image exactly **128 × 128 pixels** (maximum 1 MB). Supported triggers use the plugin's signed join/leave telemetry: first join, join count, total measured play time, active days, longest session, weekend joins, and consecutive active days. Calendar-day and weekend triggers use UTC. Earned badges are stored once per player and server and are shown in Player Center with the award date. These criteria use telemetry retained by the backend, currently 90 days; badges already awarded remain available after the source events expire.
 
 ## Configuration
 

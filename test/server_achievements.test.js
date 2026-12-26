@@ -1,11 +1,15 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
+const sharp = require('sharp');
 const ServerAchievementConfig = require('../bot/Models/ServerAchievementConfig');
 const ServerAchievementAward = require('../bot/Models/ServerAchievementAward');
+const PlayerLinkClaim = require('../bot/Models/PlayerLinkClaim');
 const {
   SERVER_ACHIEVEMENT_LIMIT,
+  SERVER_ACHIEVEMENT_ICON_SIZE,
   normalizeServerAchievementDefinitions,
+  normalizeServerAchievementIcon,
   getServerAchievementProgress,
 } = require('../bot/utils/serverAchievements');
 
@@ -36,6 +40,28 @@ test('achievement definitions preserve saved IDs and reject unsupported or unsaf
   assert.throws(() => normalizeServerAchievementDefinitions([{ title: 'x', description: 'y', icon: 'bx-bomb', trigger: 'first_join' }]), /invalid_achievement_icon/);
 });
 
+test('custom achievement icons require a safe, exact-size image and are stored as normalized PNG', async () => {
+  assert.equal(SERVER_ACHIEVEMENT_ICON_SIZE, 128);
+  const png = await sharp({ create: { width: 128, height: 128, channels: 4, background: '#ff00ff' } }).png().toBuffer();
+  const normalized = await normalizeServerAchievementIcon(`data:image/png;base64,${png.toString('base64')}`);
+  assert.match(normalized, /^data:image\/png;base64,/);
+  const metadata = await sharp(Buffer.from(normalized.split(',')[1], 'base64')).metadata();
+  assert.deepEqual([metadata.width, metadata.height], [128, 128]);
+  const [definition] = normalizeServerAchievementDefinitions([{
+    title: 'Custom icon',
+    description: 'Use the uploaded art.',
+    icon: normalized,
+    trigger: 'first_join',
+    goal: 1,
+  }]);
+  assert.equal(definition.icon, normalized);
+
+  const wrongSize = await sharp({ create: { width: 64, height: 64, channels: 4, background: '#ff00ff' } }).png().toBuffer();
+  await assert.rejects(normalizeServerAchievementIcon(`data:image/png;base64,${wrongSize.toString('base64')}`), /achievement_icon_dimensions/);
+  await assert.rejects(normalizeServerAchievementIcon('data:image/svg+xml;base64,PHN2Zy8+'), /invalid_achievement_icon/);
+  await assert.rejects(normalizeServerAchievementIcon(`data:image/jpeg;base64,${png.toString('base64')}`), /invalid_achievement_icon/);
+});
+
 test('supported achievement triggers are evaluated from recorded player telemetry', () => {
   const stats = { joins: 7, sessionSeconds: 3600, activeDays: 4, longestSessionSeconds: 900, weekendJoins: 2, consecutiveDays: 3 };
   assert.equal(getServerAchievementProgress('first_join', stats), 7);
@@ -49,12 +75,20 @@ test('supported achievement triggers are evaluated from recorded player telemetr
 });
 
 test('player link completion is not lost to claim expiry and verified servers do not ask for a second code', () => {
-  assert.match(dashboard, /processingExpiresAt = new Date\(Date\.now\(\) \+ 2 \* 60 \* 1000\)/);
-  assert.match(dashboard, /status: 'processing', expiresAt: processingExpiresAt/);
+  assert.ok(PlayerLinkClaim.schema.path('codeExpiresAt'));
+  const expiryIndexes = PlayerLinkClaim.schema.indexes().filter(([fields]) => fields.expiresAt === 1);
+  assert.equal(expiryIndexes.length, 1);
+  assert.equal(expiryIndexes[0][1].expireAfterSeconds, 0);
+  assert.match(dashboard, /codeExpiresAt = new Date\(now\.getTime\(\) \+ 2 \* 60 \* 1000\)/);
+  assert.match(dashboard, /status: 'processing', codeExpiresAt/);
+  assert.match(dashboard, /codeExpiresAt: new Date\(now\.getTime\(\) \+ 10 \* 60 \* 1000\)/);
+  assert.match(dashboard, /expiresAt: new Date\(now\.getTime\(\) \+ 24 \* 60 \* 60 \* 1000\)/);
   assert.match(playerScript, /if \(link \|\| server\.linked\)/);
   assert.match(playerScript, /restoreClaimState\(selectedServerId\)/);
   assert.match(dashboard, /app\.get\('\/api\/player\/links\/claim', isAuthenticated/);
   assert.match(playerScript, /showClaimPrompt\(`\$\{claimMessage\(result\.status/);
+  assert.match(playerScript, /result\.status === 'pending'/);
+  assert.match(playerScript, /error\.code === 'player_claim_not_found'/);
   assert.match(playerScript, /Create link code/);
 });
 
