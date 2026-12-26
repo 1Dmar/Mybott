@@ -1,6 +1,7 @@
 const DEFAULT_CHANGELOG_ENTRIES = [
   {
     version: 'Unreleased', date: 'December 26, 2026', title: 'Player Center, achievements, presets and more',
+    imageType: 'thumbnail', imageUrl: 'https://promcbot.dev/dashboard/assets/changelog-2026-12-26.png',
     description: 'A redesigned Player Center, server achievements, saved presets, premium feature locking, partner theme fixes, steadier live stats, and our ProMC Secure plugin on SpigotMC and Modrinth.',
     categories: ['NEW','IMPROVED','FIXED'],
     sections: [
@@ -22,6 +23,7 @@ const DEFAULT_CHANGELOG_ENTRIES = [
   },
   {
     version: 'v1.6.0', date: 'October 23, 2026', title: 'Your Minecraft identity, ready to share',
+    imageType: 'thumbnail', imageUrl: 'https://promcbot.dev/dashboard/assets/changelog-player-card.png',
     description: 'Player accounts now connect Discord and Minecraft into one privacy-first identity that is useful in the dashboard and inside Discord.',
     categories: ['NEW', 'IMPROVED', 'SECURITY'],
     sections: [

@@ -43,8 +43,24 @@ test('Changelog includes the December 26 update with its banner', () => {
   assert.match(items, /SpigotMC and Modrinth/);
   assert.match(page, /datetime="2026-12-26"/);
   assert.match(page, /Player Center, achievements, presets and more/);
-  const banner = fs.readFileSync(path.join(__dirname, '..', 'dash', 'dashboard', 'assets', 'changelog-banner.png'));
-  assert.ok(banner.length > 100000, 'changelog banner asset must be the uploaded update artwork');
+  assert.equal(latest.imageType, 'thumbnail');
+  assert.match(latest.imageUrl, /changelog-2026-12-26\.png$/);
+  assert.match(page, /src="\/dashboard\/assets\/changelog-2026-12-26\.png"/);
+  const banner = fs.readFileSync(path.join(__dirname, '..', 'dash', 'dashboard', 'assets', 'changelog-2026-12-26.png'));
+  assert.ok(banner.length > 100000, 'December 26 update thumbnail asset must exist');
+});
+
+test('Player card update carries its own thumbnail artwork', () => {
+  const { DEFAULT_CHANGELOG_ENTRIES } = require('../bot/utils/changelogData');
+  const playerCard = DEFAULT_CHANGELOG_ENTRIES.find(entry => entry.title === 'Your Minecraft identity, ready to share');
+  assert.ok(playerCard, 'player card update entry must exist');
+  assert.equal(playerCard.imageType, 'thumbnail');
+  assert.match(playerCard.imageUrl, /changelog-player-card\.png$/);
+  assert.match(page, /src="\/dashboard\/assets\/changelog-player-card\.png"/);
+  const artwork = fs.readFileSync(path.join(__dirname, '..', 'dash', 'dashboard', 'assets', 'changelog-player-card.png'));
+  assert.ok(artwork.length > 100000, 'player card thumbnail asset must exist');
+  const hero = fs.readFileSync(path.join(__dirname, '..', 'dash', 'dashboard', 'assets', 'changelog-banner.png'));
+  assert.ok(hero.length > 100000, 'hero banner asset must remain in place');
 });
 
 test('Changelog page uses the public homepage navbar', () => {
