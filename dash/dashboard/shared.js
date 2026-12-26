@@ -168,7 +168,11 @@
       `;
     } else {
       const adminWorkspace = currentPath.startsWith('/admin/');
-      const minimalWorkspace = currentPath === '/dashboard' || currentPath === '/dashboard/' || currentPath === '/myservers' || currentPath === '/myservers/';
+      const minimalWorkspace = ['/dashboard', '/myservers', '/player', '/player/achievements'].includes(currentPath.replace(/\/$/, ''));
+      const playerPath = currentPath.replace(/\/$/, '');
+      const playerLinks = `
+          <li class="item"><a href="/player" class="nav_link ${playerPath === '/player' ? 'active' : ''}"><span class="navlink_icon"><i class="bx bx-user"></i></span><span class="navlink">${escapeHtml(tr('Player Center'))}</span></a></li>
+          <li class="item"><a href="/player/achievements" class="nav_link ${playerPath === '/player/achievements' ? 'active' : ''}"><span class="navlink_icon"><i class="bx bx-trophy"></i></span><span class="navlink">${escapeHtml(tr('Achievements'))}</span></a></li>`;
       html = adminWorkspace ? `
         <ul class="menu_items">
           <div class="menu_title"><span>${escapeHtml(tr('Administration'))}</span></div>
@@ -189,12 +193,14 @@
           <div class="menu_title"><span>${escapeHtml(tr('Workspace'))}</span></div>
           <li class="item"><a href="/dashboard" class="nav_link ${active('/dashboard') ? 'active' : ''}"><span class="navlink_icon"><i class="bx bx-home-alt-2"></i></span><span class="navlink">${escapeHtml(tr('Account home'))}</span></a></li>
           <li class="item"><a href="/myservers" class="nav_link ${active('/myservers') ? 'active' : ''}"><span class="navlink_icon"><i class="bx bx-server"></i></span><span class="navlink">${escapeHtml(tr('My servers'))}</span></a></li>
+          ${playerLinks}
         </ul>
       ` : `
         <ul class="menu_items">
           <div class="menu_title"><span>${escapeHtml(tr('Workspace'))}</span></div>
           <li class="item"><a href="/dashboard" class="nav_link ${active('/dashboard') ? 'active' : ''}"><span class="navlink_icon"><i class="bx bx-home-alt-2"></i></span><span class="navlink">${escapeHtml(tr('Account home'))}</span></a></li>
           <li class="item"><a href="/myservers" class="nav_link ${active('/myservers') ? 'active' : ''}"><span class="navlink_icon"><i class="bx bx-server"></i></span><span class="navlink">${escapeHtml(tr('My servers'))}</span></a></li>
+          ${playerLinks}
           <li class="item"><a href="/actions" class="nav_link ${active('/actions') ? 'active' : ''}"><span class="navlink_icon"><i class="bx bx-check-shield"></i></span><span class="navlink">${escapeHtml(tr('Action Center'))}</span></a></li>
           <li class="item"><a href="/smart-actions" class="nav_link ${active('/smart-actions') ? 'active' : ''}"><span class="navlink_icon"><i class="bx bx-bolt-circle"></i></span><span class="navlink" >${escapeHtml(tr('Smart Actions'))}</span></a></li>
           <li class="item"><a href="/premium" class="nav_link ${active('/premium') ? 'active' : ''}"><span class="navlink_icon"><i class="bx bx-crown"></i></span><span class="navlink" >${escapeHtml(tr('Premium'))}</span></a></li>

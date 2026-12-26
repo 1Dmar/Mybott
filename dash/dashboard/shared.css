@@ -64,7 +64,7 @@ a { color: inherit; }
 }
 #sidebarToggle, #darkLight, #sidebar-close, #lock-icon {
   flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center;
-  width: 40px; height: 40px; border: 0; border-radius: 10px; color: var(--text-secondary);
+  width: 40px; height: 40px; border: 0; border-radius: 10px; color: var(--text-secondary); background: transparent;
   cursor: pointer; font-size: 22px; transition: background-color 160ms ease, color 160ms ease, transform 160ms ease;
 }
 #sidebarToggle:hover, #darkLight:hover, #sidebar-close:hover, #lock-icon:hover { color: var(--primary); background: var(--primary-soft); }

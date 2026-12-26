@@ -114,7 +114,8 @@ test('player achievement pages show server-owned earned badges only', () => {
   assert.match(achievementPage, /\/dashboard\/pages\/achievements\.js/);
   assert.match(achievementStyles, /server-achievement-badge/);
   assert.match(styles, /server-achievement-badge/);
-  assert.doesNotMatch(shared, /href="\/player(?:\/achievements)?"/);
+  assert.match(shared, /href="\/player"/);
+  assert.match(shared, /href="\/player\/achievements"/);
 });
 
 test('standalone achievement page is protected and uses the shared dashboard shell', () => {
