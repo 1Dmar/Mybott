@@ -336,7 +336,7 @@ async function processPlayerLinkEvents(documents) {
     const codeExpiresAt = new Date(now.getTime() + 2 * 60 * 1000);
     const claim = await PlayerLinkClaim.findOneAndUpdate(
       { serverId: document.serverId, codeHash, status: 'pending', $or: [{ codeExpiresAt: { $gt: now } }, { codeExpiresAt: null, expiresAt: { $gt: now } }] },
-      { $set: { status: 'processing', codeExpiresAt } },
+      { $set: { status: 'processing', codeExpiresAt }, $inc: { processingAttempts: 1 } },
       { new: true },
     );
     if (!claim) {
@@ -390,7 +390,7 @@ async function processPlayerLinkEvents(documents) {
     );
     await PlayerServerLink.findOneAndUpdate(
       { accountId: account._id, identityId: minecraftIdentity._id, serverId: document.serverId },
-      { $set: { instanceId: document.instanceId, lastSeenAt: document.occurredAt || new Date() }, $setOnInsert: { accountId: account._id, identityId: minecraftIdentity._id, serverId: document.serverId, instanceId: document.instanceId, firstSeenAt: document.occurredAt || new Date(), linkSource: 'plugin_claim' } },
+      { $set: { instanceId: document.instanceId, lastSeenAt: document.occurredAt || new Date() }, $setOnInsert: { accountId: account._id, identityId: minecraftIdentity._id, serverId: document.serverId, firstSeenAt: document.occurredAt || new Date(), linkSource: 'plugin_claim' } },
       { upsert: true, new: true, setDefaultsOnInsert: true },
     );
     const accountWasUnlinked = !await PlayerAccount.exists({ _id: account._id, linkingDisabled: { $ne: true } });
@@ -430,7 +430,7 @@ async function createAuthenticatedServerLink(identity, document, uuid, username)
   await MinecraftIdentity.updateOne({ _id: identity._id }, { $set: { username, lastSeenAt: occurredAt } });
   await PlayerServerLink.findOneAndUpdate(
     { accountId: identity.accountId, identityId: identity._id, serverId: document.serverId },
-    { $set: { instanceId: document.instanceId, lastSeenAt: occurredAt }, $setOnInsert: { accountId: identity.accountId, identityId: identity._id, serverId: document.serverId, instanceId: document.instanceId, firstSeenAt: occurredAt, linkSource: 'online_uuid_match' } },
+    { $set: { instanceId: document.instanceId, lastSeenAt: occurredAt }, $setOnInsert: { accountId: identity.accountId, identityId: identity._id, serverId: document.serverId, firstSeenAt: occurredAt, linkSource: 'online_uuid_match' } },
     { upsert: true, new: true, setDefaultsOnInsert: true },
   );
   await PlayerIdentity.findOneAndUpdate(
@@ -2343,7 +2343,7 @@ app.get('/api/player/links/claim', isAuthenticated, requireDatabaseReady, async 
   let claim = await PlayerLinkClaim.findOne({ discordUserId: String(req.user.id), serverId, createdAt: { $gte: recentSince } }).sort({ createdAt: -1 }).lean();
   if (!claim) return res.status(404).json({ success: false, error: 'player_claim_not_found' });
   claim = await reconcilePlayerClaim(claim);
-  res.json({ success: true, claimId: String(claim._id), status: claim.status, rejectionReason: claim.rejectionReason || null, serverId: claim.serverId, expiresAt: claim.codeExpiresAt || claim.expiresAt, consumedAt: claim.consumedAt || null });
+  res.json({ success: true, claimId: String(claim._id), status: claim.status, processingAttempts: claim.processingAttempts || 0, rejectionReason: claim.rejectionReason || null, serverId: claim.serverId, expiresAt: claim.codeExpiresAt || claim.expiresAt, consumedAt: claim.consumedAt || null });
 });
 
 app.get('/api/player/links/claim/:id', isAuthenticated, requireDatabaseReady, async (req, res) => {
@@ -2352,7 +2352,7 @@ app.get('/api/player/links/claim/:id', isAuthenticated, requireDatabaseReady, as
   let claim = await PlayerLinkClaim.findOne({ _id: req.params.id, discordUserId: String(req.user.id) }).lean();
   if (!claim) return res.status(404).json({ success: false, error: 'player_claim_not_found' });
   claim = await reconcilePlayerClaim(claim);
-  res.json({ success: true, claimId: String(claim._id), status: claim.status, rejectionReason: claim.rejectionReason || null, serverId: claim.serverId, expiresAt: claim.codeExpiresAt || claim.expiresAt, consumedAt: claim.consumedAt || null });
+  res.json({ success: true, claimId: String(claim._id), status: claim.status, processingAttempts: claim.processingAttempts || 0, rejectionReason: claim.rejectionReason || null, serverId: claim.serverId, expiresAt: claim.codeExpiresAt || claim.expiresAt, consumedAt: claim.consumedAt || null });
 });
 
 app.delete('/api/player/links/claim/:id', isAuthenticated, requireDatabaseReady, async (req, res) => {

@@ -6,6 +6,7 @@ const schema = new Schema({
   expectedUsername: { type: String, trim: true, maxlength: 32, default: null },
   codeHash: { type: String, required: true, index: true },
   status: { type: String, enum: ['pending', 'processing', 'consumed', 'expired', 'rejected', 'cancelled'], default: 'pending', index: true },
+  processingAttempts: { type: Number, min: 0, default: 0 },
   rejectionReason: { type: String, enum: ['wrong_server', 'username_mismatch', 'identity_conflict', null], default: null },
   codeExpiresAt: { type: Date, default: null, index: true },
   expiresAt: { type: Date, required: true },

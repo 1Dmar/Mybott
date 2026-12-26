@@ -76,20 +76,30 @@ test('supported achievement triggers are evaluated from recorded player telemetr
 
 test('player link completion is not lost to claim expiry and verified servers do not ask for a second code', () => {
   assert.ok(PlayerLinkClaim.schema.path('codeExpiresAt'));
+  assert.equal(PlayerLinkClaim.schema.path('processingAttempts').defaultValue, 0);
   const expiryIndexes = PlayerLinkClaim.schema.indexes().filter(([fields]) => fields.expiresAt === 1);
   assert.equal(expiryIndexes.length, 1);
   assert.equal(expiryIndexes[0][1].expireAfterSeconds, 0);
   assert.match(dashboard, /codeExpiresAt = new Date\(now\.getTime\(\) \+ 2 \* 60 \* 1000\)/);
   assert.match(dashboard, /status: 'processing', codeExpiresAt/);
+  assert.match(dashboard, /\$inc: \{ processingAttempts: 1 \}/);
   assert.match(dashboard, /codeExpiresAt: new Date\(now\.getTime\(\) \+ 10 \* 60 \* 1000\)/);
   assert.match(dashboard, /expiresAt: new Date\(now\.getTime\(\) \+ 24 \* 60 \* 60 \* 1000\)/);
   assert.match(playerScript, /if \(link \|\| server\.linked\)/);
   assert.match(playerScript, /restoreClaimState\(selectedServerId\)/);
   assert.match(dashboard, /app\.get\('\/api\/player\/links\/claim', isAuthenticated/);
   assert.match(playerScript, /showClaimPrompt\(`\$\{claimMessage\(result\.status/);
-  assert.match(playerScript, /result\.status === 'pending'/);
+  assert.match(playerScript, /result\.status === 'pending' && Number\(result\.processingAttempts\) > 0/);
   assert.match(playerScript, /error\.code === 'player_claim_not_found'/);
   assert.match(playerScript, /Create link code/);
+  const claimLinkUpdate = dashboard.match(/PlayerServerLink\.findOneAndUpdate\(\s*\{ accountId: account\._id, identityId: minecraftIdentity\._id, serverId: document\.serverId \},([\s\S]*?)\);/);
+  assert.ok(claimLinkUpdate);
+  assert.match(claimLinkUpdate[1], /\$set: \{ instanceId: document\.instanceId/);
+  assert.doesNotMatch(claimLinkUpdate[1].split('$setOnInsert:')[1], /instanceId:/);
+  const authenticatedLinkUpdate = dashboard.match(/PlayerServerLink\.findOneAndUpdate\(\s*\{ accountId: identity\.accountId, identityId: identity\._id, serverId: document\.serverId \},([\s\S]*?)\);/);
+  assert.ok(authenticatedLinkUpdate);
+  assert.match(authenticatedLinkUpdate[1], /\$set: \{ instanceId: document\.instanceId/);
+  assert.doesNotMatch(authenticatedLinkUpdate[1].split('$setOnInsert:')[1], /instanceId:/);
 });
 
 test('plugin reports the join and leave evidence used to grant server badges', () => {

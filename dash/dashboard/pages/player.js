@@ -303,7 +303,7 @@
         } else if (result.status === 'rejected') {
           $('claimArea').innerHTML = `<div class="claim-message" role="alert">${escapeHtml(claimMessage(result.status, result.rejectionReason))}</div>`;
         }
-      } else if (result.status === 'pending') {
+      } else if (result.status === 'pending' && Number(result.processingAttempts) > 0) {
         stopClaimPolling();
         activeClaimId = null;
         showClaimPrompt('The server did not finish verifying that code. Create a fresh code and try again.');
