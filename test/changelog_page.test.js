@@ -70,3 +70,37 @@ test('Changelog page uses the public homepage navbar', () => {
   assert.match(page, /class="landing-button landing-button-primary landing-button-quiet"/);
   assert.match(page, /src="\/shared\.js"/);
 });
+
+test('Changelog API merges shipped defaults with database entries', () => {
+  const indexSource = fs.readFileSync(path.join(__dirname, '..', 'dash', 'index.js'), 'utf8');
+  assert.match(indexSource, /function mergeChangelogEntries\(dbEntries\)/);
+  assert.match(indexSource, /entries: mergeChangelogEntries\(entries\)/);
+  // Seeding keys by title+date so multiple Unreleased entries survive.
+  assert.match(indexSource, /const filter = \{ title: entry\.title, date: entry\.date \}/);
+  assert.doesNotMatch(indexSource, /\{ version: entry\.version \}, \{ \$setOnInsert/);
+});
+
+test('Merge logic surfaces the December 26 entry and backfills thumbnails', () => {
+  const { DEFAULT_CHANGELOG_ENTRIES } = require('../bot/utils/changelogData');
+  const indexSource = fs.readFileSync(path.join(__dirname, '..', 'dash', 'index.js'), 'utf8');
+  const mergeStart = indexSource.indexOf('function mergeChangelogEntries');
+  const mergeEnd = indexSource.indexOf('\n}\n', mergeStart);
+  assert.ok(mergeStart > 0 && mergeEnd > mergeStart, 'merge helper must exist');
+  const mergeSource = indexSource.slice(mergeStart, mergeEnd + 3);
+  const mergeChangelogEntries = new Function('DEFAULT_CHANGELOG_ENTRIES', `${mergeSource}; return mergeChangelogEntries;`)(DEFAULT_CHANGELOG_ENTRIES);
+
+  // Simulate the live DB: older rows without artwork, plus a custom entry.
+  const dbEntries = DEFAULT_CHANGELOG_ENTRIES.slice(1).map(entry => ({ ...entry, imageUrl: null, imageType: null }));
+  dbEntries.push({ version: 'Custom', date: 'December 1, 2026', title: 'Admin custom update', imageUrl: null, imageType: null, categories: ['NEW'], sections: [{ title: 'Custom', items: ['Custom item'] }] });
+  const merged = mergeChangelogEntries(dbEntries);
+  const titles = merged.map(entry => entry.title);
+  assert.ok(titles.includes('Player Center, achievements, presets and more'), 'December 26 entry must appear even when absent from DB');
+  assert.ok(titles.includes('Admin custom update'), 'custom DB entries must be preserved');
+  const playerCard = merged.find(entry => entry.title === 'Your Minecraft identity, ready to share');
+  assert.match(playerCard.imageUrl, /changelog-player-card\.png$/, 'thumbnail must be backfilled onto the older DB row');
+  assert.equal(merged[0].title, 'Player Center, achievements, presets and more', 'newest entry sorts first');
+});
+
+test('Thumbnail artwork is displayed at a readable banner size', () => {
+  assert.match(page, /\.release-art\.thumbnail\{display:block;width:min\(420px,100%\);height:auto/);
+});

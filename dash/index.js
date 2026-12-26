@@ -664,8 +664,41 @@ function normalizeChangelogPayload(body, createdBy) {
 async function seedChangelogIfEmpty() {
   if (mongoose.connection.readyState !== 1) return;
   for (const entry of DEFAULT_CHANGELOG_ENTRIES) {
-    await ChangelogEntry.updateOne({ version: entry.version }, { $setOnInsert: { ...entry, createdBy: 'system' } }, { upsert: true });
+    // Key by title+date: several shipped entries share the 'Unreleased'
+    // version label, so version alone would collapse them into one row.
+    const filter = { title: entry.title, date: entry.date };
+    const existing = await ChangelogEntry.findOne(filter).select('_id').lean();
+    if (existing) {
+      const update = {};
+      if (entry.imageUrl && !existing.imageUrl) update.imageUrl = entry.imageUrl;
+      if (entry.imageType && !existing.imageType) update.imageType = entry.imageType;
+      if (Object.keys(update).length) await ChangelogEntry.updateOne({ _id: existing._id }, { $set: update });
+    } else {
+      await ChangelogEntry.updateOne(filter, { $setOnInsert: { ...entry, createdBy: 'system' } }, { upsert: true });
+    }
   }
+}
+
+function mergeChangelogEntries(dbEntries) {
+  const byKey = new Map();
+  const keyOf = entry => `${String(entry.title || '').trim().toLowerCase()}|${String(entry.date || '').trim().toLowerCase()}`;
+  for (const entry of dbEntries) byKey.set(keyOf(entry), entry);
+  for (const entry of DEFAULT_CHANGELOG_ENTRIES) {
+    const key = keyOf(entry);
+    const existing = byKey.get(key);
+    if (!existing) {
+      byKey.set(key, entry);
+    } else {
+      // Backfill artwork onto older DB rows so shipped thumbnails appear
+      // without waiting for a re-seed.
+      if (entry.imageUrl && !existing.imageUrl) existing.imageUrl = entry.imageUrl;
+      if (entry.imageType && !existing.imageType) existing.imageType = entry.imageType;
+    }
+  }
+  return [...byKey.values()].sort((a, b) => {
+    const timeOf = entry => { const t = Date.parse(entry.date); return Number.isNaN(t) ? 0 : t; };
+    return timeOf(b) - timeOf(a);
+  });
 }
 
 async function ensureDefaultProfileFollow(followerId) {
@@ -1072,7 +1105,7 @@ app.get('/api/changelog', async (req, res) => {
     await seedChangelogIfEmpty();
     const entries = mongoose.connection.readyState === 1 ? await ChangelogEntry.find().sort({ createdAt: -1 }).lean() : [];
     res.set('Cache-Control', 'public, max-age=60, stale-while-revalidate=300');
-    res.json({ success: true, entries: entries.length ? entries : DEFAULT_CHANGELOG_ENTRIES });
+    res.json({ success: true, entries: mergeChangelogEntries(entries) });
   } catch (_) { res.status(503).json({ success: false, error: 'changelog_unavailable' }); }
 });
 function testLabPublicSession(session) {
