@@ -1,0 +1,78 @@
+/* Partner pages theme contract (public /partners, /partners/apply, admin /admin/partners).
+   Loaded AFTER public-theme.css on purpose: the public theme forces light
+   surfaces via body.public-theme:not(.docs-theme), which otherwise wins over
+   body.dark and leaves white cards with white text in Dark Mode. The rules
+   below are scoped to Partner pages only and never affect other surfaces. */
+
+html[data-theme="dark"] { color-scheme: dark; }
+html[data-theme="light"] { color-scheme: light; }
+
+/* Dark surfaces for Partner pages: every component on these pages already
+   paints with var(--surface)/var(--surface-2)/var(--border)/var(--text),
+   so remapping the tokens is enough to darken cards, steps, forms and the
+   bottom CTA instead of leaving them white. */
+body.partner-page.public-theme.dark,
+body.apply-page.public-theme.dark {
+  --bg: #080c18;
+  --surface: #121b30;
+  --surface-2: #1b2942;
+  --border: rgba(178, 195, 237, .20);
+  --text: #f5f7ff;
+  --text-secondary: #c5d0e1;
+  --text-muted: #a8b6cc;
+  --landing-surface: #121b30;
+  --landing-surface-solid: #121b30;
+  --landing-surface-soft: #0d1426;
+  --landing-line: rgba(178, 195, 237, .20);
+  --landing-ink: #f5f7ff;
+  --landing-muted: #a8b6cc;
+  --pm-surface: rgba(18, 27, 48, .92);
+  --pm-surface-solid: #121b30;
+  --pm-line: rgba(178, 195, 237, .20);
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, .26), 0 5px 18px rgba(0, 0, 0, .18);
+  --shadow-md: 0 16px 42px rgba(0, 0, 0, .24);
+  --shadow-lg: 0 26px 76px rgba(0, 0, 0, .34);
+}
+
+/* The Partner hero is a dark brand panel in BOTH modes. public-theme.css
+   repaints it with a light gradient in Light Mode while the hero copy stays
+   white, which made the headline invisible. Keep the navy panel and its
+   light text together, in light and dark alike. */
+body.partner-page.public-theme .partner-hero {
+  border-color: rgba(88, 101, 242, .35);
+  background: radial-gradient(circle at 90% 10%, rgba(124, 58, 237, .20), transparent 38%), linear-gradient(135deg, #10172b 0%, #1c2750 56%, #384bb3 100%);
+  color: #fff;
+  box-shadow: 0 24px 70px rgba(30, 41, 99, .24);
+}
+body.partner-page.public-theme .partner-hero h1 { color: #fff; }
+body.partner-page.public-theme .partner-hero h1 span { color: #aeb9ff; }
+body.partner-page.public-theme .partner-hero .partner-eyebrow { color: #b9c3ff; }
+body.partner-page.public-theme .partner-hero-copy > p:not(.partner-eyebrow) { color: #d9def8; }
+
+/* Visible theme toggle on the public Partner pages (dashboard pages already
+   have #darkLight in their navbar; shared.js binds this id). */
+#darkLight.partner-theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--landing-line, var(--border));
+  border-radius: 12px;
+  background: var(--landing-surface, var(--surface));
+  color: var(--landing-ink, var(--text));
+  font-size: 19px;
+  cursor: pointer;
+}
+#darkLight.partner-theme-toggle:hover { border-color: var(--primary); color: var(--primary); }
+
+/* Admin Partners: the page already paints with theme tokens; pin the
+   color-scheme so scrollbars/controls follow the mode, and style the
+   history notes injected by the page script (previously unstyled). */
+body.admin-page { color-scheme: light; }
+body.admin-page.dark { color-scheme: dark; }
+body.admin-page .mini-note { color: var(--text-secondary); font-size: 12px; margin: 0 0 6px; }
+body.admin-page.dark .admin-tab:not(.active) { background: var(--surface-2); }
+body.admin-page.dark .admin-badge.green { background: rgba(34, 197, 94, .16); }
+body.admin-page.dark .admin-badge.red { background: rgba(248, 113, 113, .16); }
