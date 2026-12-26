@@ -19,6 +19,7 @@ const ServerInfo = require("../Models/Server");
 const PluginInstance = require("../Models/PluginInstance");
 const { getForGuild } = require('../utils/entitlementService');
 const { legacyPrefixEnabled } = require('../utils/legacyCommandPolicy');
+const { isBotOwner, buildBotRulesContent } = require('../utils/botRulesMessage');
 const { generateServerStatusImage, WALLPAPERS } = require("./interactionCreate");
 const ApiKey = require('../Models/apiKey');
 const BumpedServer = require('../Models/bumpedServer');
@@ -109,6 +110,14 @@ const handleMainMessage = async (client, message) => {
 
     let args = message.content.slice(prefix.length).trim().split(/ +/);
     let cmd = args.shift()?.toLowerCase();
+
+    // Owner-only: publish the official ProMcBot rules, then remove the command message.
+    if (cmd === 'rules') {
+        if (!isBotOwner(message.author.id)) return;
+        try { await message.delete(); } catch (error) { /* continue even if deletion fails */ }
+        await message.channel.send({ content: buildBotRulesContent(), allowedMentions: { parse: [] } });
+        return;
+    }
 
     if (cmd === 'testing') {
   // يقوم بجمع عدد الأعضاء من كل السيرفرات التي يخدمها البوت حالياً

@@ -19,8 +19,8 @@ test('public legal pages contain project-specific policy content', () => {
   assert.match(privacy, /telemetry/i);
   assert.match(privacy, /Minecraft UUID and username/);
   assert.match(privacy, /expires after 90 days/);
-  assert.match(privacy, /Last updated: December 23, 2026/);
-  assert.match(privacy, /Effective date: December 23, 2026/);
+  assert.match(privacy, /Last updated: December 26, 2026/);
+  assert.match(privacy, /Effective date: December 26, 2026/);
   assert.match(privacy, /PayPal/);
   assert.match(privacy, /discord\.gg\/6FjFYStz5a/);
   assert.doesNotMatch(privacy, /Universal Temp Mail/);
@@ -30,8 +30,8 @@ test('public legal pages contain project-specific policy content', () => {
   assert.match(terms, /server owner/i);
   assert.match(terms, /Minecraft plugin/);
   assert.match(terms, /remote Minecraft command execution/);
-  assert.match(terms, /Last updated: December 23, 2026/);
-  assert.match(terms, /Effective date: December 23, 2026/);
+  assert.match(terms, /Last updated: December 26, 2026/);
+  assert.match(terms, /Effective date: December 26, 2026/);
   assert.match(terms, /Discord/);
   assert.match(terms, /discord\.gg\/6FjFYStz5a/);
 });
