@@ -367,6 +367,10 @@
     for (const key of ['showGlobalStats', 'showServerStats', 'showAchievements']) {
       if (typeof fields[key] === 'boolean') $(key).checked = fields[key];
     }
+    const lowerSlots = card.lowerSlots || {};
+    for (const [key, id] of [['slot1', 'lowerSlot1'], ['slot2', 'lowerSlot2'], ['slot3', 'lowerSlot3']]) {
+      if (lowerSlots[key]) $(id).value = lowerSlots[key];
+    }
     const privacy = accountData.account?.globalPrivacy || {};
     document.querySelectorAll('[data-privacy]').forEach(input => {
       const key = input.dataset.privacy;
@@ -464,6 +468,11 @@
               showGlobalStats: $('showGlobalStats').checked,
               showServerStats: $('showServerStats').checked,
               showAchievements: $('showAchievements').checked
+            },
+            lowerSlots: {
+              slot1: $('lowerSlot1').value,
+              slot2: $('lowerSlot2').value,
+              slot3: $('lowerSlot3').value
             }
           })
         });

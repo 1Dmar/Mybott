@@ -67,7 +67,7 @@ test('player card uses the supplied layout for avatar, account identity, status,
   assert.match(rendererSource, /const contentOffsets = \[25, 45, 70\]/);
   assert.match(rendererSource, /const rawBio = playerData\.endpointData\?\.bio/);
   assert.match(rendererSource, /Original Account/);
-  assert.match(rendererSource, /Verification check: visible only for a verified Discord↔Minecraft link/);
+  assert.match(rendererSource, /Verification badge beside the name is intentionally omitted/);
   assert.match(rendererSource, /Online\/offline: replace only the status text\/dot/);
   assert.match(rendererSource, /Fill only the three existing lower placeholders with measured Player API data/);
   assert.match(rendererSource, /sessionSeconds/);
@@ -99,8 +99,8 @@ test('playercard preserves verified presence when raw telemetry is empty or the 
 
 test('playercard verification is server-link based, not Mojang account-type based', () => {
   assert.match(source, /isVerified: Boolean\(link\.firstSeenAt/);
-  assert.match(rendererSource, /playerData\.isVerified/);
-  assert.match(rendererSource, /must not depend on Mojang account type/);
+  assert.doesNotMatch(rendererSource, /ctx\.moveTo\(1228, 305\)/);
+  assert.match(rendererSource, /Verification badge beside the name is intentionally omitted/);
 });
 
 test('playercard honors server-scoped statistics privacy', () => {

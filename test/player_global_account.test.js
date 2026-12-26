@@ -40,6 +40,9 @@ test('card settings are bounded and do not accept arbitrary templates or colors'
   assert.equal(PlayerCardSettings.schema.path('bio').options.maxlength, 240);
   assert.equal(PlayerCardSettings.schema.path('accentColor').options.default, '#5865f2');
   assert.equal(PlayerCardSettings.schema.path('accountId').options.unique, true);
+  assert.equal(PlayerCardSettings.schema.path('lowerSlots.slot1').defaultValue, 'playtime');
+  assert.equal(PlayerCardSettings.schema.path('lowerSlots.slot2').defaultValue, 'sessions');
+  assert.equal(PlayerCardSettings.schema.path('lowerSlots.slot3').defaultValue, 'active_days');
 });
 
 test('global account API returns scoped links and measured aggregate stats', () => {
@@ -154,6 +157,9 @@ test('player can cancel a claim, unlink one server, or unlink the full Minecraft
 
 test('card and privacy controls persist through authenticated endpoints', () => {
   assert.match(page, /<details class="settings">/);
+  assert.match(page, /id="lowerSlot1"/);
+  assert.match(page, /id="lowerSlot2"/);
+  assert.match(page, /id="lowerSlot3"/);
   assert.match(page, /data-privacy="showStats"/);
   assert.match(page, /id="showAchievements"/);
   assert.match(script, /api\('\/api\/player\/account\/privacy', \{ method: 'PATCH'/);

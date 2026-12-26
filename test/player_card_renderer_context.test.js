@@ -33,6 +33,15 @@ test('renderer accepts trusted profile context and uses measured card scope', ()
   assert.match(source, /const uuid = String\(playerData\.uuid/);
 });
 
+test('player card exposes three configurable lower boxes and does not draw a verification check', () => {
+  assert.match(source, /const slotKeys = profile\.cardSlots/);
+  assert.match(source, /achievements: \{/);
+  assert.match(source, /servers: \{/);
+  assert.match(source, /account_age: \{/);
+  assert.match(source, /Verification badge beside the name is intentionally omitted/);
+  assert.doesNotMatch(source, /ctx\.moveTo\(1228, 305\)/);
+});
+
 test('renderer does not use a fabricated default server address', () => {
   assert.doesNotMatch(source, /play\.server\.com/);
   assert.match(source, /The supplied PNG is the fixed background and layout/);

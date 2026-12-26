@@ -13,6 +13,11 @@ const schema = new Schema({
     showServerStats: { type: Boolean, default: true },
     showAchievements: { type: Boolean, default: true },
   },
+  lowerSlots: {
+    slot1: { type: String, enum: ['playtime', 'sessions', 'active_days', 'achievements', 'servers', 'account_age', 'first_seen', 'last_seen', 'bio', 'blank'], default: 'playtime' },
+    slot2: { type: String, enum: ['playtime', 'sessions', 'active_days', 'achievements', 'servers', 'account_age', 'first_seen', 'last_seen', 'bio', 'blank'], default: 'sessions' },
+    slot3: { type: String, enum: ['playtime', 'sessions', 'active_days', 'achievements', 'servers', 'account_age', 'first_seen', 'last_seen', 'bio', 'blank'], default: 'active_days' },
+  },
 }, { timestamps: true, versionKey: false });
 
 module.exports = model('PlayerCardSettings', schema);

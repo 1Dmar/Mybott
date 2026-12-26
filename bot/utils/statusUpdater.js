@@ -3,6 +3,7 @@ const axios = require('axios');
 const PlayerHistory = require('../Models/PlayerHistory');
 const path = require('path');
 const fs = require('fs');
+const statusUpdateLocks = new Map();
 let createCanvas;
 let loadImage;
 let registerFont;
@@ -216,6 +217,9 @@ async function generateStatusImage(server, statusData, translate = (key) => key)
 // الدالة الرئيسية لتحديث السيرفر
 // ==========================================
 module.exports.updateServerStatus = async (client, server, settings) => {
+    const lockKey = String(server?.serverId || settings?.serverId || '');
+    if (lockKey && statusUpdateLocks.get(lockKey)) return statusUpdateLocks.get(lockKey);
+    const run = (async () => {
     try {
         const status = await checkServerStatus(
             server.serverType === 'java' ? server.javaIP : server.bedrockIP,
@@ -256,8 +260,14 @@ module.exports.updateServerStatus = async (client, server, settings) => {
         if (settings.statusMessageId && channel.messages && typeof channel.messages.fetch === 'function') {
             try {
                 const message = await channel.messages.fetch(settings.statusMessageId);
-                await message.edit({ files: [attachment] });
-            } catch {
+                await message.edit({ files: [attachment], content: '' });
+            } catch (error) {
+                const code = Number(error?.code);
+                const isUnknownMessage = code === 10008 || String(error?.message || '').toLowerCase().includes('unknown message');
+                if (!isUnknownMessage) {
+                    console.warn(`Status card update skipped for ${server.serverName || server.serverId}: existing Discord message could not be edited (${error?.message || 'unknown error'}).`);
+                    return;
+                }
                 const newMessage = await channel.send({ files: [attachment] });
                 settings.statusMessageId = newMessage.id;
                 await settings.save();
@@ -273,4 +283,12 @@ module.exports.updateServerStatus = async (client, server, settings) => {
     } catch (error) {
         console.error(`Status Update Error [${server.serverName}]:`, error.message);
     }
+    })();
+    if (lockKey) {
+        statusUpdateLocks.set(lockKey, run);
+        run.finally(() => {
+            if (statusUpdateLocks.get(lockKey) === run) statusUpdateLocks.delete(lockKey);
+        });
+    }
+    return run;
 };

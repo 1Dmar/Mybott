@@ -9,6 +9,7 @@ const PlayerServerLink = require('../../../Models/PlayerServerLink');
 const PlayerCardSettings = require('../../../Models/PlayerCardSettings');
 const TelemetryEvent = require('../../../Models/TelemetryEvent');
 const PluginInstance = require('../../../Models/PluginInstance');
+const ServerAchievementAward = require('../../../Models/ServerAchievementAward');
 
 const PLUGIN_FRESHNESS_MS = 90 * 1000;
 
@@ -133,9 +134,10 @@ module.exports = {
       } else {
         const account = await PlayerAccount.findOne({ discordUserId: String(targetUser.id) }).lean();
         if (!account) return interaction.editReply({ content: '❌ لا يوجد حساب لاعب مرتبط بك بعد. استخدم `/player` لإنشاء كود الربط ثم نفّذه داخل Minecraft.' });
-        const [card, identities] = await Promise.all([
+        const [card, identities, linkedServerCount] = await Promise.all([
           PlayerCardSettings.findOne({ accountId: account._id }).lean(),
           MinecraftIdentity.find({ accountId: account._id, active: true }).sort({ lastSeenAt: -1 }).lean(),
+          PlayerServerLink.countDocuments({ accountId: account._id }),
         ]);
         if (!identities.length) return interaction.editReply({ content: '❌ لا توجد هوية Minecraft موثقة لهذا الحساب بعد.' });
         if (!isOwnCard && (account.publicEnabled === false || card?.publicEnabled === false)) return interaction.editReply({ content: '❌ هذا المستخدم عطّل مشاركة بطاقة اللاعب.' });
@@ -152,6 +154,10 @@ module.exports = {
         const linkByIdentityId = new Map(serverLinks.map(item => [String(item.identityId), item]));
         const linkedIdentities = serverLinks.map(item => identities.find(identityItem => String(identityItem._id) === String(item.identityId))).filter(Boolean);
         const identity = linkedIdentities[0]; // serverLinks are sorted newest proof first
+        const achievementCount = await ServerAchievementAward.countDocuments({
+          serverId: interaction.guild.id,
+          uuid: { $in: [...new Set(linkedIdentities.flatMap(item => uuidVariants(item.uuid)))].map(value => String(value).toLowerCase()) },
+        }).catch(() => 0);
         const link = linkByIdentityId.get(String(identity._id));
         ign = identity.username;
         template = requestedTemplate === 'saved' ? (card?.template || 'minecraft') : requestedTemplate;
@@ -193,8 +199,14 @@ module.exports = {
         };
         profileContext = {
           accountType: identity.accountType,
-          // The check mark means the in-game claim verified this exact
-          // Discord↔Minecraft link; it is independent of Mojang account type.
+          accentColor: /^#[0-9a-fA-F]{6}$/.test(String(card?.accentColor || '')) ? card.accentColor : '#5865f2',
+          cardSlots: card?.lowerSlots || {},
+          cardFields: card?.fields || {},
+          achievementCount,
+          linkedServerCount,
+          accountCreatedAt: account.createdAt || null,
+          // Verification remains server-scoped, but the renderer intentionally
+          // does not draw a check badge beside the Minecraft name.
           isVerified: Boolean(link.firstSeenAt && ['plugin_claim', 'legacy_migration'].includes(link.linkSource)),
           bio: card?.bio || '',
           hideStats: !isOwnCard && (link.privacy?.showStats === false || account.globalPrivacy?.showStats === false),

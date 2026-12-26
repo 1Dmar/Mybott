@@ -2266,6 +2266,12 @@ app.patch('/api/player/card', isAuthenticated, requireDatabaseReady, async (req,
   if (typeof body.bio === 'string') update.bio = body.bio.trim().slice(0, 240);
   if (typeof body.publicEnabled === 'boolean') update.publicEnabled = body.publicEnabled;
   if (body.fields && typeof body.fields === 'object') for (const key of ['showDiscord', 'showMinecraft', 'showGlobalStats', 'showServerStats', 'showAchievements']) if (typeof body.fields[key] === 'boolean') update[`fields.${key}`] = body.fields[key];
+  const slotValues = new Set(['playtime', 'sessions', 'active_days', 'achievements', 'servers', 'account_age', 'first_seen', 'last_seen', 'bio', 'blank']);
+  if (body.lowerSlots && typeof body.lowerSlots === 'object') {
+    for (const key of ['slot1', 'slot2', 'slot3']) {
+      if (slotValues.has(String(body.lowerSlots[key]))) update[`lowerSlots.${key}`] = String(body.lowerSlots[key]);
+    }
+  }
   const card = await PlayerCardSettings.findOneAndUpdate({ accountId: account._id }, { $set: update, $setOnInsert: { accountId: account._id } }, { upsert: true, new: true, setDefaultsOnInsert: true }).lean();
   res.json({ success: true, card });
 });

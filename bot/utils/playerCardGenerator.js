@@ -486,11 +486,27 @@ function drawPlayerApiCards(ctx, playerData) {
     const sessionSeconds = Number.isFinite(Number(stats.sessionSeconds)) ? Number(stats.sessionSeconds) : null;
     const activeDays = Number.isFinite(Number(stats.activeDays)) ? Number(stats.activeDays) : null;
     const duration = sessionSeconds === null ? '—' : formatCardDuration(sessionSeconds);
-    const cards = [
-        { title: translate('PLAYER_CARD_PLAY_TIME', 'PLAY TIME'), value: duration, detail: translate('PLAYER_CARD_MEASURED_ACTIVITY', 'Measured activity'), icon: 'time', color: '#00F260' },
-        { title: translate('PLAYER_CARD_SESSIONS', 'SESSIONS'), value: joins === null ? '—' : joins.toLocaleString(), detail: translate('PLAYER_CARD_SERVER_JOINS', 'Server joins'), icon: 'star', color: '#FFD700' },
-        { title: translate('PLAYER_CARD_ACTIVE_DAYS', 'ACTIVE DAYS'), value: activeDays === null ? '—' : activeDays.toLocaleString(), detail: translate('PLAYER_CARD_DAYS_PLAYED', 'Days played'), icon: 'globe', color: '#A18CD1' },
-    ];
+    const achievementCount = Number.isFinite(Number(profile.achievementCount)) ? Number(profile.achievementCount) : null;
+    const linkedServerCount = Number.isFinite(Number(profile.linkedServerCount)) ? Number(profile.linkedServerCount) : null;
+    const accountAge = profile.accountCreatedAt ? Math.max(0, Math.floor((Date.now() - new Date(profile.accountCreatedAt).getTime()) / 86400000)) : null;
+    const rawBio = profile.bio || playerData.profileContext?.bio || '';
+    const cardFields = profile.cardFields || {};
+    const slotKeys = profile.cardSlots?.slot1 ? ['slot1', 'slot2', 'slot3'] : ['slot1', 'slot2', 'slot3'];
+    const defaultSlots = ['playtime', 'sessions', 'active_days'];
+    const slotValue = (slot, fallback) => profile.cardSlots?.[slot] || fallback;
+    const definitions = {
+        playtime: { title: translate('PLAYER_CARD_PLAY_TIME', 'PLAY TIME'), value: cardFields.showServerStats === false ? '—' : duration, detail: translate('PLAYER_CARD_MEASURED_ACTIVITY', 'Measured activity'), icon: 'time', color: '#00F260' },
+        sessions: { title: translate('PLAYER_CARD_SESSIONS', 'SESSIONS'), value: cardFields.showServerStats === false ? '—' : (joins === null ? '—' : joins.toLocaleString()), detail: translate('PLAYER_CARD_SERVER_JOINS', 'Server joins'), icon: 'star', color: '#FFD700' },
+        active_days: { title: translate('PLAYER_CARD_ACTIVE_DAYS', 'ACTIVE DAYS'), value: cardFields.showServerStats === false ? '—' : (activeDays === null ? '—' : activeDays.toLocaleString()), detail: translate('PLAYER_CARD_DAYS_PLAYED', 'Days played'), icon: 'globe', color: '#A18CD1' },
+        achievements: { title: translate('PLAYER_CARD_ACHIEVEMENTS', 'ACHIEVEMENTS'), value: cardFields.showAchievements === false ? '—' : (achievementCount === null ? '0' : achievementCount.toLocaleString()), detail: translate('PLAYER_CARD_EARNED_BADGES', 'Earned badges'), icon: 'star', color: '#FFD700' },
+        servers: { title: translate('PLAYER_CARD_SERVERS', 'SERVERS'), value: cardFields.showGlobalStats === false ? '—' : (linkedServerCount === null ? '—' : linkedServerCount.toLocaleString()), detail: translate('PLAYER_CARD_LINKED_SERVERS', 'Linked servers'), icon: 'globe', color: '#55D6FF' },
+        account_age: { title: translate('PLAYER_CARD_ACCOUNT_AGE', 'ACCOUNT AGE'), value: accountAge === null ? '—' : `${accountAge}d`, detail: translate('PLAYER_CARD_MEMBER_FOR', 'Member for'), icon: 'time', color: '#B39DDB' },
+        first_seen: { title: translate('PLAYER_CARD_FIRST_SEEN', 'FIRST SEEN'), value: formatCardDate(profile.firstSeenAt), detail: translate('PLAYER_CARD_FIRST_JOIN', 'First join'), icon: 'globe', color: '#A18CD1' },
+        last_seen: { title: translate('PLAYER_CARD_LAST_SEEN', 'LAST SEEN'), value: formatCardDate(profile.lastSeenAt), detail: translate('PLAYER_CARD_LATEST_ACTIVITY', 'Latest activity'), icon: 'time', color: '#00F260' },
+        bio: { title: translate('PLAYER_CARD_BIO', 'BIO'), value: String(rawBio || translate('PLAYER_CARD_NO_BIO', 'No bio')).slice(0, 32), detail: translate('PLAYER_CARD_PROFILE_BIO', 'Profile bio'), icon: 'globe', color: '#C6A7FF' },
+        blank: { title: '', value: '', detail: '', icon: 'star', color: '#5865f2' },
+    };
+    const cards = slotKeys.map((slot, index) => definitions[slotValue(slot, defaultSlots[index])] || definitions.blank);
     const boxes = [{ x: 145, y: 585, w: 400 }, { x: 575, y: 585, w: 440 }, { x: 1045, y: 585, w: 385 }];
     const contentOffsets = [25, 45, 70];
     cards.forEach((card, index) => {
@@ -620,11 +636,12 @@ async function generatePlayerCard(ign, template = 'glass', serverConfig = null, 
 
     // Account type: keep the template's position, changing only its dynamic value.
     ctx.save();
+    const accentColor = /^#[0-9a-fA-F]{6}$/.test(String(playerData.profileContext?.accentColor || '')) ? playerData.profileContext.accentColor : '#5865f2';
     const accountBadgeGradient = ctx.createLinearGradient(690, 382, 1060, 440);
     accountBadgeGradient.addColorStop(0, 'rgba(188, 87, 220, 0.25)');
     accountBadgeGradient.addColorStop(1, 'rgba(91, 42, 126, 0.16)');
     ctx.fillStyle = accountBadgeGradient;
-    ctx.strokeStyle = 'rgba(235, 153, 255, 0.72)';
+    ctx.strokeStyle = accentColor;
     ctx.lineWidth = 2;
     ctx.beginPath();
     ctx.roundRect(690, 382, 370, 58, 29);
@@ -639,19 +656,6 @@ async function generatePlayerCard(ign, template = 'glass', serverConfig = null, 
             ? translate('PLAYER_CARD_CRACKED_ACCOUNT', 'Cracked Account')
             : translate('PLAYER_CARD_ORIGINAL_ACCOUNT', 'Original Account');
     ctx.fillText(accountLabel, 735, 421);
-    if (!demoCard && !playerData.isCracked) {
-        ctx.fillStyle = '#29E782';
-        ctx.beginPath();
-        ctx.arc(705, 409, 17, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.strokeStyle = '#071D16';
-        ctx.lineWidth = 4;
-        ctx.beginPath();
-        ctx.moveTo(697, 409);
-        ctx.lineTo(703, 415);
-        ctx.lineTo(714, 402);
-        ctx.stroke();
-    }
     ctx.restore();
 
     // Bio lives in the existing empty horizontal frame below the account badge.
@@ -668,26 +672,12 @@ async function generatePlayerCard(ign, template = 'glass', serverConfig = null, 
     ctx.fillText(bioText, 735, 525);
     ctx.restore();
 
-    // Verification check: visible only for a verified Discord↔Minecraft link
-    // in the current server. It must not depend on Mojang account type.
-    if (!playerData.isVerified) {
-        ctx.fillStyle = 'rgba(8, 14, 32, 0.9)';
-        ctx.beginPath();
-        ctx.arc(1245, 305, 34, 0, Math.PI * 2);
-        ctx.fill();
-    } else {
-        ctx.fillStyle = '#247BFF';
-        ctx.beginPath();
-        ctx.arc(1245, 305, 34, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.strokeStyle = '#FFFFFF';
-        ctx.lineWidth = 6;
-        ctx.beginPath();
-        ctx.moveTo(1228, 305);
-        ctx.lineTo(1240, 317);
-        ctx.lineTo(1263, 292);
-        ctx.stroke();
-    }
+    // Verification badge beside the name is intentionally omitted: it is
+    // not evidence of account ownership and must not imply Mojang verification.
+    ctx.fillStyle = 'rgba(8, 14, 32, 0.9)';
+    ctx.beginPath();
+    ctx.arc(1245, 305, 34, 0, Math.PI * 2);
+    ctx.fill();
 
     // Online/offline: replace only the status text/dot in the top-right pill.
     ctx.save();
