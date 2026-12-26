@@ -293,3 +293,328 @@
   .player-page .achievement-preview { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .player-page .achievement-heading-actions { flex-wrap: nowrap; }
 }
+
+.player-page .player-cover.player-hero {
+  position: relative;
+  isolation: isolate;
+  min-height: 355px;
+  overflow: hidden;
+  margin-bottom: 17px;
+  border-color: rgba(210, 190, 130, .3);
+  background: #101b19;
+  box-shadow: 0 20px 50px rgba(12, 25, 22, .2);
+}
+.player-page .player-hero .player-banner {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  min-height: 100%;
+  background-color: #142b27;
+  background-image: linear-gradient(105deg, rgba(6, 20, 19, .84), rgba(8, 24, 24, .62) 48%, rgba(15, 22, 17, .76)), url('/dashboard/assets/player-redesign/player-scene-bg.png');
+  background-position: center 48%;
+  background-size: cover;
+}
+.player-page .player-hero .player-banner::before {
+  background: linear-gradient(0deg, rgba(7, 16, 15, .94), rgba(7, 16, 15, .06) 75%);
+}
+.player-page .player-hero .banner-mark {
+  top: 17px;
+  right: 20px;
+  border-color: rgba(223, 194, 123, .38);
+  background: rgba(7, 19, 18, .58);
+  color: #f3e5bd;
+  font-size: 9px;
+  letter-spacing: .09em;
+}
+.player-page .banner-mark-divider { color: #d4b66c; opacity: .65; }
+.player-page .player-hero-layout {
+  display: grid;
+  grid-template-columns: minmax(180px, .78fr) minmax(330px, 1.55fr) minmax(240px, .92fr);
+  align-items: center;
+  gap: clamp(15px, 2.5vw, 34px);
+  min-height: 355px;
+  padding: 48px clamp(18px, 2.5vw, 34px) 23px;
+}
+.player-page .player-hero-character {
+  position: relative;
+  display: grid;
+  min-width: 0;
+  min-height: 275px;
+  align-content: end;
+  justify-items: center;
+  isolation: isolate;
+}
+.player-page .player-character-orbit {
+  position: absolute;
+  left: 50%;
+  bottom: 23px;
+  width: min(100%, 226px);
+  aspect-ratio: 1;
+  border: 1px solid rgba(220, 188, 105, .19);
+  border-radius: 50%;
+  transform: translateX(-50%) scaleY(.38);
+}
+.player-page .player-character-orbit.orbit-two {
+  width: min(82%, 185px);
+  border-color: rgba(158, 196, 160, .2);
+}
+.player-page .player-character-platform {
+  position: absolute;
+  bottom: 17px;
+  left: 50%;
+  z-index: -1;
+  width: min(88%, 200px);
+  height: 30px;
+  border: 1px solid rgba(227, 194, 115, .55);
+  border-radius: 50%;
+  background: radial-gradient(ellipse, rgba(192, 151, 66, .3), rgba(24, 47, 39, .48) 56%, transparent 72%);
+  box-shadow: 0 0 28px rgba(206, 166, 81, .2);
+  transform: translateX(-50%);
+}
+.player-page .player-hero-skin {
+  position: relative;
+  z-index: 1;
+  display: block;
+  width: clamp(145px, 17vw, 220px);
+  height: clamp(225px, 25vw, 290px);
+  object-fit: contain;
+  image-rendering: pixelated;
+  filter: drop-shadow(0 13px 17px rgba(0, 0, 0, .54));
+  animation: playerSkinFloat 3.6s ease-in-out infinite;
+}
+.player-page .player-skin-caption {
+  position: absolute;
+  bottom: 0;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 9px;
+  border: 1px solid rgba(218, 190, 124, .28);
+  border-radius: 999px;
+  background: rgba(7, 18, 17, .72);
+  color: #e8d5a4;
+  font-size: 8px;
+  font-weight: 900;
+  letter-spacing: .12em;
+}
+.player-page .player-skin-caption i { color: #d7b45b; font-size: 13px; }
+.player-page .player-hero-profile { min-width: 0; color: #fff; }
+.player-page .player-profile-heading { display: flex; align-items: center; gap: 14px; min-width: 0; }
+.player-page .player-profile-heading .player-discord-avatar {
+  flex: 0 0 60px;
+  width: 60px;
+  height: 60px;
+  margin: 0;
+  border: 2px solid rgba(231, 205, 146, .8);
+  border-radius: 18px;
+  background: rgba(250, 250, 250, .12);
+  box-shadow: 0 8px 25px rgba(0, 0, 0, .28);
+}
+.player-page .player-hero-kicker {
+  display: block;
+  margin-bottom: 6px;
+  color: #d8bf7d;
+  font-size: 8px;
+  font-weight: 900;
+  letter-spacing: .17em;
+}
+.player-page .player-hero-kicker span { margin: 0 4px; color: #aab6a7; }
+.player-page .player-hero .player-account-info { min-width: 0; padding: 0; }
+.player-page .player-hero .player-account-info h1 {
+  gap: 9px;
+  margin: 0 0 4px;
+  color: #fff;
+  font-size: clamp(25px, 3vw, 39px);
+  letter-spacing: -.045em;
+}
+.player-page .player-hero .player-account-info p {
+  color: rgba(237, 241, 232, .67);
+  font-size: 10px;
+}
+.player-page .player-hero .badge-premium {
+  padding: 4px 7px;
+  border: 1px solid rgba(230, 202, 139, .33);
+  background: rgba(205, 166, 86, .14);
+  color: #e8cd8c;
+  font-size: 8px;
+  letter-spacing: .08em;
+}
+.player-page .player-minecraft-identity {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  margin-top: 23px;
+  padding: 11px 13px;
+  border: 1px solid rgba(216, 229, 214, .15);
+  border-radius: 14px;
+  background: linear-gradient(110deg, rgba(5, 18, 18, .68), rgba(13, 34, 30, .55));
+}
+.player-page .minecraft-identity-mark {
+  display: grid;
+  flex: 0 0 34px;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 1px solid rgba(217, 187, 112, .3);
+  border-radius: 10px;
+  background: rgba(206, 170, 88, .13);
+  color: #e0c277;
+  font-size: 18px;
+}
+.player-page .minecraft-identity-copy { display: grid; min-width: 0; gap: 3px; }
+.player-page .minecraft-identity-copy small { color: #b8c4b5; font-size: 7px; font-weight: 900; letter-spacing: .14em; }
+.player-page .minecraft-identity-copy strong { overflow: hidden; color: #fff; font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
+.player-page .minecraft-identity-copy span { overflow: hidden; color: rgba(229, 235, 225, .58); font-size: 8px; text-overflow: ellipsis; white-space: nowrap; }
+.player-page .player-hero .player-link-state { margin: 11px 0 0 4px; color: rgba(235, 240, 230, .68); font-size: 9px; }
+.player-page .player-hero .player-link-state.is-linked { color: #a8d8af; }
+.player-page .player-hero .player-link-dot { background: #87958b; }
+.player-page .player-hero .player-link-state.is-linked .player-link-dot { background: #59cd7a; box-shadow: 0 0 0 4px rgba(89, 205, 122, .14); }
+.player-page .player-hero .player-header-actions { margin: 17px 0 0; padding: 0; }
+.player-page .player-hero .player-header-actions a {
+  min-height: 37px;
+  border-color: rgba(235, 224, 197, .2);
+  background: rgba(7, 18, 17, .48);
+  color: #f0eee7;
+  font-size: 9px;
+}
+.player-page .player-hero .player-header-actions a.primary-link {
+  border-color: #d5b35c;
+  background: linear-gradient(135deg, #d0a641, #9c7628);
+  color: #1e1a0d;
+  box-shadow: 0 7px 18px rgba(163, 123, 38, .22);
+}
+.player-page .player-hero .player-header-actions a:hover { border-color: #e1c778; background-color: rgba(22, 42, 34, .9); }
+.player-page .player-quick-stats {
+  min-width: 0;
+  padding: 15px;
+  border: 1px solid rgba(228, 212, 171, .24);
+  border-radius: 19px;
+  background: linear-gradient(150deg, rgba(11, 27, 26, .86), rgba(20, 35, 30, .7));
+  box-shadow: 0 18px 38px rgba(0, 0, 0, .2), inset 0 1px rgba(255, 255, 255, .06);
+  backdrop-filter: blur(14px);
+}
+.player-page .quick-stats-heading { display: flex; align-items: center; gap: 9px; margin-bottom: 9px; }
+.player-page .quick-stats-icon { display: grid; flex: 0 0 31px; place-items: center; width: 31px; height: 31px; border-radius: 10px; background: rgba(213, 179, 92, .16); color: #e2c274; font-size: 17px; }
+.player-page .quick-stats-heading > span:last-child { display: grid; gap: 2px; }
+.player-page .quick-stats-heading strong { color: #fff; font-size: 12px; }
+.player-page .quick-stats-heading small { color: rgba(231, 236, 222, .52); font-size: 8px; }
+.player-page .player-hero .player-stats { grid-template-columns: minmax(0, 1fr); gap: 0; }
+.player-page .player-hero .player-stats .stat-card {
+  min-height: 60px;
+  gap: 11px;
+  padding: 9px 2px;
+  border: 0;
+  border-bottom: 1px solid rgba(225, 231, 216, .1);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.player-page .player-hero .player-stats .stat-card:last-child { border-bottom: 0; }
+.player-page .player-hero .player-stats .stat-icon {
+  flex: 0 0 35px;
+  width: 35px;
+  height: 35px;
+  border: 1px solid rgba(225, 196, 121, .14);
+  border-radius: 11px;
+  background: rgba(211, 177, 91, .12);
+  color: #e0c16f;
+}
+.player-page .player-hero .player-stats .stat-info h3 { color: rgba(232, 236, 223, .63); font-size: 8px; }
+.player-page .player-hero .player-stats .stat-info p { margin-top: 3px; color: #fff; font-size: 17px; }
+.player-page .player-section-tabs { margin-bottom: 18px; border-radius: 14px; box-shadow: var(--shadow-sm); }
+.player-page .player-content-grid { grid-template-columns: minmax(0, 1.55fr) minmax(300px, .82fr); gap: 18px; }
+.player-page .player-column { gap: 18px; }
+.player-page .player-achievement-panel {
+  position: relative;
+  overflow: hidden;
+  border-color: color-mix(in srgb, var(--player-gold) 24%, var(--border));
+  background-image: radial-gradient(ellipse at 94% 0%, color-mix(in srgb, var(--player-gold) 8%, transparent), transparent 36%);
+}
+.player-page .player-achievement-panel .player-card-heading { position: relative; }
+.player-page .player-section-icon { box-shadow: inset 0 1px rgba(255, 255, 255, .55); }
+.player-page .achievement-context-row { border-radius: 14px; }
+.player-page .achievement-preview { grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 12px; }
+.player-page .server-achievement-badge {
+  min-height: 168px;
+  gap: 9px;
+  padding: 17px 11px 13px;
+  overflow: hidden;
+  border-color: color-mix(in srgb, var(--player-gold) 38%, var(--border));
+  border-radius: 17px;
+  background:
+    radial-gradient(circle at 50% 29%, color-mix(in srgb, var(--player-gold) 15%, transparent), transparent 36%),
+    linear-gradient(155deg, var(--surface), color-mix(in srgb, var(--player-gold) 5%, var(--surface-2)));
+}
+.player-page .server-achievement-badge::before { top: 12px; right: 12px; width: 7px; height: 7px; box-shadow: 0 0 12px color-mix(in srgb, var(--player-gold) 65%, transparent); }
+.player-page .server-achievement-badge .achievement-icon {
+  width: 64px;
+  height: 64px;
+  border: 2px solid color-mix(in srgb, var(--player-gold) 48%, var(--border));
+  border-radius: 20px;
+  background: color-mix(in srgb, var(--player-gold) 13%, var(--surface));
+  box-shadow: 0 7px 18px color-mix(in srgb, var(--player-gold) 12%, transparent), inset 0 1px rgba(255, 255, 255, .45);
+}
+.player-page .server-achievement-badge strong { font-size: 11px; }
+.player-page .server-achievement-badge time { font-size: 9px; }
+
+@keyframes playerSkinFloat {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-7px); }
+}
+@media (max-width: 1100px) {
+  .player-page .player-hero-layout { grid-template-columns: minmax(155px, .56fr) minmax(0, 1.44fr); gap: 17px; }
+  .player-page .player-quick-stats { grid-column: 1 / -1; }
+  .player-page .player-hero .player-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .player-page .player-hero .player-stats .stat-card { min-height: 56px; border-right: 1px solid rgba(225, 231, 216, .1); border-bottom: 0; padding: 7px 10px; }
+  .player-page .player-hero .player-stats .stat-card:last-child { border-right: 0; }
+  .player-page .player-hero-character { grid-row: span 2; }
+  .player-page .player-hero-profile { align-self: end; }
+  .player-page .player-content-grid { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 900px) {
+  .player-page .player-column.right-column { grid-template-columns: minmax(0, 1fr); }
+  .player-page .player-column.right-column > .player-card:last-child { grid-column: auto; }
+}
+@media (max-width: 680px) {
+  .player-page .player-cover.player-hero { min-height: 0; margin-bottom: 12px; }
+  .player-page .player-hero-layout { grid-template-columns: minmax(88px, .36fr) minmax(0, 1fr); gap: 8px 12px; padding: 47px 13px 14px; }
+  .player-page .player-hero-character { grid-row: 1; min-height: 195px; }
+  .player-page .player-character-orbit { bottom: 20px; }
+  .player-page .player-character-platform { bottom: 14px; height: 22px; }
+  .player-page .player-hero-skin { width: 100%; height: 176px; }
+  .player-page .player-skin-caption { bottom: 0; gap: 4px; padding: 5px 6px; font-size: 6px; }
+  .player-page .player-profile-heading { align-items: flex-start; gap: 9px; }
+  .player-page .player-profile-heading .player-discord-avatar { flex-basis: 39px; width: 39px; height: 39px; border-radius: 12px; }
+  .player-page .player-hero-kicker { margin-bottom: 5px; font-size: 6px; letter-spacing: .1em; }
+  .player-page .player-hero .player-account-info h1 { gap: 5px; font-size: clamp(18px, 5vw, 25px); }
+  .player-page .player-hero .player-account-info p { font-size: 8px; }
+  .player-page .player-hero .badge-premium { padding: 3px 5px; font-size: 6px; }
+  .player-page .player-minecraft-identity { gap: 7px; margin-top: 14px; padding: 8px; border-radius: 11px; }
+  .player-page .minecraft-identity-mark { flex-basis: 27px; width: 27px; height: 27px; border-radius: 8px; font-size: 14px; }
+  .player-page .minecraft-identity-copy small { font-size: 6px; }
+  .player-page .minecraft-identity-copy strong { font-size: 10px; }
+  .player-page .minecraft-identity-copy span { font-size: 7px; }
+  .player-page .player-hero .player-link-state { margin-top: 8px; font-size: 7px; }
+  .player-page .player-hero .player-header-actions { gap: 5px; margin-top: 10px; }
+  .player-page .player-hero .player-header-actions a { min-height: 33px; gap: 4px; padding: 6px 7px; font-size: 7px; }
+  .player-page .player-quick-stats { grid-column: 1 / -1; padding: 10px; border-radius: 13px; }
+  .player-page .quick-stats-heading { margin-bottom: 4px; }
+  .player-page .quick-stats-icon { flex-basis: 25px; width: 25px; height: 25px; font-size: 14px; }
+  .player-page .quick-stats-heading strong { font-size: 10px; }
+  .player-page .quick-stats-heading small { font-size: 7px; }
+  .player-page .player-hero .player-stats .stat-card { display: flex; min-height: 48px; gap: 6px; padding: 5px; }
+  .player-page .player-hero .player-stats .stat-card:not(:last-child) { border-right: 1px solid rgba(225, 231, 216, .1); }
+  .player-page .player-hero .player-stats .stat-icon { flex-basis: 26px; width: 26px; height: 26px; border-radius: 8px; font-size: 13px; }
+  .player-page .player-hero .player-stats .stat-info h3 { font-size: 6px; }
+  .player-page .player-hero .player-stats .stat-info p { font-size: 11px; }
+  .player-page .player-content-grid { grid-template-columns: minmax(0, 1fr); }
+  .player-page .player-column.right-column { grid-template-columns: minmax(0, 1fr); }
+  .player-page .player-section-tabs { gap: 2px; padding: 4px; }
+  .player-page .player-section-tabs a { min-height: 34px; gap: 5px; padding: 7px 8px; font-size: 9px; }
+  .player-page .achievement-preview { grid-template-columns: repeat(auto-fit, minmax(125px, 1fr)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .player-page .player-hero-skin { animation: none; }
+}

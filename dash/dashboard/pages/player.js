@@ -51,10 +51,10 @@
     const image = $('skinRender');
     if (!image) return;
     const key = encodeURIComponent(identity?.uuid || identity?.username || 'Steve');
-    image.src = `https://skinrender.dev/render/${key}/body.apng?pose=walk&format=apng&frames=24&fps=24&size=128&fit=false&bg=transparent`;
+    image.src = `https://skinrender.dev/render/${key}/body.apng?pose=walk&format=apng&frames=24&fps=24&size=320&fit=false&bg=transparent`;
     image.onerror = () => {
       image.onerror = null;
-      image.src = `https://skinrender.dev/render/${key}/body?pose=walk&size=128&fit=false&bg=transparent`;
+      image.src = `https://skinrender.dev/render/${key}/body?pose=walk&size=320&fit=false&bg=transparent`;
     };
   }
 
@@ -67,9 +67,16 @@
     $('minecraftAccountType').textContent = identity
       ? `${identity.accountType === 'online' ? 'Official Minecraft account' : 'Linked Minecraft identity'}${identity.verificationLevel ? ` · ${String(identity.verificationLevel).replace(/_/g, ' ')}` : ''}`
       : 'Choose a server below to link your Minecraft identity.';
-    const linked = Boolean(username && (accountData?.links || []).length);
+    const linkCount = (accountData?.links || []).length;
+    const linked = Boolean(username && linkCount);
+    $('playerSkinLabel').textContent = identity || username ? 'ANIMATED SKIN' : 'PREVIEW SKIN';
+    $('skinRender').alt = identity || username
+      ? `Animated Minecraft skin for ${username}`
+      : 'Minecraft skin preview shown until you link a player';
     $('minecraftLinkState').classList.toggle('is-linked', linked);
-    $('minecraftLinkState').querySelector('span:last-child').textContent = linked ? 'Minecraft account linked' : 'Minecraft account not linked';
+    $('minecraftLinkState').querySelector('span:last-child').textContent = linked
+      ? `Linked to ${linkCount} server${linkCount === 1 ? '' : 's'}`
+      : 'Minecraft account not linked';
     initSkin(identity || (username ? { username } : null));
   }
 

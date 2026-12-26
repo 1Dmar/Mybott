@@ -80,6 +80,17 @@ test('Player Center highlights the player overview and measures achievement comp
   assert.doesNotMatch(styles, /#7257f5|#b15cff|#6c5ce7/);
 });
 
+test('Player Center gives the linked animated skin a prominent responsive hero position', () => {
+  assert.match(page, /class="profile-section player-cover player-hero"/);
+  assert.match(page, /class="player-hero-layout"/);
+  assert.match(page, /id="skinRender" class="player-hero-skin"/);
+  assert.match(page, /class="player-quick-stats"/);
+  assert.match(script, /body\.apng\?pose=walk&format=apng[\s\S]*size=320/);
+  assert.match(styles, /@keyframes playerSkinFloat/);
+  assert.match(styles, /@media \(max-width: 900px\)[\s\S]*player-column\.right-column \{ grid-template-columns: minmax\(0, 1fr\)/);
+  assert.match(styles, /@media \(max-width: 680px\)[\s\S]*player-hero-skin \{ width: 100%; height: 176px/);
+});
+
 test('player achievement pages show server-owned earned badges only', () => {
   assert.match(source, /app\.get\('\/api\/player\/achievements'/);
   assert.match(source, /processServerAchievementEvents\(documents\)/);
