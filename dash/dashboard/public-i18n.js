@@ -9,6 +9,7 @@
   const originalAttributes = new WeakMap();
   const dictionaries = {
     en: {
+      'Player Center': 'Player Center', 'Achievements': 'Achievements',
       'English': 'English', 'العربية': 'Arabic', 'Español': 'Spanish', '中文': 'Chinese',
       'Theme': 'Theme', 'Account': 'Account', 'Preferences': 'Preferences', 'Login': 'Login', 'Open navigation': 'Open navigation', 'Close navigation': 'Close navigation',
       'Open your Dashboard': 'Open your Dashboard', 'Account avatar': 'Account avatar', 'Account home': 'Account home', 'Logout': 'Logout',
@@ -23,6 +24,7 @@
       'Language': 'Language', 'Dashboard language': 'Dashboard language', 'Choose a language': 'Choose a language', 'Language saved.': 'Language saved.', 'Language could not be saved.': 'Language could not be saved.'
     },
     ar: {
+      'Player Center': 'مركز اللاعب', 'Achievements': 'الإنجازات',
       'English': 'الإنجليزية', 'العربية': 'العربية', 'Español': 'الإسبانية', '中文': 'الصينية',
       'Theme': 'المظهر', 'Account': 'الحساب', 'Preferences': 'التفضيلات', 'Login': 'تسجيل الدخول', 'Open navigation': 'فتح التنقل', 'Close navigation': 'إغلاق التنقل',
       'Open your Dashboard': 'فتح لوحة التحكم', 'Account avatar': 'صورة الحساب', 'Account home': 'الرئيسية', 'Logout': 'تسجيل الخروج',
@@ -37,9 +39,11 @@
       'Language': 'اللغة', 'Dashboard language': 'لغة لوحة التحكم', 'Choose a language': 'اختر اللغة', 'Language saved.': 'تم حفظ اللغة.', 'Language could not be saved.': 'تعذر حفظ اللغة.'
     },
     es: {
+      'Player Center': 'Centro del jugador', 'Achievements': 'Logros',
       'English': 'Inglés', 'العربية': 'Árabe', 'Español': 'Español', '中文': 'Chino', 'Theme': 'Tema', 'Account': 'Cuenta', 'Preferences': 'Preferencias', 'Login': 'Iniciar sesión', 'Open navigation': 'Abrir navegación', 'Close navigation': 'Cerrar navegación', 'Open your Dashboard': 'Abrir tu panel', 'Account avatar': 'Avatar de cuenta', 'Account home': 'Inicio', 'Logout': 'Cerrar sesión', 'Workspace': 'Espacio de trabajo', 'Administration': 'Administración', 'General': 'General', 'Features': 'Funciones', 'Others': 'Otros', 'Managed server': 'Servidor administrado', 'Overview': 'Resumen', 'Configuration': 'Configuración', 'Intelligence': 'Inteligencia', 'Action Center': 'Centro de acciones', 'Smart Actions': 'Acciones inteligentes', 'Modules': 'Módulos', 'Moderation': 'Moderación', 'Audit': 'Auditoría', 'Back to My Servers': 'Volver a mis servidores', 'Premium': 'Premium', 'Partners': 'Socios', 'Change Log': 'Registro de cambios', 'Support Inbox': 'Bandeja de soporte', 'Send Email': 'Enviar correo', 'Test Lab': 'Laboratorio', 'AI Assistant': 'Asistente IA', 'Dashboard': 'Panel', 'Public website': 'Sitio público', 'My servers': 'Mis servidores', 'Try Demo': 'Probar demo', 'Plugin': 'Plugin', 'Add to Discord': 'Añadir a Discord', 'Open dashboard': 'Abrir panel', 'Save': 'Guardar', 'Saved': 'Guardado', 'Cancel': 'Cancelar', 'Close': 'Cerrar', 'Refresh': 'Actualizar', 'Loading…': 'Cargando…', 'Loading...': 'Cargando...', 'Try again': 'Intentar de nuevo', 'Copy link': 'Copiar enlace', 'Copied to clipboard!': '¡Enlace copiado!', 'Logout failed': 'Error al cerrar sesión', 'Logout could not be completed. Please try again.': 'No se pudo completar el cierre de sesión. Inténtalo de nuevo.', 'Server workspace': 'Espacio del servidor', 'Server status': 'Estado del servidor', 'Not measured': 'Sin medir', 'No data available': 'No hay datos disponibles', 'Last seen': 'Última vez visto', 'Players': 'Jugadores', 'Online': 'En línea', 'Offline': 'Fuera de línea', 'Status': 'Estado', 'Error': 'Error', 'Success': 'Éxito', 'Language': 'Idioma', 'Dashboard language': 'Idioma del panel', 'Choose a language': 'Elegir idioma', 'Language saved.': 'Idioma guardado.', 'Language could not be saved.': 'No se pudo guardar el idioma.'
     },
     zh: {
+      'Player Center': '玩家中心', 'Achievements': '成就',
       'English': '英语', 'العربية': '阿拉伯语', 'Español': '西班牙语', '中文': '中文', 'Theme': '主题', 'Account': '账户', 'Preferences': '偏好设置', 'Login': '登录', 'Open navigation': '打开导航', 'Close navigation': '关闭导航', 'Account home': '账户主页', 'Logout': '退出登录', 'Workspace': '工作区', 'Administration': '管理', 'General': '常规', 'Features': '功能', 'Others': '其他', 'Managed server': '托管服务器', 'Overview': '概览', 'Configuration': '配置', 'Intelligence': '智能分析', 'Action Center': '操作中心', 'Smart Actions': '智能操作', 'Modules': '模块', 'Moderation': '审核', 'Audit': '审计', 'Back to My Servers': '返回我的服务器', 'Premium': '高级版', 'Partners': '合作伙伴', 'Change Log': '更新日志', 'Support Inbox': '支持收件箱', 'Send Email': '发送邮件', 'Test Lab': '测试实验室', 'AI Assistant': 'AI 助手', 'Dashboard': '控制面板', 'Public website': '公共网站', 'My servers': '我的服务器', 'Try Demo': '试用演示', 'Plugin': '插件', 'Add to Discord': '添加到 Discord', 'Open dashboard': '打开控制面板', 'Save': '保存', 'Saved': '已保存', 'Cancel': '取消', 'Close': '关闭', 'Refresh': '刷新', 'Loading…': '加载中…', 'Loading...': '加载中...', 'Try again': '重试', 'Copy link': '复制链接', 'Copied to clipboard!': '链接已复制！', 'Server workspace': '服务器工作区', 'Server status': '服务器状态', 'Not measured': '尚未测量', 'No data available': '暂无数据', 'Last seen': '最后在线', 'Players': '玩家', 'Online': '在线', 'Offline': '离线', 'Status': '状态', 'Error': '错误', 'Success': '成功', 'Language': '语言', 'Dashboard language': '控制面板语言', 'Choose a language': '选择语言', 'Language saved.': '语言已保存。', 'Language could not be saved.': '无法保存语言。'
     }
   };
