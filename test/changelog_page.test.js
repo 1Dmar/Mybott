@@ -24,8 +24,27 @@ test('Changelog page includes crawlable release content in the initial HTML', ()
 
 test('API default changelog includes the current platform update', () => {
   const { DEFAULT_CHANGELOG_ENTRIES } = require('../bot/utils/changelogData');
-  assert.equal(DEFAULT_CHANGELOG_ENTRIES[0].version, 'Unreleased');
-  assert.match(DEFAULT_CHANGELOG_ENTRIES[0].sections.flatMap(section => section.items).join(' '), /Remote Minecraft command execution is not available/);
+  assert.equal(DEFAULT_CHANGELOG_ENTRIES[1].version, 'Unreleased');
+  assert.match(DEFAULT_CHANGELOG_ENTRIES[1].sections.flatMap(section => section.items).join(' '), /Remote Minecraft command execution is not available/);
+});
+
+test('Changelog includes the December 26 update with its banner', () => {
+  const { DEFAULT_CHANGELOG_ENTRIES } = require('../bot/utils/changelogData');
+  const latest = DEFAULT_CHANGELOG_ENTRIES[0];
+  assert.equal(latest.date, 'December 26, 2026');
+  assert.equal(latest.title, 'Player Center, achievements, presets and more');
+  const items = latest.sections.flatMap(section => section.items).join(' ');
+  assert.match(items, /Player Center has been redesigned/);
+  assert.match(items, /custom achievements for their own server/);
+  assert.match(items, /Saved Server Presets/);
+  assert.match(items, /locked to servers with an active Premium subscription/);
+  assert.match(items, /Partner pages/);
+  assert.match(items, /Live Stats/);
+  assert.match(items, /SpigotMC and Modrinth/);
+  assert.match(page, /datetime="2026-12-26"/);
+  assert.match(page, /Player Center, achievements, presets and more/);
+  const banner = fs.readFileSync(path.join(__dirname, '..', 'dash', 'dashboard', 'assets', 'changelog-banner.png'));
+  assert.ok(banner.length > 100000, 'changelog banner asset must be the uploaded update artwork');
 });
 
 test('Changelog page uses the public homepage navbar', () => {

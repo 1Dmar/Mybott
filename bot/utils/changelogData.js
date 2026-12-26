@@ -1,5 +1,16 @@
 const DEFAULT_CHANGELOG_ENTRIES = [
   {
+    version: 'Unreleased', date: 'December 26, 2026', title: 'Player Center, achievements, presets and more',
+    description: 'A redesigned Player Center, server achievements, saved presets, premium feature locking, partner theme fixes, steadier live stats, and our ProMC Secure plugin on SpigotMC and Modrinth.',
+    categories: ['NEW','IMPROVED','FIXED'],
+    sections: [
+      { title: 'Player Center & Achievements', items: ['Player Center has been redesigned with a cleaner, more beautiful layout.', 'Players can now explore and manage their Achievements from one place.', 'Server owners can create and manage custom achievements for their own server.'] },
+      { title: 'Server presets & Premium', items: ['Saved Server Presets let you apply ready-made configurations (SMP, Lifesteal, Minigames, Lobby, Survival) in one click.', 'Premium Pro and Ultimate features are now locked to servers with an active Premium subscription.'] },
+      { title: 'Fixes & improvements', items: ['Fixed Light/Dark Mode on Partner pages so sections no longer stay white in Dark Mode.', 'Live Stats now reports more accurate and stable server status data.'] },
+      { title: 'ProMC Secure plugin', items: ['Our ProMC Secure plugin is now available on SpigotMC and Modrinth.'] },
+    ],
+  },
+  {
     version: 'Unreleased', date: 'December 23, 2026', title: 'A more connected, clearer server experience',
     description: 'Recent updates bring Minecraft connection health, server operations, player identity, and privacy into one server-scoped experience.',
     categories: ['NEW', 'IMPROVED', 'SECURITY'],
