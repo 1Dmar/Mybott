@@ -8,11 +8,14 @@ const path = require('path');
 const handler = fs.readFileSync(path.join(__dirname, '../bot/events/messageCreate.js'), 'utf8');
 const terms = fs.readFileSync(path.join(__dirname, '../dash/dashboard/pages/TermsOfService.html'), 'utf8');
 const privacy = fs.readFileSync(path.join(__dirname, '../dash/dashboard/pages/PrivacyPolicy.html'), 'utf8');
+const dashIndex = fs.readFileSync(path.join(__dirname, '../dash/index.js'), 'utf8');
 const {
   RULES_COMMAND,
   RULES_UPDATED_AT,
   TERMS_URL,
   PRIVACY_URL,
+  SUPPORT_URL,
+  buildBotRulesMessages,
   buildBotRulesContent,
 } = require('../bot/utils/botRulesMessage');
 
@@ -21,7 +24,7 @@ test('rules uses a hard-to-guess prefix command name with no owner check', () =>
   assert.doesNotMatch(handler, /isBotOwner/);
   assert.doesNotMatch(handler, /OWNER_ID/);
   assert.match(handler, /message\.delete\(\)/);
-  assert.match(handler, /buildBotRulesContent\(\)/);
+  assert.match(handler, /buildBotRulesMessages\(\)/);
   // No slash command is registered for rules.
   const slashDir = path.join(__dirname, '../bot/Commands/Slash');
   const slashFiles = [];
@@ -62,4 +65,30 @@ test('rules message links the updated legal pages and shows the update date', ()
   assert.match(terms, /Copying or replicating the bot/);
   assert.match(privacy, /Last updated: December 26, 2026/);
   assert.match(privacy, /Effective date: December 26, 2026/);
+});
+
+test('rules are sent as two messages split at the --- separator', () => {
+  const messages = buildBotRulesMessages();
+  assert.equal(messages.length, 2);
+  assert.ok(messages[0].endsWith('---'), 'first message must end with ---');
+  assert.ok(messages[1].startsWith('---'), 'second message must start with ---');
+  assert.match(messages[0], /Bot Invitation/);
+  assert.match(messages[1], /Rules last updated/);
+  for (const part of messages) assert.ok(part.length < 2000, 'each message must fit Discord limits');
+});
+
+test('every link is wrapped in angle brackets so no embed preview appears', () => {
+  const content = buildBotRulesContent();
+  const urls = content.match(/https?:\/\/[^\s)>]+/g) || [];
+  assert.ok(urls.length >= 5, 'expected legal and support links');
+  for (const url of urls) {
+    assert.ok(content.includes(`<${url}>`), `${url} must be wrapped in < >`);
+  }
+  assert.doesNotMatch(content, /\]\((https?:\/\/)/, 'links must not use markdown link syntax');
+});
+
+test('support link uses the website discord path and the site redirects it', () => {
+  assert.equal(SUPPORT_URL, 'https://promcbot.dev/discord');
+  assert.match(buildBotRulesContent(), /<https:\/\/promcbot\.dev\/discord>/);
+  assert.match(dashIndex, /app\.get\('\/discord',.*discord\.gg\/6FjFYStz5a/);
 });

@@ -19,7 +19,7 @@ const ServerInfo = require("../Models/Server");
 const PluginInstance = require("../Models/PluginInstance");
 const { getForGuild } = require('../utils/entitlementService');
 const { legacyPrefixEnabled } = require('../utils/legacyCommandPolicy');
-const { RULES_COMMAND, buildBotRulesContent } = require('../utils/botRulesMessage');
+const { RULES_COMMAND, buildBotRulesMessages } = require('../utils/botRulesMessage');
 const { generateServerStatusImage, WALLPAPERS } = require("./interactionCreate");
 const ApiKey = require('../Models/apiKey');
 const BumpedServer = require('../Models/bumpedServer');
@@ -115,7 +115,9 @@ const handleMainMessage = async (client, message) => {
     // and it always works even when legacy prefix commands are disabled.
     if (cmd === RULES_COMMAND) {
         try { await message.delete(); } catch (error) { /* continue even if deletion fails */ }
-        await message.channel.send({ content: buildBotRulesContent(), allowedMentions: { parse: [] } });
+        for (const part of buildBotRulesMessages()) {
+            await message.channel.send({ content: part, allowedMentions: { parse: [] } });
+        }
         return;
     }
 

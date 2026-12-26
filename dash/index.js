@@ -1314,6 +1314,7 @@ app.delete('/api/admin/members/:discordId', isAuthenticated, requireAdminRole, r
 });
 app.get('/privacy', (req, res) => res.redirect(308, '/privacy-policy'));
 app.get('/terms', (req, res) => res.redirect(308, '/terms-of-service'));
+app.get('/discord', (req, res) => res.redirect(302, 'https://discord.gg/6FjFYStz5a'));
 app.get('/loading-auth', (req, res) => res.sendFile(path.join(dashDir, 'Loading', 'loading.html')));
 app.get('/invitebot', (req, res) => {
   const inviteUrl = buildBotInviteUrl(DISCORD_CLIENT_ID);

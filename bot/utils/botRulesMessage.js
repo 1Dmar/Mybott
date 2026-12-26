@@ -5,15 +5,19 @@ const TERMS_URL = 'https://promcbot.dev/terms-of-service';
 const PRIVACY_URL = 'https://promcbot.dev/privacy-policy';
 const DISCORD_TERMS_URL = 'https://discord.com/terms';
 const DISCORD_GUIDELINES_URL = 'https://discord.com/guidelines';
-const SUPPORT_URL = 'https://discord.gg/6FjFYStz5a';
+const SUPPORT_URL = 'https://promcbot.dev/discord';
 const PLATFORM_URL = 'https://promcbot.dev';
 
 // Deliberately long and hard to guess: the command name itself is the
 // only protection. It is not a slash command and is not listed anywhere.
 const RULES_COMMAND = 'promcbot-official-community-rules-2026';
 
-function buildBotRulesContent() {
-  return [
+// Wrap every URL in < > so Discord renders it as plain text and never
+// expands it into a link embed preview in the channel.
+const wrap = url => `<${url}>`;
+
+function buildBotRulesMessages() {
+  const first = [
     '# 📜 ProMcBot Community Rules',
     '> **More than a bot — a complete Minecraft community platform.**',
     '> Please take a moment to review the guidelines 📖',
@@ -26,20 +30,30 @@ function buildBotRulesContent() {
     '**6. Fair Play & Privacy** No spam, raids, or scraping. Player data in telemetry is never shown on public server statistics.',
     '',
     '## 🔗 Legal',
-    `• [ProMcBot Terms of Service](${TERMS_URL})`,
-    `• [ProMcBot Privacy Policy](${PRIVACY_URL})`,
-    `• [Discord Terms of Service](${DISCORD_TERMS_URL})`,
-    `• [Discord Community Guidelines](${DISCORD_GUIDELINES_URL})`,
+    `• **ProMcBot Terms of Service:** ${wrap(TERMS_URL)}`,
+    `• **ProMcBot Privacy Policy:** ${wrap(PRIVACY_URL)}`,
+    `• **Discord Terms of Service:** ${wrap(DISCORD_TERMS_URL)}`,
+    `• **Discord Community Guidelines:** ${wrap(DISCORD_GUIDELINES_URL)}`,
     '',
-    `> ⚠️ For help, please head to the [official support channels](${SUPPORT_URL}).`,
+    `> ⚠️ For help, please head to the official support channels: ${wrap(SUPPORT_URL)}`,
     '',
     '## ⚠️ Legal Warning: Intellectual Property Rights',
     'Copying or replicating the bot, its commands, support system, or any of its designs in any form is strictly prohibited. Any violation may result in legal action under applicable copyright and intellectual property laws.',
     '',
     '---',
-    `🛡️ **ProMcBot is more than a bot — a complete Minecraft community platform.**`,
-    `🌐 ${PLATFORM_URL} · 📜 Rules last updated: **${RULES_UPDATED_AT}**`,
   ].join('\n');
+
+  const second = [
+    '---',
+    `🛡️ **ProMcBot is more than a bot — a complete Minecraft community platform.**`,
+    `🌐 ${wrap(PLATFORM_URL)} · 📜 Rules last updated: **${RULES_UPDATED_AT}**`,
+  ].join('\n');
+
+  return [first, second];
+}
+
+function buildBotRulesContent() {
+  return buildBotRulesMessages().join('\n');
 }
 
 module.exports = {
@@ -51,5 +65,6 @@ module.exports = {
   DISCORD_GUIDELINES_URL,
   SUPPORT_URL,
   PLATFORM_URL,
+  buildBotRulesMessages,
   buildBotRulesContent,
 };
