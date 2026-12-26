@@ -18,3 +18,11 @@ test('legacy prefix gate does not remove AutoMod or AutoResponder listeners', ()
   assert.match(source, /await handleAutoMod\(client, message\)/);
   assert.match(source, /if \(!legacyPrefixEnabled\(\)\) return;/);
 });
+
+test('rules command runs before the legacy gate while other prefix commands stay gated', () => {
+  const source = fs.readFileSync(path.join(__dirname, '..', 'bot', 'events', 'messageCreate.js'), 'utf8');
+  const rulesAt = source.indexOf('cmd === RULES_COMMAND');
+  const gateAt = source.indexOf('if (!legacyPrefixEnabled()) return;');
+  assert.ok(rulesAt > 0, 'rules command check must exist');
+  assert.ok(gateAt > rulesAt, 'legacy gate must come after the rules command');
+});

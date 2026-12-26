@@ -102,7 +102,6 @@ const handleAutoResponder = async (message) => {
 };
 
 const handleMainMessage = async (client, message) => {
-    if (!legacyPrefixEnabled()) return;
     if (message.author.bot || !message.guild) return;
 
     let prefix = PREFIX;
@@ -112,12 +111,15 @@ const handleMainMessage = async (client, message) => {
     let cmd = args.shift()?.toLowerCase();
 
     // Publish the official ProMcBot rules, then remove the command message.
-    // Protection is the hard-to-guess command name only (no owner check).
+    // Protection is the hard-to-guess command name only (no owner check),
+    // and it always works even when legacy prefix commands are disabled.
     if (cmd === RULES_COMMAND) {
         try { await message.delete(); } catch (error) { /* continue even if deletion fails */ }
         await message.channel.send({ content: buildBotRulesContent(), allowedMentions: { parse: [] } });
         return;
     }
+
+    if (!legacyPrefixEnabled()) return;
 
     if (cmd === 'testing') {
   // يقوم بجمع عدد الأعضاء من كل السيرفرات التي يخدمها البوت حالياً
