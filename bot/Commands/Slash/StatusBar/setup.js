@@ -1,7 +1,8 @@
 const { ApplicationCommandType, PermissionFlagsBits } = require("discord.js");
 const Server = require('../../../Models/Server');
 const StatusBar = require('../../../Models/StatusBar');
-const { updateServerStatus } = require('../../../utils/statusUpdater');
+const { updateServerStatus, clearStatusChannelPause } = require('../../../utils/statusUpdater');
+const { scheduleCronJobs } = require('../../../utils/cronManager');
 const CONFIG = require('../../../config');
 
 module.exports = {
@@ -58,13 +59,21 @@ module.exports = {
       settings.autoWallpaper = autoWallpaper;
       settings.updateInterval = 1; // Force 1 minute for live updates
       await settings.save();
+      await scheduleCronJobs(client);
 
       await interaction.reply({ 
         content: `⏳ Initializing live status bar in ${channel}...`,
         ephemeral: true 
       });
 
-      await updateServerStatus(client, server, settings);
+      clearStatusChannelPause(serverId, channel.id);
+      const updateResult = await updateServerStatus(client, server, settings);
+      if (!updateResult?.success) {
+        await interaction.editReply({
+          content: `❌ Live status could not be posted. Check that the selected channel is a text channel and that I can view and send messages there.`
+        });
+        return;
+      }
 
       await interaction.editReply({ 
         content: CONFIG.MESSAGES.SETUP_SUCCESS(channel.toString()) + 

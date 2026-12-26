@@ -1,9 +1,12 @@
 const { AttachmentBuilder } = require('discord.js');
 const axios = require('axios');
+const { createHash } = require('crypto');
 const PlayerHistory = require('../Models/PlayerHistory');
 const path = require('path');
 const fs = require('fs');
 const statusUpdateLocks = new Map();
+const pausedStatusChannels = new Map();
+const STATUS_CHANNEL_RETRY_MS = 10 * 60 * 1000;
 let createCanvas;
 let loadImage;
 let registerFont;
@@ -20,6 +23,29 @@ if (typeof registerFont === 'function' && fs.existsSync(path.join(fontsDir, 'd.t
 }
 
 const cleanIP = (ip) => ip ? ip.replace(/^https?:\/\//, '').split(':')[0] : '';
+const statusChannelKey = (serverId, channelId) => `${serverId}:${channelId || 'missing'}`;
+
+function pauseStatusChannel(key, message) {
+    const previous = pausedStatusChannels.get(key);
+    if (!previous?.warned) console.warn(message);
+    pausedStatusChannels.set(key, {
+        retryAt: Date.now() + STATUS_CHANNEL_RETRY_MS,
+        warned: true
+    });
+}
+
+function statusSendNonce(serverId, channelId) {
+    return createHash('sha256').update(`${serverId}:${channelId}`).digest('hex').slice(0, 24);
+}
+
+module.exports.clearStatusChannelPause = (serverId, channelId) => {
+    const prefix = `${serverId}:`;
+    for (const key of pausedStatusChannels.keys()) {
+        if (key === statusChannelKey(serverId, channelId) || key.startsWith(prefix)) {
+            pausedStatusChannels.delete(key);
+        }
+    }
+};
 
 // رابط القالب الخاص بك (ثابت ولا يتغير)
 const CARD_TEMPLATE_URL = "https://i.ibb.co/zWdqPyQh/4.png";
@@ -218,9 +244,30 @@ async function generateStatusImage(server, statusData, translate = (key) => key)
 // ==========================================
 module.exports.updateServerStatus = async (client, server, settings) => {
     const lockKey = String(server?.serverId || settings?.serverId || '');
+    const channelKey = statusChannelKey(lockKey, settings?.statusChannelId);
+    if ((pausedStatusChannels.get(channelKey)?.retryAt || 0) > Date.now()) {
+        return { success: false, reason: 'channel_paused' };
+    }
     if (lockKey && statusUpdateLocks.get(lockKey)) return statusUpdateLocks.get(lockKey);
     const run = (async () => {
     try {
+        if (!settings?.statusChannelId) {
+            pauseStatusChannel(channelKey, `Status image update paused for ${server.serverName || lockKey}: no status channel is configured.`);
+            return { success: false, reason: 'channel_unavailable' };
+        }
+        let channel;
+        try {
+            channel = await client.channels.fetch(settings.statusChannelId);
+        } catch (error) {
+            pauseStatusChannel(channelKey, `Status image update paused for ${server.serverName || lockKey}: configured status channel could not be fetched (${error?.message || 'unknown error'}).`);
+            return { success: false, reason: 'channel_unavailable' };
+        }
+        if (!channel || typeof channel.send !== 'function') {
+            pauseStatusChannel(channelKey, `Status image update paused for ${server.serverName || lockKey}: configured status channel is not sendable.`);
+            return { success: false, reason: 'channel_unavailable' };
+        }
+        pausedStatusChannels.delete(channelKey);
+
         const status = await checkServerStatus(
             server.serverType === 'java' ? server.javaIP : server.bedrockIP,
             server.serverType === 'java' ? server.javaPort : server.bedrockPort,
@@ -247,17 +294,15 @@ module.exports.updateServerStatus = async (client, server, settings) => {
         const imageBuffer = await generateStatusImage(server, status.data, translate);
         if (!imageBuffer) {
             console.warn('Status image update skipped: renderer unavailable.');
-            return;
+            return { success: false, reason: 'renderer_unavailable' };
         }
         const attachment = new AttachmentBuilder(imageBuffer, { name: 'status.png' });
 
-        const channel = await client.channels.fetch(settings.statusChannelId);
-        if (!channel || typeof channel.send !== 'function') {
-            console.warn(`Status image update skipped for ${server.serverName || server.serverId}: configured status channel is not sendable.`);
-            return;
-        }
-
-        if (settings.statusMessageId && channel.messages && typeof channel.messages.fetch === 'function') {
+        if (settings.statusMessageId) {
+            if (!channel.messages || typeof channel.messages.fetch !== 'function') {
+                pauseStatusChannel(channelKey, `Status card update paused for ${server.serverName || lockKey}: the existing message cannot be fetched safely; refusing to send a duplicate.`);
+                return { success: false, reason: 'existing_message_unavailable' };
+            }
             try {
                 const message = await channel.messages.fetch(settings.statusMessageId);
                 await message.edit({ files: [attachment], content: '' });
@@ -265,23 +310,38 @@ module.exports.updateServerStatus = async (client, server, settings) => {
                 const code = Number(error?.code);
                 const isUnknownMessage = code === 10008 || String(error?.message || '').toLowerCase().includes('unknown message');
                 if (!isUnknownMessage) {
-                    console.warn(`Status card update skipped for ${server.serverName || server.serverId}: existing Discord message could not be edited (${error?.message || 'unknown error'}).`);
-                    return;
+                    pauseStatusChannel(channelKey, `Status card update paused for ${server.serverName || lockKey}: existing Discord message could not be edited (${error?.message || 'unknown error'}).`);
+                    return { success: false, reason: 'message_edit_failed' };
                 }
-                const newMessage = await channel.send({ files: [attachment] });
+                const newMessage = await channel.send({
+                    files: [attachment],
+                    nonce: statusSendNonce(lockKey, settings.statusChannelId),
+                    enforceNonce: true
+                });
                 settings.statusMessageId = newMessage.id;
                 await settings.save();
             }
         } else {
-            const newMessage = await channel.send({ files: [attachment] });
+            const newMessage = await channel.send({
+                files: [attachment],
+                nonce: statusSendNonce(lockKey, settings.statusChannelId),
+                enforceNonce: true
+            });
             settings.statusMessageId = newMessage.id;
             await settings.save();
         }
 
         settings.lastUpdated = Date.now();
         await settings.save();
+        return { success: true };
     } catch (error) {
-        console.error(`Status Update Error [${server.serverName}]:`, error.message);
+        const code = Number(error?.code);
+        if ([10003, 50001, 50013].includes(code)) {
+            pauseStatusChannel(channelKey, `Status image update paused for ${server.serverName || lockKey}: Discord rejected access to the configured status channel (${error.message}).`);
+        } else {
+            console.error(`Status Update Error [${server.serverName}]:`, error.message);
+        }
+        return { success: false, reason: 'update_failed' };
     }
     })();
     if (lockKey) {

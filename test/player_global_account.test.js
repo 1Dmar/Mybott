@@ -67,6 +67,19 @@ test('Player Center reuses the Discord dashboard shell and puts the Minecraft sc
   assert.match(page, /id="playerServers"/);
 });
 
+test('Player Center highlights the player overview and measures achievement completion per server', () => {
+  assert.match(page, /class="player-section-tabs"/);
+  assert.match(page, /id="minecraftLinkState"/);
+  assert.match(page, /id="achievementProgressBar"/);
+  assert.match(page, /id="playerSettings"/);
+  assert.match(script, /result\.configuredCount/);
+  assert.match(script, /achievementProgressBar'\)\.parentElement\.setAttribute\('aria-valuenow'/);
+  assert.match(source, /configuredCount: config\?\.achievements\?\.length \|\| 0/);
+  assert.match(styles, /--player-accent: #876116/);
+  assert.match(styles, /\.player-page\.dark \{ --player-accent: #e0bd65/);
+  assert.doesNotMatch(styles, /#7257f5|#b15cff|#6c5ce7/);
+});
+
 test('player achievement pages show server-owned earned badges only', () => {
   assert.match(source, /app\.get\('\/api\/player\/achievements'/);
   assert.match(source, /processServerAchievementEvents\(documents\)/);
@@ -126,7 +139,7 @@ test('server selection comes from saved Minecraft game-server records, not Disco
   assert.match(source, /const serverQuery = \{ javaIP: \{ \$type: 'string', \$ne: '' \}, serverType: \{ \$ne: 'bedrock' \} \}/);
   assert.match(source, /serverName/);
   assert.match(source, /canClaim: Boolean\(instance\)/);
-  assert.match(page, /Choose a Minecraft server/);
+  assert.match(page, /Your servers/);
   assert.match(script, /Plugin not registered/);
   assert.match(source, /plugin_not_registered/);
 });

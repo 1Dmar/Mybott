@@ -2150,12 +2150,15 @@ app.get('/api/player/achievements', isAuthenticated, requireDatabaseReady, async
   if (!/^\d{5,25}$/.test(serverId)) return res.status(400).json({ success: false, error: 'invalid_player_server' });
   const accountRecord = await ensureGlobalPlayerAccount(req.user.id);
   const account = accountRecord ? accountRecord.toObject ? accountRecord.toObject() : accountRecord : null;
-  if (!account) return res.json({ success: true, serverId, achievements: [] });
+  if (!account) return res.json({ success: true, serverId, achievements: [], configuredCount: 0 });
   const links = await PlayerServerLink.find({ accountId: account._id, serverId }).select('identityId').lean();
-  if (!links.length) return res.json({ success: true, serverId, achievements: [] });
+  if (!links.length) return res.json({ success: true, serverId, achievements: [], configuredCount: 0 });
   const identities = await MinecraftIdentity.find({ _id: { $in: links.map(link => link.identityId) }, accountId: account._id, active: true }).select('uuid').lean();
   const uuids = [...new Set(identities.map(identity => String(identity.uuid).toLowerCase()))];
-  if (!uuids.length) return res.json({ success: true, serverId, achievements: [] });
+  if (!uuids.length) {
+    const config = await ServerAchievementConfig.findOne({ serverId }).select('achievements').lean();
+    return res.json({ success: true, serverId, achievements: [], configuredCount: config?.achievements?.length || 0 });
+  }
   const [config, awards] = await Promise.all([
     ServerAchievementConfig.findOne({ serverId }).lean(),
     ServerAchievementAward.find({ serverId, uuid: { $in: uuids } }).sort({ awardedAt: -1 }).lean(),
@@ -2168,7 +2171,7 @@ app.get('/api/player/achievements', isAuthenticated, requireDatabaseReady, async
     seenAchievementIds.add(definition.id);
     return [{ id: definition.id, title: definition.title, icon: definition.icon, awardedAt: award.awardedAt }];
   });
-  res.json({ success: true, serverId, achievements });
+  res.json({ success: true, serverId, achievements, configuredCount: config?.achievements?.length || 0 });
 });
 
 app.get('/api/guilds/:guildId/player-achievements', isAuthenticated, requireGuildManager, requireDatabaseReady, async (req, res) => {

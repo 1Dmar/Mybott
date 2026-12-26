@@ -32,7 +32,13 @@ module.exports = {
         });
       }
 
-      await updateServerStatus(client, server, settings);
+      const updateResult = await updateServerStatus(client, server, settings);
+      if (!updateResult?.success) {
+        return interaction.reply({
+          content: `${client.emojis.ERROR} Status could not be updated. Check the configured channel and the bot's permissions.`,
+          ephemeral: true
+        });
+      }
       interaction.reply({ 
         content: CONFIG.MESSAGES.UPDATE_SUCCESS, 
         ephemeral: true 

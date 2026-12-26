@@ -67,6 +67,9 @@
     $('minecraftAccountType').textContent = identity
       ? `${identity.accountType === 'online' ? 'Official Minecraft account' : 'Linked Minecraft identity'}${identity.verificationLevel ? ` · ${String(identity.verificationLevel).replace(/_/g, ' ')}` : ''}`
       : 'Choose a server below to link your Minecraft identity.';
+    const linked = Boolean(username && (accountData?.links || []).length);
+    $('minecraftLinkState').classList.toggle('is-linked', linked);
+    $('minecraftLinkState').querySelector('span:last-child').textContent = linked ? 'Minecraft account linked' : 'Minecraft account not linked';
     initSkin(identity || (username ? { username } : null));
   }
 
@@ -100,6 +103,10 @@
     if (servers.some(server => String(server.id) === previous)) select.value = previous;
     else if (servers.length) select.value = String(servers[0].id);
     $('achievementCount').textContent = '0 earned';
+    $('achievementProgressValue').textContent = '0';
+    $('achievementProgressLabel').textContent = 'badges earned';
+    $('achievementProgressBar').style.width = '0%';
+    $('achievementProgressBar').parentElement.setAttribute('aria-valuenow', '0');
     if (!servers.length) $('achievementPreview').innerHTML = '<div class="player-empty">Link a Minecraft server to see its achievement badges.</div>';
   }
 
@@ -109,11 +116,20 @@
     const viewAll = document.querySelector('#playerAchievements .achievement-view-all');
     if (viewAll) viewAll.href = serverId ? `/player/achievements?serverId=${encodeURIComponent(serverId)}` : '/player/achievements';
     if (!serverId) return;
+    $('achievementProgressValue').textContent = '…';
+    $('achievementProgressBar').style.width = '0%';
+    $('achievementProgressBar').parentElement.setAttribute('aria-valuenow', '0');
     try {
       const result = await api(`/api/player/achievements?serverId=${encodeURIComponent(serverId)}`);
       if (requestId !== achievementRequestId) return;
       const achievements = result.achievements || [];
+      const configuredCount = Math.max(0, Number(result.configuredCount) || 0);
+      const progress = configuredCount ? Math.min(100, achievements.length / configuredCount * 100) : 0;
       $('achievementCount').textContent = `${achievements.length} earned`;
+      $('achievementProgressValue').textContent = configuredCount ? `${achievements.length}/${configuredCount}` : String(achievements.length);
+      $('achievementProgressLabel').textContent = configuredCount ? 'server badges earned' : 'badges earned';
+      $('achievementProgressBar').style.width = `${progress}%`;
+      $('achievementProgressBar').parentElement.setAttribute('aria-valuenow', String(Math.round(progress)));
       $('achievementPreview').innerHTML = achievements.length
         ? achievements.slice(0, 5).map(item => {
           const date = new Date(item.awardedAt);
@@ -127,6 +143,9 @@
         : '<div class="player-empty">No badges earned on this server yet.</div>';
     } catch (error) {
       if (requestId !== achievementRequestId) return;
+      $('achievementCount').textContent = 'Unavailable';
+      $('achievementProgressValue').textContent = '—';
+      $('achievementProgressBar').parentElement.setAttribute('aria-valuenow', '0');
       $('achievementPreview').innerHTML = `<div class="player-empty danger">${escapeHtml(error.message || 'Achievement badges are unavailable.')}</div>`;
     }
   }
@@ -415,6 +434,15 @@
   }
 
   function setupControls() {
+    const sectionTabs = [...document.querySelectorAll('.player-section-tabs a')];
+    const activateSectionTab = () => {
+      const target = window.location.hash || sectionTabs[0]?.getAttribute('href');
+      sectionTabs.forEach(tab => tab.classList.toggle('is-active', tab.getAttribute('href') === target));
+    };
+    sectionTabs.forEach(tab => tab.addEventListener('click', activateSectionTab));
+    window.addEventListener('hashchange', activateSectionTab);
+    activateSectionTab();
+
     $('playerAchievementServer').addEventListener('change', loadPlayerAchievements);
     $('addServerToggle').addEventListener('click', () => {
       addingServer = !addingServer;

@@ -56,59 +56,71 @@
         <div class="player-account-info">
           <h1 id="discordPlayerName"><span data-user-name>Player</span><span class="badge-premium" id="playerAccessLabel">PLAYER</span></h1>
           <p><span>@</span><span data-user-username>Discord member</span> <span aria-hidden="true">·</span> Discord ID <span data-user-id>—</span></p>
+          <div class="player-link-state" id="minecraftLinkState"><span class="player-link-dot"></span><span>Checking Minecraft link…</span></div>
         </div>
         <div class="player-header-actions">
           <a class="primary-link" href="#playerServers"><i class="bx bx-server" aria-hidden="true"></i> Choose a server</a>
           <a href="/dashboard"><i class="bx bx-grid-alt" aria-hidden="true"></i> Account dashboard</a>
         </div>
       </div>
+      <div class="player-hero-bottom">
+        <div class="player-hero-caption">
+          <span class="player-eyebrow"><i class="bx bxs-magic-wand" aria-hidden="true"></i> YOUR MINECRAFT PROFILE</span>
+          <h2 id="playerWelcome">Player Center</h2>
+          <p>Measured progress across the Minecraft servers linked to your Discord account.</p>
+        </div>
+        <section class="dashboard-grid player-stats" aria-label="Measured player statistics">
+          <article class="stat-card">
+            <div class="stat-icon"><i class="bx bx-time-five" aria-hidden="true"></i></div>
+            <div class="stat-info"><h3>Play time</h3><p id="playTime">—</p><span class="stat-note">Measured across servers</span></div>
+          </article>
+          <article class="stat-card">
+            <div class="stat-icon"><i class="bx bx-log-in-circle" aria-hidden="true"></i></div>
+            <div class="stat-info"><h3>Sessions</h3><p id="sessions">—</p><span class="stat-note">Recorded joins</span></div>
+          </article>
+          <article class="stat-card">
+            <div class="stat-icon"><i class="bx bx-server" aria-hidden="true"></i></div>
+            <div class="stat-info"><h3>Servers</h3><p id="connectedServers">—</p><span class="stat-note">Connected worlds</span></div>
+          </article>
+        </section>
+      </div>
     </section>
 
-    <section class="player-intro" aria-labelledby="playerWelcome">
-      <div>
-        <div class="player-eyebrow"><i class="bx bxs-magic-wand" aria-hidden="true"></i> Your Minecraft profile</div>
-        <h2 id="playerWelcome">Player Center</h2>
-        <p>Your linked identity, measured progress and connected worlds—all in one place.</p>
-      </div>
-      <div class="page-actions">
-        <span class="mini-note" id="dataFreshness"><i class="bx bx-shield-quarter" aria-hidden="true"></i> Progress tied to recorded telemetry</span>
-      </div>
-    </section>
-
-    <section class="dashboard-grid player-stats" aria-label="Measured player statistics">
-      <article class="stat-card">
-        <div class="stat-icon"><i class="bx bx-time-five" aria-hidden="true"></i></div>
-        <div class="stat-info"><h3>Measured play time</h3><p id="playTime">—</p><span class="stat-note">Across linked servers</span></div>
-      </article>
-      <article class="stat-card">
-        <div class="stat-icon"><i class="bx bx-log-in-circle" aria-hidden="true"></i></div>
-        <div class="stat-info"><h3>Player sessions</h3><p id="sessions">—</p><span class="stat-note">Recorded joins</span></div>
-      </article>
-      <article class="stat-card">
-        <div class="stat-icon"><i class="bx bx-server" aria-hidden="true"></i></div>
-        <div class="stat-info"><h3>Connected worlds</h3><p id="connectedServers">—</p><span class="stat-note">Minecraft servers linked to you</span></div>
-      </article>
-    </section>
+    <nav class="player-section-tabs" aria-label="Player Center sections">
+      <a class="is-active" href="#playerAchievements"><i class="bx bxs-trophy" aria-hidden="true"></i> Achievements</a>
+      <a href="#playerServers"><i class="bx bxs-server" aria-hidden="true"></i> Servers</a>
+      <a href="#playerActivity"><i class="bx bx-pulse" aria-hidden="true"></i> Activity</a>
+      <a href="#playerSettings"><i class="bx bx-cog" aria-hidden="true"></i> Card & settings</a>
+    </nav>
 
     <div class="player-content-grid">
       <div class="player-column">
-        <section class="player-card" id="playerAchievements" aria-labelledby="achievementsTitle">
+        <section class="player-card player-achievement-panel" id="playerAchievements" aria-labelledby="achievementsTitle">
           <div class="player-card-heading">
-            <div><h3 id="achievementsTitle"><i class="bx bxs-trophy" aria-hidden="true"></i> Server achievements</h3><p>Badges earned on the selected Minecraft server.</p></div>
+            <div class="player-section-title">
+              <span class="player-section-icon"><i class="bx bxs-trophy" aria-hidden="true"></i></span>
+              <span><h3 id="achievementsTitle">Achievements</h3><p>Server badges earned from your Minecraft activity.</p></span>
+            </div>
             <div class="achievement-heading-actions"><span class="player-count-chip" id="achievementCount">—</span><a class="achievement-view-all" href="/player/achievements">View all <i class="bx bx-right-arrow-alt" aria-hidden="true"></i></a></div>
           </div>
-          <label class="player-achievement-server" for="playerAchievementServer">Server
-            <select id="playerAchievementServer" aria-label="Choose achievements server"><option value="">Link a Minecraft server first</option></select>
-          </label>
+          <div class="achievement-context-row">
+            <label class="player-achievement-server" for="playerAchievementServer"><i class="bx bxs-server" aria-hidden="true"></i><span>Server</span>
+              <select id="playerAchievementServer" aria-label="Choose achievements server"><option value="">Link a Minecraft server first</option></select>
+            </label>
+            <div class="achievement-progress-summary" aria-live="polite">
+              <span><strong id="achievementProgressValue">0</strong><small id="achievementProgressLabel">badges earned</small></span>
+              <span class="achievement-progress-track" role="progressbar" aria-label="Achievement completion" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="achievementProgressBar"></i></span>
+            </div>
+          </div>
           <div class="achievement-preview" id="achievementPreview" aria-live="polite">
             <div class="player-empty">Loading your milestones…</div>
           </div>
-          <div class="player-note"><i class="bx bx-info-circle" aria-hidden="true"></i><span>Each server owner defines their own badges. Only badges earned on this server appear here.</span></div>
+          <div class="player-note"><i class="bx bx-info-circle" aria-hidden="true"></i><span>Each server sets its own badges. Your award date is shown on every badge.</span></div>
         </section>
 
         <section class="player-card" id="playerServers" aria-labelledby="serversTitle">
           <div class="player-card-heading">
-            <div><h3 id="serversTitle"><i class="bx bxs-server" aria-hidden="true"></i> Choose a Minecraft server</h3><p>Select a linked server or search for another eligible world to connect.</p></div>
+            <div class="player-section-title"><span class="player-section-icon"><i class="bx bxs-server" aria-hidden="true"></i></span><span><h3 id="serversTitle">Your servers</h3><p>Connected Minecraft worlds and eligible servers you can link.</p></span></div>
           </div>
           <div id="serverPicker">
             <div class="server-toolbar">
@@ -136,21 +148,21 @@
       </div>
 
       <div class="player-column right-column">
-        <section class="player-card" aria-labelledby="identityTitle">
-          <div class="player-card-heading"><div><h3 id="identityTitle"><i class="bx bx-id-card" aria-hidden="true"></i> Minecraft identity</h3><p>Your linked in-game profile.</p></div></div>
+        <section class="player-card player-identity-card" aria-labelledby="identityTitle">
+          <div class="player-card-heading"><div class="player-section-title"><span class="player-section-icon"><i class="bx bx-id-card" aria-hidden="true"></i></span><span><h3 id="identityTitle">Minecraft identity</h3><p>Your linked in-game profile.</p></span></div></div>
           <div class="minecraft-identity">
             <img id="skinRender" src="/dashboard/assets/player-redesign/achievement-placeholder.svg" alt="Minecraft player skin" loading="lazy">
             <div><strong id="minecraftName">Not linked yet</strong><small id="minecraftAccountType">Link a server to connect your Minecraft identity.</small></div>
           </div>
+          <a class="identity-link-action" href="#playerServers"><i class="bx bx-link-alt" aria-hidden="true"></i> Manage linked servers</a>
         </section>
 
         <section class="player-card" id="playerActivity" aria-labelledby="activityTitle">
-          <div class="player-card-heading"><div><h3 id="activityTitle"><i class="bx bx-pulse" aria-hidden="true"></i> Recent activity</h3><p>Latest account and server link activity.</p></div></div>
+          <div class="player-card-heading"><div class="player-section-title"><span class="player-section-icon"><i class="bx bx-pulse" aria-hidden="true"></i></span><span><h3 id="activityTitle">Recent activity</h3><p>Recent account and server connections.</p></span></div></div>
           <div id="activityList" class="activity-list" aria-live="polite"><div class="player-empty">Loading activity…</div></div>
         </section>
-
         <section class="player-card" id="playerSettings" aria-labelledby="settingsTitle">
-          <div class="player-card-heading"><div><h3 id="settingsTitle"><i class="bx bx-cog" aria-hidden="true"></i> Profile & privacy</h3><p>Choose what appears on your public player card.</p></div></div>
+          <div class="player-card-heading"><div class="player-section-title"><span class="player-section-icon"><i class="bx bx-cog" aria-hidden="true"></i></span><span><h3 id="settingsTitle">Card & privacy</h3><p>Choose what appears on your public player card.</p></span></div></div>
           <details class="settings">
             <summary>Manage card and privacy settings</summary>
             <form id="cardForm" class="settings-content">

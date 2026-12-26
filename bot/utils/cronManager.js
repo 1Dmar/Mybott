@@ -22,12 +22,16 @@ module.exports.scheduleCronJobs = async (client) => {
     const allSettings = await client.db.StatusBar.find();
     
     for (const settings of allSettings) {
+      if (!settings.statusChannelId) continue;
       const interval = settings.updateInterval || 1;
       const job = cron.schedule(`*/${interval} * * * *`, async () => {
         try {
-          const server = await client.db.Server.findOne({ serverId: settings.serverId });
-          if (server) {
-            await updateServerStatus(client, server, settings);
+          const [server, latestSettings] = await Promise.all([
+            client.db.Server.findOne({ serverId: settings.serverId }),
+            client.db.StatusBar.findOne({ serverId: settings.serverId })
+          ]);
+          if (server && latestSettings) {
+            await updateServerStatus(client, server, latestSettings);
           }
         } catch (error) {
           console.error(`Cron Job Error [${settings.serverId}]:`, error.message);
