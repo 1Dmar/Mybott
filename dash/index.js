@@ -83,6 +83,28 @@ const { mapWithConcurrency } = require('./asyncPool');
 const { getTrustpilotStats } = require('./trustpilotStats');
 const { getSmartActionPreset, getSmartActionState, validateSmartActionChannel } = require('../bot/utils/smartActions');
 const { sendSupportEmail, DEFAULT_FROM_EMAIL } = require('../bot/utils/emailService');
+const SavedServerPreset = require('../bot/Models/SavedServerPreset');
+const {
+  PRESET_SECTIONS,
+  MAX_SAVED_PRESETS_PER_SERVER,
+  MAX_ENABLED_SMART_ACTIONS,
+  MAX_PRESET_NAME_LENGTH,
+  MAX_PRESET_DESCRIPTION_LENGTH,
+  BUILTIN_SERVER_PRESETS,
+  getBuiltinPreset,
+  validatePresetSections,
+  normalizePresetName,
+  collectCurrentPresetSections,
+  presetMatchesCurrent,
+  buildApplyPlan,
+  summarizePresetSections,
+  isModerationLocked,
+  lockedSmartActionKeys,
+  hasLockedPremiumSection,
+  stripLockedPresetSections,
+  presetLockReport,
+  redactLockedPresetSections,
+} = require('../bot/utils/serverPresets');
 const { tokenMatches, parseInbound, storeInbound, restoreMailgunAttachments, replyToConversation } = require('../bot/utils/supportInboxService');
 
 // Plugin heartbeats are sent every 15s (bounded to 30s by the plugin). Three
@@ -2451,14 +2473,14 @@ app.get('/smart-actions', isAuthenticated, (req, res) => res.sendFile(path.join(
 app.get('/premium', isAuthenticated, (req, res) => res.redirect(302, '/myservers'));
 
 // Dynamic Server Pages
-const serverPages = ['overview', 'settings', 'moderation', 'roles', 'logs', 'modules', 'welcome', 'premium', 'configuration', 'intelligence', 'actions', 'smart-actions', 'player-achievements', 'network-roles'];
+const serverPages = ['overview', 'settings', 'moderation', 'roles', 'logs', 'modules', 'welcome', 'premium', 'configuration', 'intelligence', 'actions', 'smart-actions', 'player-achievements', 'network-roles', 'presets'];
 serverPages.forEach(page => {
   const serveServerPage = (req, res) => {
     const filePath = path.join(dashDir, 'pages', `${page}.html`);
     if (fs.existsSync(filePath)) return res.sendFile(filePath);
     return res.status(404).sendFile(path.join(dashDir, '404', '404.html'));
   };
-  const pageGuard = page === 'network-roles' || page === 'premium' || page === 'player-achievements' ? requireGuildManager : requireGuildAccess;
+  const pageGuard = page === 'network-roles' || page === 'premium' || page === 'player-achievements' || page === 'presets' ? requireGuildManager : requireGuildAccess;
   app.get(`/myservers/:guildId/${page}`, isAuthenticated, pageGuard, serveServerPage);
   app.get(`/servers/:guildId/${page}`, isAuthenticated, requireGuildManager, (req, res) => res.redirect(302, `/myservers/${encodeURIComponent(req.params.guildId)}/${page}`));
 });
@@ -2925,6 +2947,437 @@ const automationInterval = setInterval(() => {
   }
 }, 5 * 60 * 1000);
 if (typeof automationInterval.unref === 'function') automationInterval.unref();
+
+// ── Saved Server Presets ──────────────────────────────────────────
+// A preset bundles moderation + Minecraft welcome + Smart Actions +
+// player achievements for a server type (SMP, Minigames, ...). Applying a
+// preset only touches those four sections, section by section, so locked
+// features are skipped with a reason instead of failing the whole apply.
+const PRESET_ERROR_MESSAGES = {
+  preset_name_required: 'Give the preset a name first.',
+  preset_sections_required: 'This preset has no settings sections to save or apply.',
+  welcome_message_required: 'Add a welcome message, or turn the welcome off in this preset.',
+  smart_actions_must_be_array: 'Smart Actions must be provided as a list.',
+  invalid_smart_action: 'One of the Smart Actions in this preset is not supported.',
+  smart_action_limit_exceeded: `A preset can enable at most ${MAX_ENABLED_SMART_ACTIONS} Smart Actions.`,
+  achievements_must_be_array: 'Achievements must be provided as a list.',
+  achievement_limit_exceeded: `A server can have up to ${SERVER_ACHIEVEMENT_LIMIT} achievements.`,
+  invalid_achievement: 'One of the achievements is invalid.',
+  invalid_achievement_trigger: 'Choose a supported achievement trigger.',
+  achievement_text_required: 'Each achievement needs a title and description.',
+  invalid_achievement_icon: 'Preset achievements must use a built-in icon.',
+  invalid_achievement_goal: 'The target is outside the supported range for this trigger.',
+  duplicate_achievement_id: 'Achievement identifiers must be unique.',
+};
+
+function presetError(res, status, code) {
+  return res.status(status).json({ success: false, error: code, message: PRESET_ERROR_MESSAGES[code] || 'The preset could not be saved. Please try again.' });
+}
+
+async function loadCurrentPresetSections(guildId) {
+  const [guildSettings, botConfig, automationRules, achievementConfig] = await Promise.all([
+    GuildSettings.findOne({ guildId }).lean(),
+    BotConfig.findOne({ guildId }).lean(),
+    AutomationRule.find({ serverId: guildId, preset: { $exists: true } }).lean(),
+    ServerAchievementConfig.findOne({ serverId: guildId }).lean(),
+  ]);
+  return collectCurrentPresetSections({ guildSettings, botConfig, automationRules, achievementConfig });
+}
+
+function validateServerPresetChannel(discordGuild, channelId) {
+  const selectedChannel = discordGuild?.channels?.cache?.get(channelId);
+  if (!selectedChannel || selectedChannel.isThread?.() || ![0, 5].includes(selectedChannel.type) || selectedChannel.viewable === false) return null;
+  return selectedChannel;
+}
+
+async function resolveServerPresetBotMember(discordGuild) {
+  let botMember = discordGuild.members.me;
+  if (!botMember) {
+    try { botMember = await discordGuild.members.fetchMe(); }
+    catch (error) {
+      console.error('[server presets] failed to resolve bot membership:', error.message);
+      return null;
+    }
+  }
+  return botMember;
+}
+
+async function applyServerPresetSections({ guildId, sections, plan, entitlement, channelId, actorId }) {
+  const applied = [];
+  const skipped = [];
+  const planBySection = new Map((plan || []).map(item => [item.section, item]));
+  const wanted = section => {
+    const item = planBySection.get(section);
+    return item && (item.status === 'ready' || item.status === 'partial');
+  };
+
+  if (sections.moderation && wanted('moderation')) {
+    const automod = normalizeAutomod(sections.moderation.automod);
+    await GuildSettings.findOneAndUpdate(
+      { guildId },
+      { $set: { automod } },
+      { upsert: true, setDefaultsOnInsert: true, runValidators: true },
+    );
+    await BotConfig.findOneAndUpdate(
+      { guildId },
+      { $set: { 'modules.moderation': automod.enabled } },
+      { upsert: true, setDefaultsOnInsert: true },
+    );
+    applied.push('moderation');
+  } else if (sections.moderation) {
+    skipped.push({ section: 'moderation', reason: planBySection.get('moderation')?.reason || 'moderation_requires_pro' });
+  }
+
+  if (sections.welcome && wanted('welcome')) {
+    const welcome = sections.welcome;
+    await BotConfig.findOneAndUpdate(
+      { guildId },
+      {
+        $set: {
+          'welcome.minecraftEnabled': welcome.enabled === true && Boolean(welcome.message),
+          'welcome.minecraftMessage': String(welcome.message || '').slice(0, 500),
+          'welcome.minecraftAudience': welcome.audience === 'first_join' ? 'first_join' : 'every_join',
+          'welcome.minecraftDelaySeconds': Math.max(0, Math.min(10, Number(welcome.delaySeconds) || 0)),
+          'welcome.minecraftSoundEnabled': welcome.soundEnabled === true,
+          'welcome.minecraftSound': welcome.sound || 'ORB_PICKUP',
+          'modules.welcomeMessages': welcome.enabled === true && Boolean(welcome.message),
+        },
+      },
+      { upsert: true, setDefaultsOnInsert: true, runValidators: true },
+    );
+    applied.push('welcome');
+  } else if (sections.welcome) {
+    skipped.push({ section: 'welcome', reason: planBySection.get('welcome')?.reason || 'welcome_not_applied' });
+  }
+
+  if (sections.smartActions && wanted('smartActions')) {
+    const planItem = planBySection.get('smartActions');
+    const readyKeys = planItem.status === 'partial' ? (planItem.readyKeys || []) : sections.smartActions;
+    const lockedKeys = planItem.status === 'partial' ? (planItem.lockedKeys || []) : [];
+    const existingRules = await AutomationRule.find({ serverId: guildId, preset: { $exists: true } }).lean();
+    const existingByPreset = new Map(existingRules.map(rule => [rule.preset, rule]));
+    // Mirror the Smart Actions dashboard: a preset replaces the enabled set,
+    // and anything outside the preset is disabled (never deleted).
+    for (const rule of existingRules) {
+      if (rule.enabled && !readyKeys.includes(rule.preset)) {
+        await AutomationRule.updateOne({ _id: rule._id, serverId: guildId }, { $set: { enabled: false } });
+      }
+    }
+    const enabledKeys = [];
+    for (const key of readyKeys) {
+      const preset = getSmartActionPreset(key);
+      if (!preset) continue;
+      const ruleData = {
+        name: preset.name,
+        enabled: true,
+        trigger: preset.trigger,
+        action: 'discord_message',
+        channelId,
+        messageTemplate: preset.defaultMessage,
+        cooldownMinutes: preset.trigger === 'weekly_summary' ? 10080 : 60,
+        thresholdPercent: -5,
+        thresholdPlayers: preset.trigger === 'player_count_high' ? 10 : 1,
+      };
+      const existing = existingByPreset.get(key);
+      if (existing) {
+        await AutomationRule.findOneAndUpdate(
+          { _id: existing._id, serverId: guildId, preset: key },
+          { $set: ruleData },
+          { new: true, runValidators: true },
+        );
+      } else {
+        await AutomationRule.create({ ...ruleData, serverId: guildId, preset: key, createdBy: actorId });
+      }
+      enabledKeys.push(key);
+    }
+    if (lockedKeys.length) skipped.push({ section: 'smartActions', reason: 'smart_actions_require_plan', lockedKeys });
+    if (enabledKeys.length) applied.push('smartActions');
+    else if (!lockedKeys.length) skipped.push({ section: 'smartActions', reason: 'no_smart_actions_applied' });
+  } else if (sections.smartActions) {
+    const planItem = planBySection.get('smartActions');
+    skipped.push({ section: 'smartActions', reason: planItem?.reason || 'smart_action_channel_required', lockedKeys: planItem?.lockedKeys || [] });
+  }
+
+  if (sections.achievements && wanted('achievements')) {
+    const existing = await ServerAchievementConfig.findOne({ serverId: guildId }).lean();
+    const achievements = normalizeServerAchievementDefinitions(sections.achievements, existing?.achievements || []);
+    await ServerAchievementConfig.findOneAndUpdate(
+      { serverId: guildId },
+      { $set: { achievements }, $setOnInsert: { serverId: guildId } },
+      { upsert: true, new: true, runValidators: true, setDefaultsOnInsert: true },
+    );
+    await ServerAchievementAward.deleteMany({ serverId: guildId, achievementId: { $nin: achievements.map(item => item.id) } });
+    applied.push('achievements');
+  } else if (sections.achievements) {
+    skipped.push({ section: 'achievements', reason: planBySection.get('achievements')?.reason || 'achievements_not_applied' });
+  }
+
+  return { applied, skipped };
+}
+
+app.get('/api/guilds/:guildId/server-presets', isAuthenticated, requireGuildAccess, requireDatabaseReady, async (req, res) => {
+  try {
+    const guildId = req.params.guildId;
+    const [saved, entitlement, currentSections, botConfig, serverInfo] = await Promise.all([
+      SavedServerPreset.find({ serverId: guildId }).sort({ createdAt: -1 }).lean(),
+      getForGuild(guildId),
+      loadCurrentPresetSections(guildId),
+      BotConfig.findOne({ guildId }).lean(),
+      ServerInfo.findOne({ serverId: guildId }).lean(),
+    ]);
+    const builtins = BUILTIN_SERVER_PRESETS.map(preset => ({
+      id: preset.id,
+      kind: 'builtin',
+      name: preset.name,
+      icon: preset.icon,
+      serverType: preset.serverType,
+      tagline: preset.tagline,
+      description: preset.description,
+      recommendedFor: preset.recommendedFor,
+      // Built-in definitions stay complete in code, but a server without
+      // the required plan only receives locked placeholders for premium
+      // sections — it can see that they exist, never use their payload.
+      sections: redactLockedPresetSections(preset.sections, entitlement),
+      summary: summarizePresetSections(preset.sections),
+      isCurrent: presetMatchesCurrent(preset.sections, currentSections),
+      requires: {
+        moderation: !hasFeature(entitlement, 'moderation.advanced'),
+        smartActions: preset.sections.smartActions.filter(key => !hasFeature(entitlement, getSmartActionPreset(key)?.feature)),
+      },
+      locks: presetLockReport(preset.sections, entitlement),
+    }));
+    const savedPresets = saved.map(preset => ({
+      id: String(preset._id),
+      kind: 'saved',
+      name: preset.name,
+      description: preset.description || '',
+      sourcePresetId: preset.sourcePresetId || null,
+      serverType: preset.serverType || null,
+      sections: redactLockedPresetSections(preset.sections, entitlement),
+      summary: summarizePresetSections(preset.sections || {}),
+      isCurrent: presetMatchesCurrent(preset.sections, currentSections),
+      locks: presetLockReport(preset.sections || {}, entitlement),
+      lastAppliedAt: preset.lastAppliedAt || null,
+      createdAt: preset.createdAt,
+    }));
+    res.set('Cache-Control', 'private, no-store');
+    res.json({
+      success: true,
+      guildId,
+      serverType: serverInfo?.serverType || null,
+      serverName: serverInfo?.serverName || botConfig?.nickname || req.managedGuild?.name || null,
+      builtins,
+      saved: savedPresets,
+      limits: { savedPerServer: MAX_SAVED_PRESETS_PER_SERVER, smartActions: MAX_ENABLED_SMART_ACTIONS, achievements: SERVER_ACHIEVEMENT_LIMIT },
+      current: { sections: redactLockedPresetSections(currentSections, entitlement), summary: summarizePresetSections(currentSections), locks: presetLockReport(currentSections, entitlement) },
+      entitlement: { plan: entitlement.plan, features: entitlement.features },
+      sections: PRESET_SECTIONS,
+    });
+  } catch (error) {
+    console.error('[server presets] list failed:', error.message);
+    res.status(500).json({ success: false, error: 'server_presets_unavailable' });
+  }
+});
+
+app.post('/api/guilds/:guildId/server-presets/save-current', isAuthenticated, requireGuildManager, requireDatabaseReady, async (req, res) => {
+  try {
+    const guildId = req.params.guildId;
+    const name = normalizePresetName(req.body?.name);
+    const description = String(req.body?.description || '').trim().slice(0, MAX_PRESET_DESCRIPTION_LENGTH);
+    const sourcePresetId = req.body?.sourcePresetId ? String(req.body.sourcePresetId).slice(0, 40) : null;
+    const count = await SavedServerPreset.countDocuments({ serverId: guildId });
+    if (count >= MAX_SAVED_PRESETS_PER_SERVER) {
+      return res.status(400).json({ success: false, error: 'saved_preset_limit_reached', message: `You can save up to ${MAX_SAVED_PRESETS_PER_SERVER} presets per server. Delete one first.` });
+    }
+    // Premium sections are stripped before saving: a Free server can never
+    // snapshot moderation (or advanced Smart Actions) into a preset, even
+    // if stale enabled values remain in the database after a downgrade.
+    const entitlement = await getForGuild(guildId);
+    const sections = stripLockedPresetSections(await loadCurrentPresetSections(guildId), entitlement);
+    if (!Object.keys(sections).length) {
+      return res.status(400).json({ success: false, error: 'preset_sections_required', message: 'Nothing in the current settings can be saved for this plan.' });
+    }
+    const preset = await SavedServerPreset.create({
+      serverId: guildId,
+      name,
+      description,
+      sourcePresetId,
+      serverType: sourcePresetId ? (getBuiltinPreset(sourcePresetId)?.serverType || null) : null,
+      sections,
+      createdBy: req.user.id,
+    });
+    await recordAudit({ actorId: req.user.id, guildId, action: 'server_preset_saved', feature: 'server_presets', result: 'success', source: 'dashboard', target: String(preset._id), metadata: { sourcePresetId } }).catch(() => null);
+    res.status(201).json({ success: true, preset: { id: String(preset._id), kind: 'saved', name: preset.name, description: preset.description, sourcePresetId: preset.sourcePresetId, serverType: preset.serverType, sections: preset.sections, summary: summarizePresetSections(preset.sections), createdAt: preset.createdAt } });
+  } catch (error) {
+    if (PRESET_ERROR_MESSAGES[error.message]) return presetError(res, 400, error.message);
+    console.error('[server presets] save-current failed:', error.message);
+    res.status(500).json({ success: false, error: 'server_preset_save_failed' });
+  }
+});
+
+app.post('/api/guilds/:guildId/server-presets', isAuthenticated, requireGuildManager, requireDatabaseReady, async (req, res) => {
+  try {
+    const guildId = req.params.guildId;
+    const name = normalizePresetName(req.body?.name);
+    const description = String(req.body?.description || '').trim().slice(0, MAX_PRESET_DESCRIPTION_LENGTH);
+    const count = await SavedServerPreset.countDocuments({ serverId: guildId });
+    if (count >= MAX_SAVED_PRESETS_PER_SERVER) {
+      return res.status(400).json({ success: false, error: 'saved_preset_limit_reached', message: `You can save up to ${MAX_SAVED_PRESETS_PER_SERVER} presets per server. Delete one first.` });
+    }
+    // Client-supplied premium sections are removed for servers without the
+    // required plan, so a crafted request cannot smuggle Pro moderation or
+    // advanced Smart Actions into a saved preset.
+    const entitlement = await getForGuild(guildId);
+    const sections = stripLockedPresetSections(validatePresetSections(req.body?.sections), entitlement);
+    if (!Object.keys(sections).length) {
+      return res.status(400).json({ success: false, error: 'preset_sections_required', message: 'This preset only contains Premium sections, which require an active Pro or Ultimate plan.' });
+    }
+    const sourcePresetId = req.body?.sourcePresetId ? String(req.body.sourcePresetId).slice(0, 40) : null;
+    const preset = await SavedServerPreset.create({
+      serverId: guildId,
+      name,
+      description,
+      sourcePresetId,
+      serverType: sourcePresetId ? (getBuiltinPreset(sourcePresetId)?.serverType || null) : null,
+      sections,
+      createdBy: req.user.id,
+    });
+    await recordAudit({ actorId: req.user.id, guildId, action: 'server_preset_created', feature: 'server_presets', result: 'success', source: 'dashboard', target: String(preset._id), metadata: { sourcePresetId } }).catch(() => null);
+    res.status(201).json({ success: true, preset: { id: String(preset._id), kind: 'saved', name: preset.name, description: preset.description, sourcePresetId: preset.sourcePresetId, serverType: preset.serverType, sections: preset.sections, summary: summarizePresetSections(preset.sections), createdAt: preset.createdAt } });
+  } catch (error) {
+    if (PRESET_ERROR_MESSAGES[error.message]) return presetError(res, 400, error.message);
+    console.error('[server presets] create failed:', error.message);
+    res.status(500).json({ success: false, error: 'server_preset_save_failed' });
+  }
+});
+
+app.post('/api/guilds/:guildId/server-presets/:presetId/apply', isAuthenticated, requireGuildManager, requireDatabaseReady, async (req, res) => {
+  const guildId = req.params.guildId;
+  try {
+    const presetId = String(req.params.presetId || '');
+    const builtin = getBuiltinPreset(presetId);
+    let source = null;
+    let sections = null;
+    let savedPreset = null;
+    if (builtin) {
+      source = { kind: 'builtin', id: builtin.id, name: builtin.name };
+      sections = validatePresetSections(builtin.sections);
+    } else {
+      savedPreset = await SavedServerPreset.findOne({ _id: presetId, serverId: guildId }).lean();
+      if (!savedPreset) return res.status(404).json({ success: false, error: 'server_preset_not_found' });
+      source = { kind: 'saved', id: String(savedPreset._id), name: savedPreset.name };
+      sections = validatePresetSections(savedPreset.sections);
+    }
+
+    const requestedSections = Array.isArray(req.body?.sections) && req.body.sections.length
+      ? req.body.sections.filter(section => PRESET_SECTIONS.includes(section))
+      : PRESET_SECTIONS.filter(section => sections[section] !== undefined);
+
+    // Entitlement is re-checked at apply time (never trusted from the page
+    // or from a previously rendered list), and locked premium sections are
+    // removed from the effective sections before anything is written.
+    const entitlement = await getForGuild(guildId);
+    const locks = presetLockReport(sections, entitlement);
+    const explicitlyRequested = Array.isArray(req.body?.sections) && req.body.sections.length > 0;
+    if (explicitlyRequested) {
+      const blocked = [];
+      if (requestedSections.includes('moderation') && locks.moderation) blocked.push({ section: 'moderation', reason: 'moderation_requires_pro', requiredPlan: 'pro' });
+      if (requestedSections.includes('smartActions') && (sections.smartActions || []).length > 0 && locks.smartActions.length === (sections.smartActions || []).length) {
+        blocked.push({ section: 'smartActions', reason: 'smart_actions_require_plan', lockedKeys: locks.smartActions, requiredPlan: 'pro' });
+      }
+      if (blocked.length && blocked.length === requestedSections.filter(section => sections[section] !== undefined).length) {
+        return res.status(402).json({
+          success: false,
+          error: 'feature_requires_pro',
+          feature: 'moderation.advanced',
+          requiredPlan: 'pro',
+          message: 'This section is part of Premium Pro. Upgrade this server to Pro (or Ultimate) to use it.',
+          blocked,
+        });
+      }
+    }
+    sections = stripLockedPresetSections(sections, entitlement);
+    if (!Object.keys(sections).length) {
+      return res.status(402).json({ success: false, error: 'feature_requires_pro', requiredPlan: 'pro', message: 'This preset only contains Premium sections, which require an active Pro or Ultimate plan.' });
+    }
+    const needsSmartChannel = requestedSections.includes('smartActions') && (sections.smartActions || []).length > 0;
+    let channelId = null;
+    if (needsSmartChannel) {
+      channelId = validateSmartActionChannel(req.body?.channelId);
+      if (!channelId) {
+        // Fall back to the channel of an already-enabled Smart Action.
+        const existingRule = await AutomationRule.findOne({ serverId: guildId, preset: { $exists: true }, enabled: true }).sort({ updatedAt: -1 }).lean();
+        channelId = validateSmartActionChannel(existingRule?.channelId);
+      }
+      if (!channelId) {
+        return res.status(400).json({ success: false, error: 'smart_action_channel_required', message: 'Choose a Discord text channel for the Smart Actions alerts before applying them.' });
+      }
+      const discordGuild = global.__botClient?.guilds?.cache?.get(guildId);
+      if (!discordGuild) {
+        return res.status(503).json({ success: false, error: 'discord_guild_unavailable', message: 'The bot is not currently connected to this server, so Smart Actions cannot be verified yet. Apply the other sections first, or reconnect the bot.' });
+      }
+      const selectedChannel = validateServerPresetChannel(discordGuild, channelId);
+      if (!selectedChannel) {
+        return res.status(400).json({ success: false, error: 'text_channel_not_found', message: 'Choose a visible text room from this server.' });
+      }
+      const botMember = await resolveServerPresetBotMember(discordGuild);
+      if (!botMember) {
+        return res.status(503).json({ success: false, error: 'discord_bot_member_unavailable', message: 'The bot permissions for this server could not be verified.' });
+      }
+      if (selectedChannel.permissionsFor(botMember)?.has('SendMessages') !== true) {
+        return res.status(400).json({ success: false, error: 'text_channel_not_sendable', message: 'The bot needs permission to send messages in the selected channel.' });
+      }
+    }
+
+    const plan = buildApplyPlan(sections, requestedSections, entitlement, { hasSmartActionChannel: Boolean(channelId) });
+    const { applied, skipped } = await applyServerPresetSections({ guildId, sections, plan, entitlement, channelId, actorId: req.user.id });
+
+    if (savedPreset) {
+      await SavedServerPreset.updateOne(
+        { _id: savedPreset._id, serverId: guildId },
+        { $set: { lastAppliedAt: new Date(), lastAppliedBy: req.user.id } },
+      ).catch(() => null);
+    }
+    await ServerInfo.findOneAndUpdate(
+      { serverId: guildId },
+      { $set: { serverType: builtin?.serverType || savedPreset?.serverType || undefined } },
+      { upsert: true, setDefaultsOnInsert: true },
+    ).catch(() => null);
+    await recordAudit({ actorId: req.user.id, guildId, action: 'server_preset_applied', feature: 'server_presets', result: 'success', source: 'dashboard', target: source.id, metadata: { kind: source.kind, applied, skipped: skipped.map(item => item.section) } }).catch(() => null);
+
+    const currentSections = await loadCurrentPresetSections(guildId);
+    res.json({
+      success: true,
+      preset: source,
+      applied,
+      skipped,
+      plan,
+      current: { sections: currentSections, summary: summarizePresetSections(currentSections) },
+      isCurrent: presetMatchesCurrent(sections, currentSections),
+    });
+  } catch (error) {
+    if (PRESET_ERROR_MESSAGES[error.message]) return presetError(res, 400, error.message);
+    console.error('[server presets] apply failed:', error.message);
+    res.status(500).json({ success: false, error: 'server_preset_apply_failed', message: error.name === 'ValidationError' ? 'The preset data is invalid for this server.' : 'The preset could not be applied. Please try again.' });
+  }
+});
+
+app.delete('/api/guilds/:guildId/server-presets/:presetId', isAuthenticated, requireGuildManager, requireDatabaseReady, async (req, res) => {
+  try {
+    const guildId = req.params.guildId;
+    const presetId = String(req.params.presetId || '');
+    if (getBuiltinPreset(presetId)) {
+      return res.status(400).json({ success: false, error: 'builtin_preset_cannot_be_deleted', message: 'Built-in presets cannot be deleted. Save your own copy first if you need one.' });
+    }
+    const deleted = await SavedServerPreset.findOneAndDelete({ _id: presetId, serverId: guildId });
+    if (!deleted) return res.status(404).json({ success: false, error: 'server_preset_not_found' });
+    await recordAudit({ actorId: req.user.id, guildId, action: 'server_preset_deleted', feature: 'server_presets', result: 'success', source: 'dashboard', target: presetId }).catch(() => null);
+    res.json({ success: true, deleted: true });
+  } catch (error) {
+    console.error('[server presets] delete failed:', error.message);
+    res.status(500).json({ success: false, error: 'server_preset_delete_failed' });
+  }
+});
 
 // 404 Handler
 app.use((error, req, res, next) => {

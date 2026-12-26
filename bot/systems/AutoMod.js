@@ -1,6 +1,7 @@
 const { EmbedBuilder, PermissionFlagsBits } = require('discord.js');
 const GuildSettings = require('../Models/GuildSettings');
 const { containsBadWords } = require('../utils/badwords');
+const { checkModerationEntitlement } = require('../utils/moderationGate');
 
 // Spam cache: userId -> [timestamps]
 const spamCache = new Map();
@@ -38,6 +39,12 @@ class AutoModeration {
 
         const settings = await GuildSettings.getSettings(message.guild.id);
         if (!settings.automod.enabled) return { violations: [] };
+
+        // Premium gate: Auto-Moderation is a Pro feature. Even if the toggle
+        // was left on in the database (e.g. after a downgrade), it must not
+        // run for a server without an active Pro/Ultimate entitlement.
+        const entitlement = await checkModerationEntitlement(message.guild.id);
+        if (!entitlement.ok) return { violations: [] };
 
         // Check whitelist
         if (this.isWhitelisted(message.member, message.channel.id, settings)) return { violations: [] };

@@ -1,0 +1,392 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Server Presets — ProMcBot</title>
+  <link href="https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="/shared.css">
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+  <script src="/dashboard/public-i18n.js"></script>
+  <style>
+    .presets-page { max-width: 1180px; }
+    .presets-header { display:flex; align-items:flex-end; justify-content:space-between; gap:18px; margin-bottom:18px; }
+    .presets-header h1 { margin:0 0 6px; font-size:clamp(26px, 4vw, 38px); letter-spacing:-.04em; }
+    .presets-header p { max-width:660px; margin:0; color:var(--text-muted); }
+    .notice { display:flex; gap:9px; margin:0 0 18px; padding:12px 13px; border:1px solid color-mix(in srgb,var(--primary) 32%,var(--border)); border-radius:12px; background:var(--primary-soft); color:var(--text-secondary); font-size:12px; line-height:1.5; }
+    .notice i { flex:0 0 auto; color:var(--primary); font-size:18px; }
+    .section-title { display:flex; align-items:center; gap:10px; margin:26px 0 12px; }
+    .section-title h2 { margin:0; font-size:19px; }
+    .section-title p { margin:2px 0 0; color:var(--text-muted); font-size:12px; }
+    .section-title .spacer { flex:1; }
+    .preset-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; }
+    .preset-card { min-width:0; padding:18px; background:var(--surface); border:1px solid var(--border); border-radius:18px; box-shadow:var(--shadow-sm); display:flex; flex-direction:column; }
+    .preset-card.is-current { border-color:color-mix(in srgb,var(--primary) 55%,var(--border)); }
+    .preset-top { display:flex; align-items:flex-start; gap:12px; margin-bottom:8px; }
+    .preset-icon { display:grid; flex:0 0 42px; place-items:center; width:42px; height:42px; border-radius:12px; background:var(--primary-soft); color:var(--primary); font-size:22px; }
+    .preset-top h3 { margin:0; font-size:16px; }
+    .preset-top p { margin:2px 0 0; color:var(--text-muted); font-size:12px; }
+    .preset-desc { margin:0 0 10px; color:var(--text-secondary); font-size:12px; line-height:1.55; }
+    .preset-meta { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:12px; }
+    .pill { display:inline-flex; align-items:center; gap:5px; padding:3px 9px; border-radius:999px; border:1px solid var(--border); background:var(--surface-2); color:var(--text-secondary); font-size:11px; font-weight:700; }
+    .pill.locked { border-color:color-mix(in srgb,#f5a623 45%,var(--border)); color:#e8930c; }
+    .pill.current { border-color:color-mix(in srgb,var(--primary) 45%,var(--border)); color:var(--primary); }
+    .preset-sections { display:grid; gap:7px; margin:0 0 14px; }
+    .preset-section { display:flex; align-items:flex-start; gap:9px; padding:9px 11px; border:1px solid var(--border); border-radius:11px; background:var(--surface-2); font-size:12px; }
+    .preset-section i { color:var(--primary); font-size:16px; margin-top:1px; }
+    .preset-section strong { display:block; font-size:12px; }
+    .preset-section span { display:block; color:var(--text-muted); line-height:1.45; margin-top:1px; }
+    .preset-section.locked i, .preset-section.locked span { color:#e8930c; }
+    .preset-actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:auto; }
+    .btn-primary { min-height:38px; padding:8px 14px; border:0; border-radius:10px; background:var(--primary); color:#fff; font:inherit; font-size:12px; font-weight:800; cursor:pointer; display:inline-flex; align-items:center; gap:7px; }
+    .btn-primary:hover { background:var(--primary-strong); }
+    .btn-primary:disabled { cursor:wait; opacity:.65; }
+    .btn-secondary { min-height:38px; padding:8px 13px; border:1px solid var(--border); border-radius:10px; background:var(--surface-2); color:var(--text); font:inherit; font-size:12px; font-weight:750; cursor:pointer; display:inline-flex; align-items:center; gap:7px; }
+    .btn-secondary:hover { border-color:var(--primary); color:var(--primary); }
+    .btn-secondary:disabled { cursor:wait; opacity:.65; }
+    .btn-danger { min-height:38px; padding:8px 13px; border:1px solid color-mix(in srgb,#ed4245 40%,var(--border)); border-radius:10px; background:transparent; color:#ed4245; font:inherit; font-size:12px; font-weight:750; cursor:pointer; display:inline-flex; align-items:center; gap:7px; }
+    .btn-danger:hover { background:color-mix(in srgb,#ed4245 12%,transparent); }
+    .empty-state { padding:26px; border:1px dashed var(--border); border-radius:16px; color:var(--text-muted); text-align:center; font-size:13px; }
+    .current-box { padding:16px 18px; background:var(--surface); border:1px solid var(--border); border-radius:16px; box-shadow:var(--shadow-sm); }
+    .current-box h3 { margin:0 0 4px; font-size:15px; }
+    .current-box p { margin:0; color:var(--text-muted); font-size:12px; line-height:1.55; }
+    .current-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; margin-top:12px; }
+    .current-cell { padding:11px 12px; border:1px solid var(--border); border-radius:12px; background:var(--surface-2); font-size:12px; }
+    .current-cell strong { display:block; font-size:12px; margin-bottom:2px; }
+    .current-cell span { color:var(--text-muted); line-height:1.45; }
+    .modal-backdrop { position:fixed; inset:0; z-index:1400; display:none; align-items:center; justify-content:center; padding:16px; background:rgba(8,10,16,.62); }
+    .modal-backdrop.show { display:flex; }
+    .modal-card { width:min(620px,100%); max-height:calc(100vh - 32px); overflow:auto; padding:20px; background:var(--surface); border:1px solid var(--border); border-radius:18px; box-shadow:var(--shadow-lg); }
+    .modal-card h2 { margin:0 0 4px; font-size:19px; }
+    .modal-card .modal-sub { margin:0 0 16px; color:var(--text-muted); font-size:12px; line-height:1.5; }
+    .apply-row { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:12px; margin-bottom:9px; border:1px solid var(--border); border-radius:12px; background:var(--surface-2); }
+    .apply-row strong, .apply-row small { display:block; }
+    .apply-row strong { font-size:13px; }
+    .apply-row small { margin-top:2px; color:var(--text-muted); font-size:11px; line-height:1.45; }
+    .apply-row.locked { opacity:.72; }
+    .form-label { display:block; margin:0 0 7px; color:var(--text-secondary); font-size:12px; font-weight:750; }
+    .form-control { width:100%; box-sizing:border-box; padding:11px 13px; border:1px solid var(--border); border-radius:11px; background:var(--surface-2); color:var(--text); font:inherit; }
+    .form-control:focus { outline:none; border-color:var(--primary); box-shadow:0 0 0 3px var(--primary-soft); }
+    .modal-actions { display:flex; justify-content:flex-end; gap:8px; margin-top:18px; flex-wrap:wrap; }
+    .channel-field { margin-top:14px; }
+    .channel-field select { appearance:auto; }
+    @media (max-width:900px) { .preset-grid { grid-template-columns:1fr; } .current-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+    @media (max-width:520px) { .presets-header { display:block; } .presets-header .button-secondary { margin-top:14px; width:100%; } .current-grid { grid-template-columns:1fr; } }
+  </style>
+</head>
+<body class="dark">
+  <nav class="navbar"><div class="logo_item"><i class="bx bx-menu" id="sidebarToggle" aria-label="Open navigation"></i><img src="/dashboard/logo.png" alt="ProMcBot"><span class="brand-name">ProMcBot</span></div><div class="navbar_content"><div id="darkLight" role="button" tabindex="0" aria-label="Toggle theme"><i class="bx bx-sun"></i></div><div class="user_profile_nav" id="userBtn"><img src="" alt="Account" data-user-avatar><span data-user-name>User</span><i class="bx bx-chevron-down"></i><div class="dropdown-menu" id="userDropdown"><a href="/dashboard">Account home</a><a href="/myservers">My servers</a><a href="/api/logout">Logout</a></div></div></div></nav>
+  <nav class="sidebar close" id="sidebar"><div class="logo_items flex"><span class="nav_image"><img src="/dashboard/logo.png" alt="ProMcBot"></span><span class="logo_name">ProMcBot</span><i class="bx bx-x" id="sidebar-close" aria-label="Close navigation"></i></div><div class="menu_container"><div class="menu_content"></div><div class="sidebar-footer"><div class="sidebar_profile flex"><span class="nav_image"><img src="" alt="Account" data-user-avatar></span><div class="data_text"><span class="name" data-user-name>User</span><span class="email" data-user-id>ID</span></div></div></div></div></nav>
+  <main class="main-content"><section class="presets-page">
+    <header class="presets-header"><div><div class="eyebrow">Server setup</div><h1>Saved Server Presets</h1><p>Ready-made settings by server type. Apply a preset to configure moderation, the Minecraft welcome message, Smart Actions and player achievements in one go — then tweak anything afterwards.</p></div><a href="/myservers" class="button-secondary"><i class="bx bx-left-arrow-alt"></i> My servers</a></header>
+    <div class="notice"><i class="bx bx-info-circle"></i><span>Applying a preset only changes those four areas. Your current achievements are replaced by the preset's achievements, and Smart Actions outside the preset are switched off (never deleted). Locked features are skipped with a reason instead of failing.</span></div>
+    <div class="current-box" id="currentBox">
+      <h3>Current server settings</h3>
+      <p id="currentText">Loading your live settings…</p>
+      <div class="current-grid" id="currentGrid"></div>
+    </div>
+
+    <div class="section-title"><div><h2>Built-in presets by server type</h2><p>Tuned starting points — SMP, Minigames, Skyblock, Creative, Vanilla and Network.</p></div><div class="spacer"></div></div>
+    <div class="preset-grid" id="builtinGrid"></div>
+
+    <div class="section-title"><div><h2>Your saved presets</h2><p>Snapshot your current settings, or save a copy of a built-in preset to adjust later.</p></div><div class="spacer"></div><button class="btn-primary" id="saveCurrentBtn" type="button"><i class="bx bx-save"></i> Save current settings</button></div>
+    <div id="savedWrap"></div>
+  </section></main>
+
+  <div class="modal-backdrop" id="applyModal" role="dialog" aria-modal="true" aria-labelledby="applyTitle">
+    <div class="modal-card">
+      <h2 id="applyTitle">Apply preset</h2>
+      <p class="modal-sub" id="applySub">Choose what to apply. Locked sections stay untouched.</p>
+      <div id="applyRows"></div>
+      <div class="channel-field" id="channelField" style="display:none">
+        <label class="form-label" for="channelSelect">Smart Actions alert channel</label>
+        <select id="channelSelect" class="form-control"></select>
+      </div>
+      <div class="modal-actions">
+        <button class="btn-secondary" id="applyCancel" type="button">Cancel</button>
+        <button class="btn-primary" id="applyConfirm" type="button"><i class="bx bx-check"></i> Apply preset</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="saveModal" role="dialog" aria-modal="true" aria-labelledby="saveTitle">
+    <div class="modal-card">
+      <h2 id="saveTitle">Save preset</h2>
+      <p class="modal-sub" id="saveSub">Saved presets are private to this server.</p>
+      <label class="form-label" for="presetName">Preset name</label>
+      <input id="presetName" class="form-control" maxlength="60" placeholder="e.g. My SMP setup">
+      <label class="form-label" for="presetDescription" style="margin-top:14px">Description (optional)</label>
+      <input id="presetDescription" class="form-control" maxlength="200" placeholder="What is this setup for?">
+      <div class="modal-actions">
+        <button class="btn-secondary" id="saveCancel" type="button">Cancel</button>
+        <button class="btn-primary" id="saveConfirm" type="button"><i class="bx bx-save"></i> Save preset</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/shared.js"></script>
+  <script>
+    (() => {
+      const match = window.location.pathname.match(/\/myservers\/([^/]+)/); const guildId = match?.[1]; const $ = id => document.getElementById(id);
+      const SECTION_META = {
+        moderation: { icon: 'bx-shield-quarter', label: 'Moderation', desc: s => `${s.automod?.enabled ? 'On' : 'Off'} · action: ${s.automod?.action || 'warn'}${s.automod?.logChannel ? ' · logs on' : ''}` },
+        welcome: { icon: 'bx-message-rounded-dots', label: 'Minecraft welcome', desc: s => s.enabled ? `${s.audience === 'first_join' ? 'First join only' : 'Every join'} — “${String(s.message || '').slice(0, 90)}”` : 'Welcome message off' },
+        smartActions: { icon: 'bx-bolt-circle', label: 'Smart Actions', desc: (s, names) => names?.length ? names.join(', ') : `${(s || []).length} alert(s)` },
+        achievements: { icon: 'bx-medal', label: 'Player achievements', desc: s => (s || []).length ? (s || []).map(a => a.title).join(', ') : 'No achievements' },
+      };
+      const SECTION_ORDER = ['moderation', 'welcome', 'smartActions', 'achievements'];
+      let state = null;
+      let pendingApply = null;
+      let pendingSave = null;
+      let channels = [];
+
+      function esc(value) { return String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+      function sectionValue(preset, section) {
+        if (section === 'smartActions') return preset.sections?.smartActions || [];
+        if (section === 'achievements') return preset.sections?.achievements || [];
+        if (section === 'moderation') return preset.sections?.moderation?.automod || preset.summary?.moderation || {};
+        if (section === 'welcome') return preset.sections?.welcome || preset.summary?.welcome || {};
+        return null;
+      }
+      function sectionNames(preset, section) {
+        if (section === 'smartActions') return preset.summary?.smartActions?.names || [];
+        if (section === 'achievements') return preset.summary?.achievements?.titles || [];
+        return null;
+      }
+      function isLocked(preset, section) {
+        // Locks come from the server (re-checked at apply time). Built-ins
+        // and saved presets are locked the same way for non-Pro servers.
+        if (preset.locks?.moderation === true && section === 'moderation') return true;
+        if (section === 'smartActions') {
+          const lockedKeys = preset.locks?.smartActions || preset.requires?.smartActions || [];
+          const keys = (preset.sections?.smartActions || []).filter(k => typeof k === 'string');
+          return lockedKeys.length > 0 && (keys.length === 0 || lockedKeys.length >= keys.length);
+        }
+        if (preset.kind === 'builtin') {
+          if (section === 'moderation') return Boolean(preset.requires?.moderation);
+          if (section === 'smartActions') return (preset.requires?.smartActions || []).length > 0;
+        }
+        return false;
+      }
+      function isPartiallyLocked(preset, section) {
+        if (section !== 'smartActions') return false;
+        const lockedKeys = preset.locks?.smartActions || preset.requires?.smartActions || [];
+        const keys = (preset.sections?.smartActions || []).filter(k => typeof k === 'string');
+        return lockedKeys.length > 0 && keys.length > lockedKeys.length;
+      }
+      function lockHint(preset, section) {
+        if (section === 'moderation') return 'Premium Pro feature — locked for this server.';
+        if (section === 'smartActions') {
+          const locked = preset.locks?.smartActions || preset.requires?.smartActions || [];
+          return locked.length ? `Locked (Pro): ${locked.join(', ')} — those stay off.` : 'Premium Pro feature — locked for this server.';
+        }
+        return '';
+      }
+      function sectionDesc(preset, section) {
+        const meta = SECTION_META[section];
+        if (section === 'moderation' && preset.sections?.moderation?.locked) return 'Premium Pro — upgrade to unlock moderation controls.';
+        if (section === 'smartActions') {
+          const items = preset.sections?.smartActions || [];
+          const names = sectionNames(preset, section);
+          if (names?.length && !items.some(i => i && typeof i === 'object' && i.locked)) return meta.desc(items, names);
+          const usable = items.filter(i => typeof i === 'string');
+          return usable.length ? `${usable.length} alert(s) on this plan` : 'Premium Pro alerts — locked for this server.';
+        }
+        return meta.desc(sectionValue(preset, section) || {}, sectionNames(preset, section));
+      }
+
+      function renderCurrent() {
+        const current = state?.current; if (!current) return;
+        $('currentText').textContent = state.serverName ? `${state.serverName} — your live settings right now. A preset marked “Current setup” already matches these.` : 'Your live settings right now.';
+        $('currentGrid').innerHTML = SECTION_ORDER.map(section => {
+          const meta = SECTION_META[section];
+          const value = section === 'moderation' ? current.sections?.moderation?.automod : current.sections?.[section];
+          const names = section === 'smartActions' ? current.summary?.smartActions?.names : section === 'achievements' ? current.summary?.achievements?.titles : null;
+          return `<div class="current-cell"><strong>${esc(meta.label)}</strong><span>${esc(meta.desc(value || {}, names))}</span></div>`;
+        }).join('');
+      }
+
+      function renderPresetCard(preset) {
+        const rows = SECTION_ORDER.filter(section => preset.sections?.[section] !== undefined).map(section => {
+          const meta = SECTION_META[section];
+          const locked = isLocked(preset, section);
+          return `<div class="preset-section${locked ? ' locked' : ''}"><i class="bx ${locked ? 'bx-lock' : meta.icon}"></i><div><strong>${esc(meta.label)}${locked ? ' · Premium locked' : ''}</strong><span>${esc(sectionDesc(preset, section))}</span>${locked ? `<span>${esc(lockHint(preset, section))}</span>` : ''}</div></div>`;
+        }).join('');
+        const pills = [];
+        if (preset.isCurrent) pills.push('<span class="pill current"><i class="bx bx-check"></i> Current setup</span>');
+        if (preset.serverType) pills.push(`<span class="pill">${esc(preset.serverType.toUpperCase())}</span>`);
+        if (preset.locks?.moderation || preset.requires?.moderation) pills.push('<span class="pill locked"><i class="bx bx-lock"></i> Moderation · Pro</span>');
+        if ((preset.locks?.smartActions || preset.requires?.smartActions || []).length) pills.push('<span class="pill locked"><i class="bx bx-lock"></i> Some Smart Actions · Pro</span>');
+        (preset.recommendedFor || []).forEach(item => pills.push(`<span class="pill">${esc(item)}</span>`));
+        const applyBtn = `<button class="btn-primary" type="button" data-apply="${esc(preset.id)}"><i class="bx bx-download"></i> Apply preset</button>`;
+        const saveCopyBtn = preset.kind === 'builtin' ? `<button class="btn-secondary" type="button" data-save-copy="${esc(preset.id)}"><i class="bx bx-copy"></i> Save a copy</button>` : '';
+        const deleteBtn = preset.kind === 'saved' ? `<button class="btn-danger" type="button" data-delete="${esc(preset.id)}"><i class="bx bx-trash"></i> Delete</button>` : '';
+        const appliedNote = preset.kind === 'saved' && preset.lastAppliedAt ? `<span class="pill">Last applied ${esc(new Date(preset.lastAppliedAt).toLocaleDateString())}</span>` : '';
+        return `<article class="preset-card${preset.isCurrent ? ' is-current' : ''}">
+          <div class="preset-top"><span class="preset-icon"><i class="bx ${esc(preset.icon || 'bx-bookmark')}"></i></span><div><h3>${esc(preset.name)}</h3><p>${esc(preset.tagline || preset.description || '')}</p></div></div>
+          ${preset.description && preset.kind !== 'builtin' ? `<p class="preset-desc">${esc(preset.description)}</p>` : ''}
+          <div class="preset-meta">${pills.join('')}${appliedNote}</div>
+          <div class="preset-sections">${rows}</div>
+          <div class="preset-actions">${applyBtn}${saveCopyBtn}${deleteBtn}</div>
+        </article>`;
+      }
+
+      function renderSaved() {
+        const saved = state?.saved || [];
+        $('savedWrap').innerHTML = saved.length
+          ? `<div class="preset-grid">${saved.map(renderPresetCard).join('')}</div>`
+          : '<div class="empty-state">No saved presets yet. Use “Save current settings” to snapshot this server, or save a copy of a built-in preset above.</div>';
+      }
+
+      function findPreset(id) {
+        return [...(state?.builtins || []), ...(state?.saved || [])].find(p => p.id === id) || null;
+      }
+
+      async function loadChannels() {
+        try {
+          const response = await fetch(`/api/guilds/${encodeURIComponent(guildId)}/text-channels`, { credentials: 'same-origin' });
+          const data = await response.json();
+          channels = response.ok && Array.isArray(data.channels) ? data.channels : [];
+        } catch (_) { channels = []; }
+      }
+
+      function openModal(id) { $(id).classList.add('show'); }
+      function closeModal(id) { $(id).classList.remove('show'); }
+
+      async function openApply(presetId) {
+        const preset = findPreset(presetId); if (!preset) return;
+        pendingApply = preset;
+        $('applyTitle').textContent = `Apply “${preset.name}”`;
+        $('applySub').textContent = 'Choose what to apply. Locked sections stay untouched and your other settings are not changed.';
+        const rows = SECTION_ORDER.filter(section => preset.sections?.[section] !== undefined).map(section => {
+          const meta = SECTION_META[section];
+          const locked = isLocked(preset, section);
+          const partial = isPartiallyLocked(preset, section);
+          const hint = locked ? lockHint(preset, section) : partial ? lockHint(preset, section) : section === 'smartActions' ? 'Alerts go to the channel below.' : '';
+          const checked = !locked || partial ? 'checked' : '';
+          const disabled = locked && !partial ? 'disabled' : '';
+          return `<div class="apply-row${locked ? ' locked' : ''}"><div><strong>${esc(meta.label)}${locked ? ' · Premium locked' : ''}</strong><small>${esc(sectionDesc(preset, section))}</small>${hint ? `<small>${esc(hint)}</small>` : ''}</div><label class="module-switch"><input type="checkbox" data-section="${section}" ${checked} ${disabled}><span class="module-switch-slider"></span></label></div>`;
+        }).join('');
+        $('applyRows').innerHTML = rows;
+        const usableSmartKeys = (preset.sections?.smartActions || []).filter(k => typeof k === 'string');
+        const needsChannel = usableSmartKeys.length > 0 && !isLocked(preset, 'smartActions');
+        $('channelField').style.display = needsChannel ? '' : 'none';
+        if (needsChannel) {
+          if (!channels.length) await loadChannels();
+          $('channelSelect').innerHTML = channels.length
+            ? channels.map(c => `<option value="${esc(c.id)}">#${esc(c.name)}</option>`).join('')
+            : '<option value="">No sendable text channels found — reconnect the bot or check permissions</option>';
+        }
+        openModal('applyModal');
+      }
+
+      async function confirmApply() {
+        if (!pendingApply) return;
+        const button = $('applyConfirm'); button.disabled = true;
+        try {
+          const sections = [...document.querySelectorAll('#applyRows input[data-section]:checked')].map(input => input.dataset.section);
+          if (!sections.length) throw new Error('Select at least one section to apply.');
+          const body = { sections };
+          if (sections.includes('smartActions')) {
+            const channelId = $('channelSelect').value;
+            if (!channelId) throw new Error('Choose a Discord text channel for the Smart Actions alerts.');
+            body.channelId = channelId;
+          }
+          const response = await fetch(`/api/guilds/${encodeURIComponent(guildId)}/server-presets/${encodeURIComponent(pendingApply.id)}/apply`, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+          const data = await response.json();
+          if (!response.ok) throw new Error(data.message || data.error || 'Apply failed');
+          closeModal('applyModal');
+          const applied = (data.applied || []).join(', ') || 'none';
+          const skipped = (data.skipped || []).map(s => `${s.section}${s.reason ? ` (${s.reason})` : ''}`).join(', ');
+          window.showToast(`Preset applied: ${applied}${skipped ? ` · skipped: ${skipped}` : ''}`);
+          pendingApply = null;
+          await load();
+        } catch (error) { window.showToast(error.message, 'error'); } finally { button.disabled = false; }
+      }
+
+      function openSave(mode, preset) {
+        pendingSave = { mode, preset: preset || null };
+        $('saveTitle').textContent = mode === 'copy' ? 'Save a copy of this preset' : 'Save current settings as preset';
+        $('saveSub').textContent = mode === 'copy'
+          ? 'You will get an editable saved copy of this built-in preset for this server.'
+          : 'Snapshots moderation, welcome, Smart Actions and achievements exactly as they are now.';
+        $('presetName').value = mode === 'copy' ? `${preset.name} (copy)` : '';
+        $('presetDescription').value = mode === 'copy' ? (preset.description || '') : '';
+        openModal('saveModal');
+        setTimeout(() => $('presetName').focus(), 50);
+      }
+
+      async function confirmSave() {
+        if (!pendingSave) return;
+        const button = $('saveConfirm'); button.disabled = true;
+        try {
+          const name = $('presetName').value.trim();
+          if (!name) throw new Error('Give the preset a name first.');
+          const description = $('presetDescription').value.trim();
+          let response;
+          if (pendingSave.mode === 'copy') {
+            response = await fetch(`/api/guilds/${encodeURIComponent(guildId)}/server-presets`, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name, description, sourcePresetId: pendingSave.preset.id, sections: pendingSave.preset.sections }) });
+          } else {
+            response = await fetch(`/api/guilds/${encodeURIComponent(guildId)}/server-presets/save-current`, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name, description }) });
+          }
+          const data = await response.json();
+          if (!response.ok) throw new Error(data.message || data.error || 'Save failed');
+          closeModal('saveModal');
+          window.showToast('Preset saved.');
+          pendingSave = null;
+          await load();
+        } catch (error) { window.showToast(error.message, 'error'); } finally { button.disabled = false; }
+      }
+
+      async function deletePreset(id) {
+        const preset = findPreset(id);
+        const confirmed = await Swal.fire({
+          title: 'Delete this saved preset?',
+          text: preset ? `“${preset.name}” will be removed. Applied settings on the server are not changed.` : 'This saved preset will be removed.',
+          icon: 'warning', showCancelButton: true, confirmButtonText: 'Delete', cancelButtonText: 'Cancel',
+        });
+        if (!confirmed.isConfirmed) return;
+        try {
+          const response = await fetch(`/api/guilds/${encodeURIComponent(guildId)}/server-presets/${encodeURIComponent(id)}`, { method: 'DELETE', credentials: 'same-origin' });
+          const data = await response.json();
+          if (!response.ok) throw new Error(data.message || data.error || 'Delete failed');
+          window.showToast('Saved preset deleted.');
+          await load();
+        } catch (error) { window.showToast(error.message, 'error'); }
+      }
+
+      async function load() {
+        try {
+          const response = await fetch(`/api/guilds/${encodeURIComponent(guildId)}/server-presets`, { credentials: 'same-origin' });
+          const data = await response.json();
+          if (!response.ok) throw new Error(data.message || data.error || 'Presets unavailable');
+          state = data;
+          renderCurrent();
+          $('builtinGrid').innerHTML = (data.builtins || []).map(renderPresetCard).join('');
+          renderSaved();
+        } catch (error) {
+          $('currentText').textContent = 'Could not load presets.';
+          window.showToast(error.message, 'error');
+        }
+      }
+
+      document.addEventListener('click', event => {
+        const applyBtn = event.target.closest('[data-apply]');
+        if (applyBtn) { openApply(applyBtn.dataset.apply); return; }
+        const copyBtn = event.target.closest('[data-save-copy]');
+        if (copyBtn) { const preset = findPreset(copyBtn.dataset.saveCopy); if (preset) openSave('copy', preset); return; }
+        const deleteBtn = event.target.closest('[data-delete]');
+        if (deleteBtn) { deletePreset(deleteBtn.dataset.delete); }
+      });
+      $('saveCurrentBtn').addEventListener('click', () => openSave('current'));
+      $('applyCancel').addEventListener('click', () => closeModal('applyModal'));
+      $('applyConfirm').addEventListener('click', confirmApply);
+      $('saveCancel').addEventListener('click', () => closeModal('saveModal'));
+      $('saveConfirm').addEventListener('click', confirmSave);
+      $('applyModal').addEventListener('click', event => { if (event.target === $('applyModal')) closeModal('applyModal'); });
+      $('saveModal').addEventListener('click', event => { if (event.target === $('saveModal')) closeModal('saveModal'); });
+      load();
+    })();
+  </script>
+</body>
+</html>
