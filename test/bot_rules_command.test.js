@@ -9,16 +9,17 @@ const handler = fs.readFileSync(path.join(__dirname, '../bot/events/messageCreat
 const terms = fs.readFileSync(path.join(__dirname, '../dash/dashboard/pages/TermsOfService.html'), 'utf8');
 const privacy = fs.readFileSync(path.join(__dirname, '../dash/dashboard/pages/PrivacyPolicy.html'), 'utf8');
 const {
+  RULES_COMMAND,
   RULES_UPDATED_AT,
   TERMS_URL,
   PRIVACY_URL,
-  isBotOwner,
   buildBotRulesContent,
 } = require('../bot/utils/botRulesMessage');
 
-test('rules is a prefix command restricted to the bot owner', () => {
-  assert.match(handler, /cmd === 'rules'/);
-  assert.match(handler, /isBotOwner\(message\.author\.id\)/);
+test('rules uses a hard-to-guess prefix command name with no owner check', () => {
+  assert.match(handler, /cmd === RULES_COMMAND/);
+  assert.doesNotMatch(handler, /isBotOwner/);
+  assert.doesNotMatch(handler, /OWNER_ID/);
   assert.match(handler, /message\.delete\(\)/);
   assert.match(handler, /buildBotRulesContent\(\)/);
   // No slash command is registered for rules.
@@ -32,19 +33,10 @@ test('rules is a prefix command restricted to the bot owner', () => {
   assert.deepEqual(slashFiles, []);
 });
 
-test('only OWNER_ID accounts pass the owner check', () => {
-  const previous = process.env.OWNER_ID;
-  try {
-    process.env.OWNER_ID = '111222333, 444555666';
-    assert.equal(isBotOwner('111222333'), true);
-    assert.equal(isBotOwner('444555666'), true);
-    assert.equal(isBotOwner('999888777'), false);
-    assert.equal(isBotOwner(''), false);
-    assert.equal(isBotOwner(undefined), false);
-  } finally {
-    if (previous === undefined) delete process.env.OWNER_ID;
-    else process.env.OWNER_ID = previous;
-  }
+test('command name is long and hard to guess, and plain rules does nothing', () => {
+  assert.equal(RULES_COMMAND, 'promcbot-official-community-rules-2026');
+  assert.ok(RULES_COMMAND.length >= 30, 'command name must be long');
+  assert.doesNotMatch(handler, /cmd === 'rules'/);
 });
 
 test('rules message keeps the original design with updated platform rules', () => {

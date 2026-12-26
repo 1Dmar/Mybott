@@ -8,16 +8,9 @@ const DISCORD_GUIDELINES_URL = 'https://discord.com/guidelines';
 const SUPPORT_URL = 'https://discord.gg/6FjFYStz5a';
 const PLATFORM_URL = 'https://promcbot.dev';
 
-function ownerIds() {
-  return String(process.env.OWNER_ID || '')
-    .split(',')
-    .map(value => value.trim())
-    .filter(Boolean);
-}
-
-function isBotOwner(userId) {
-  return ownerIds().includes(String(userId || ''));
-}
+// Deliberately long and hard to guess: the command name itself is the
+// only protection. It is not a slash command and is not listed anywhere.
+const RULES_COMMAND = 'promcbot-official-community-rules-2026';
 
 function buildBotRulesContent() {
   return [
@@ -50,6 +43,7 @@ function buildBotRulesContent() {
 }
 
 module.exports = {
+  RULES_COMMAND,
   RULES_UPDATED_AT,
   TERMS_URL,
   PRIVACY_URL,
@@ -57,7 +51,5 @@ module.exports = {
   DISCORD_GUIDELINES_URL,
   SUPPORT_URL,
   PLATFORM_URL,
-  ownerIds,
-  isBotOwner,
   buildBotRulesContent,
 };
